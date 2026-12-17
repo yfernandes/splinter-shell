@@ -1,77 +1,55 @@
 ---
 id: d-10-popup-protocol
 title: D-10 Popup protocol
-status: needs-triage
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [decisions]
+tags: [decisions, human, ui]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+Open decision 10 in `docs/roadmap.md`. Decide after W2-01, which tries both options.
+
+After: [W2-01](../w2-surfaces-ext/w2-01-port-02-bar-popouts.md) PORT-02 Bar popouts
+
+Tasks waiting at `needs-info`:
+
+- [W2-02](../w2-surfaces-ext/w2-02-popup-commands.md) Popup commands
+
 ## Objective
+
+Decide: Popups.
+
+Recommendation from the roadmap: Decided by PORT-02: `xdg_popup` on the layer surface if Blitz clips right, else a layer surface.
+
+## Model routing
+
+- Complexity: human
+- Suggested agent: Yago
+- Why this rank: a decision only Yago can make
+- Verify with: `docs/roadmap.md` records the decision
+- Escalate if: not applicable
+- Reviewer: Yago
 
 ## Constraints
 
+- Only Yago closes this. Agents may add options or evidence as notes.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] The decision is recorded in `docs/roadmap.md` and in the specs listed below
+- [ ] The waiting tasks are updated if the decision differs from the recommendation, then triaged out of `needs-info`
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/architecture.md`
+- `docs/services.md`
+
 
 ## Notes
 
@@ -87,5 +65,8 @@ closed_at: null
 
 - 2026-12-17T02:54:08.646Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:08.646Z -->
+
+- 2026-12-17T02:54:08.698Z — task triaged needs-triage -> ready-for-human
+<!-- docket:event id=triage-2026-12-17T02:54:08.698Z -->
 
 <!-- docket:task-log:end -->
