@@ -70,6 +70,16 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-17 21:12 UTC — decision — human
+
+<!-- docket:note id=note-2026-12-17T21:12:21.942Z kind=decision -->
+
+Yago, 2026-12-17, on the defaults docs/config.md leaves open (this task's "Escalate if").
+Surface: layer top, anchor [], width 0, height 0, exclusive_zone 0, keyboard none, input full, visible true, monitors [], singleton false, enabled true, order 0. A size of 0 without both opposite edges anchored is a validation error.
+Shell: app_id and ui required; name, version, lua optional; css and fonts empty; log_level info; renderer cpu.
+Plugin: command required; events, commands, subscribe empty; restart_on_exit true; enabled true. Required fields are checked after the layers merge.
+docs/config.md still has to say this; docs were off limits for this run.
+
 ### History
 
 - 2026-12-17T02:53:54.940Z — task created by human
