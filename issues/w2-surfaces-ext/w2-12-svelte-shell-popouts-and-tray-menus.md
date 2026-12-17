@@ -1,77 +1,59 @@
 ---
 id: w2-12-svelte-shell-popouts-and-tray-menus
 title: W2-12 Svelte-shell popouts and tray menus
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w2-surfaces-ext]
+tags: [w2-surfaces-ext, c2, live-session, ui]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W2-01](../w2-surfaces-ext/w2-01-port-02-bar-popouts.md) PORT-02 Bar popouts; [W2-02](../w2-surfaces-ext/w2-02-popup-commands.md) Popup commands; [W1-24](../w1-services/w1-24-tray-menus.md) Tray menus
+
+Port from:
+
+- `../svelte-shell/src/lib/modules/bar/popouts/`
+
 ## Objective
+
+Move the remaining popouts and the tray menu onto the popup commands.
+
+Files:
+
+- `../svelte-shell/src/lib/modules/bar/popouts/`
+- `../svelte-shell/shell.toml`
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: many popouts with their own layouts
+- Verify with: `cd ../svelte-shell && bun run check && bun run build`, then a live-session run by Yago
+- Escalate if: a popout needs text input that G1 left unsolved. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- `WirelessPassword.svelte` waits for Wi-Fi connect (Later).
+- The code change lives in the svelte-shell repository; commit it there.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] Audio, battery, bluetooth, network, active window and tray menu popouts open and close
+- [ ] Nested tray menus work
+- [ ] New Blitz gaps are listed in `sdk/README.md`
+- [ ] `cd ../svelte-shell && bun run check && bun run build` passes
+- [ ] Yago has run it on a live session
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/roadmap.md` → Wave 2
+
 
 ## Notes
 
@@ -87,5 +69,8 @@ closed_at: null
 
 - 2026-12-17T02:54:03.176Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:03.176Z -->
+
+- 2026-12-17T02:54:03.243Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:54:03.243Z -->
 
 <!-- docket:task-log:end -->
