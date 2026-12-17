@@ -1,9 +1,9 @@
 ---
 id: d-03-typescript-type-generation
 title: D-03 TypeScript type generation
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
+owner: yago
 owner_type: human
 agent_id: null
 tags: [decisions, human, ipc, sdk]
@@ -67,5 +67,8 @@ Recommendation from the roadmap: `ts-rs` (derive per type, mature). `specta` if 
 
 - 2026-12-17T02:53:24.764Z — task triaged needs-triage -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T02:53:24.764Z -->
+
+- 2026-12-17T18:31:59.915Z — yago claimed task
+<!-- docket:event id=claim-2026-12-17T18:31:59.915Z -->
 
 <!-- docket:task-log:end -->

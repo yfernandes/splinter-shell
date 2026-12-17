@@ -7,6 +7,8 @@ Canonical tracker for planning and execution state.
 ### Planned
 
 ### Active
+- [-] [D-03 TypeScript type generation](issues/decisions/d-03-typescript-type-generation.md) (id:d-03-typescript-type-generation) — yago since 2026-12-17
+
 ### Completed
 
 ### Deferred
