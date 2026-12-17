@@ -1,11 +1,11 @@
 ---
 id: w0-04-broker-core
 title: W0-04 Broker core
-status: in-progress
+status: open
 priority: P2
-owner: gemini
-owner_type: agent
-agent_id: gemini
+owner: human
+owner_type: human
+agent_id: null
 tags: [w0-runtime, c2, ipc]
 created_at: 2026-12-17
 closed_at: null
@@ -87,5 +87,8 @@ Doubts: a command nobody completes stays pending until its client leaves (the SD
 
 - 2026-12-17T21:22:04.542Z — gemini claimed task
 <!-- docket:event id=claim-2026-12-17T21:22:04.542Z -->
+
+- 2026-12-17T21:32:02.238Z — gemini released task
+<!-- docket:event id=release-2026-12-17T21:32:02.238Z -->
 
 <!-- docket:task-log:end -->
