@@ -25,6 +25,8 @@ const FIXED_EXPORTS: &[&str] = &[
     "PayloadOf",
     "ArgsOf",
     "ReplyOf",
+    "PrefixPattern",
+    "SubscriptionPattern",
     "SubscribeEnvelope",
     "UnsubscribeEnvelope",
     "EventEnvelope",
@@ -262,40 +264,53 @@ export type PayloadOf<C extends EventChannel> = EventPayloads[C];
 export type ArgsOf<C extends CommandChannel> = CommandArgs[C];
 export type ReplyOf<C extends CommandChannel> = CommandReplies[C];
 
-export type SubscribeEnvelope<C extends EventChannel = EventChannel> = {
+/** Every `prefix.*` pattern that matches a channel in `C`. */
+export type PrefixPattern<C extends string, P extends string = ''> =
+  C extends `${infer Head}.${infer Rest}`
+    ? `${P}${Head}.*` | PrefixPattern<Rest, `${P}${Head}.`>
+    : never;
+export type SubscriptionPattern = EventChannel | PrefixPattern<EventChannel>;
+
+export type SubscribeEnvelope<C extends SubscriptionPattern = SubscriptionPattern> = {
   v: typeof IPC_VERSION;
   type: 'subscribe';
   channel: C;
 };
 
-export type UnsubscribeEnvelope<C extends EventChannel = EventChannel> = {
+export type UnsubscribeEnvelope<C extends SubscriptionPattern = SubscriptionPattern> = {
   v: typeof IPC_VERSION;
   type: 'unsubscribe';
   channel: C;
 };
 
 export type EventEnvelope<C extends EventChannel = EventChannel> = {
-  v: typeof IPC_VERSION;
-  type: 'event';
-  channel: C;
-  payload: PayloadOf<C>;
-};
+  [K in C]: {
+    v: typeof IPC_VERSION;
+    type: 'event';
+    channel: K;
+    payload: PayloadOf<K>;
+  };
+}[C];
 
 export type CommandEnvelope<C extends CommandChannel = CommandChannel> = {
-  v: typeof IPC_VERSION;
-  type: 'command';
-  id: string;
-  channel: C;
-  payload: ArgsOf<C>;
-};
+  [K in C]: {
+    v: typeof IPC_VERSION;
+    type: 'command';
+    id: string;
+    channel: K;
+    payload: ArgsOf<K>;
+  };
+}[C];
 
 export type ReplyEnvelope<C extends CommandChannel = CommandChannel> = {
-  v: typeof IPC_VERSION;
-  type: 'reply';
-  id: string;
-  channel: C;
-  payload: ReplyOf<C>;
-};
+  [K in C]: {
+    v: typeof IPC_VERSION;
+    type: 'reply';
+    id: string;
+    channel: K;
+    payload: ReplyOf<K>;
+  };
+}[C];
 
 ",
     );
@@ -309,7 +324,8 @@ export type ReplyEnvelope<C extends CommandChannel = CommandChannel> = {
   v: typeof IPC_VERSION;
   type: 'error';
   id: string;
-  channel?: Channel;
+  /** As sent by the client, so it may be unknown to the schema. */
+  channel?: string;
   payload: { code: ErrorCode; message: string };
 };
 
@@ -542,6 +558,24 @@ mod tests {
         expected_commands.sort_unstable();
         assert_eq!(args_keys, expected_commands);
         assert_eq!(reply_keys, expected_commands);
+    }
+
+    #[test]
+    fn error_payload_has_the_fields_written_in_error_envelope() {
+        let payload = serde_json::to_value(crate::envelope::ErrorPayload {
+            code: crate::envelope::ErrorCode::Internal,
+            message: String::from("text"),
+        })
+        .unwrap();
+        assert_eq!(
+            payload,
+            serde_json::json!({ "code": "internal", "message": "text" })
+        );
+        assert!(
+            typescript()
+                .unwrap()
+                .contains("payload: { code: ErrorCode; message: string };")
+        );
     }
 
     #[test]
