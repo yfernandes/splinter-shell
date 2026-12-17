@@ -1,7 +1,7 @@
 ---
 id: w0-17-config-layering-and-merge
 title: W0-17 Config layering and merge
-status: needs-info
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
@@ -15,7 +15,7 @@ closed_at: null
 
 After: [W0-14](../w0-runtime/w0-14-config-structs-and-validation.md) Config structs and validation
 
-Waits on open decision: [D-06](../decisions/d-06-user-override-of-surfaces.md) User override of surfaces. Stays at `needs-info` until it closes.
+Decided 2026-12-17, see `docs/roadmap.md`: [D-06](../decisions/d-06-user-override-of-surfaces.md) User override of surfaces.
 
 Port from:
 
@@ -42,12 +42,14 @@ Files:
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-17-config-layering-and-merge` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
 - [ ] Tables merge by key, scalars by presence, arrays replace wholesale
-- [ ] `[[surfaces]]` follows the D-06 decision, with tests
-- [ ] The `mergeParsedConfig` and layer-ordering tests are ported
+- [ ] `surfaces` and `plugins` are named tables and merge by key like any other table (D-06), with tests for: one field changed, a new name added, `enabled = false`
+- [ ] A surface or plugin that only the user file defines is reported, so the caller can log it
+- [ ] The `mergeParsedConfig` and layer-ordering tests are ported, except those asserting that surface and plugin lists replace wholesale
 - [ ] The pre-Lua merged state is available to the Lua layer (W2-06)
 - [ ] `cargo test -p splinter config::merge::` passes
 
@@ -73,5 +75,8 @@ Files:
 
 - 2026-12-17T02:53:55.442Z — task triaged needs-triage -> needs-info
 <!-- docket:event id=triage-2026-12-17T02:53:55.442Z -->
+
+- 2026-12-17T18:19:32.239Z — task triaged needs-info -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T18:19:32.239Z -->
 
 <!-- docket:task-log:end -->
