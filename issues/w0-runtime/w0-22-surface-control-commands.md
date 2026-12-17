@@ -1,77 +1,67 @@
 ---
 id: w0-22-surface-control-commands
 title: W0-22 Surface control commands
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w0-runtime]
+tags: [w0-runtime, c2, live-session, ui, ipc]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-20](../w0-runtime/w0-20-surfaces-from-config-on-every-output.md) Surfaces from config on every output; [W0-03](../w0-runtime/w0-03-schema-registry-and-shell-channels.md) Schema registry and shell channels
+
+Port from:
+
+- `../zig-shell/src/core/output/manager.zig` (`handleSetExclusiveZone`, `handleSetInputRegion`)
+- `../blitz-spike/src/main.rs` (`update_input_region`)
+
 ## Objective
+
+Let the UI change a surface at runtime: exclusive zone, input region, keyboard mode, visibility.
+
+Files:
+
+- `crates/splinter-ui/src/surface_commands.rs`
+
+Spec rows from `docs/services.md`:
+
+| Module | Events | Commands | Wave |
+| --- | --- | --- | --- |
+| surfaces | | `shell.surface.setExclusiveZone`, `.setInputRegion`, `.claimEdge`, `.setKeyboardMode` (new), `.setVisible` (new) | 0–2 |
+
+Owns: `shell.surface.setExclusiveZone`, `shell.surface.setInputRegion`, `shell.surface.setKeyboardMode`, `shell.surface.setVisible`
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: hiding a layer surface and showing it again has to keep its document and JS state
+- Verify with: `cargo test -p splinter-ui surface_commands::`, then a live-session run by Yago
+- Escalate if: hiding needs the surface destroyed. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- `shell.surface.claimEdge` is W2-03.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] Each command finds surfaces by name, and by monitor where the args have one
+- [ ] An unknown surface replies `ok: false`
+- [ ] Input rects are applied after CSS transforms and clipped to the surface
+- [ ] A hidden surface requests no frames and takes no input
+- [ ] `cargo test -p splinter-ui surface_commands::` passes
+- [ ] Yago has run it on a live session
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/architecture.md` → Surfaces
+
 
 ## Notes
 
@@ -87,5 +77,8 @@ closed_at: null
 
 - 2026-12-17T02:53:56.079Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:56.079Z -->
+
+- 2026-12-17T02:53:56.153Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:53:56.153Z -->
 
 <!-- docket:task-log:end -->
