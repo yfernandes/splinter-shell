@@ -1,9 +1,9 @@
 ---
 id: d-09-http-for-shell-typescript
 title: D-09 HTTP for shell TypeScript
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
+owner: yago
 owner_type: human
 agent_id: null
 tags: [decisions, human, ipc, services]
@@ -65,5 +65,8 @@ Recommendation from the roadmap: A host `http.get` command on the bus, GET only,
 
 - 2026-12-17T02:54:08.595Z — task triaged needs-triage -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T02:54:08.595Z -->
+
+- 2026-12-17T18:32:00.680Z — yago claimed task
+<!-- docket:event id=claim-2026-12-17T18:32:00.680Z -->
 
 <!-- docket:task-log:end -->
