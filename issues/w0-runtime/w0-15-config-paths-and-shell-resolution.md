@@ -1,11 +1,11 @@
 ---
 id: w0-15-config-paths-and-shell-resolution
 title: W0-15 Config paths and shell resolution
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: gemini
+owner_type: agent
+agent_id: gemini
 tags: [w0-runtime, c1, config]
 created_at: 2026-12-17
 closed_at: null
@@ -75,5 +75,8 @@ Files:
 
 - 2026-12-17T02:53:55.159Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:53:55.159Z -->
+
+- 2026-12-17T21:22:04.602Z — gemini claimed task
+<!-- docket:event id=claim-2026-12-17T21:22:04.602Z -->
 
 <!-- docket:task-log:end -->
