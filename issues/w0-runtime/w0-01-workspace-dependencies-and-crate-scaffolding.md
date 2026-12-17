@@ -44,11 +44,11 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] The binary is named `splinter-shell` through `[[bin]]`; the package stays `splinter` (D-05)
-- [ ] Blitz, anyrender, wgpu, rquickjs, SCTK and the other UI crates carry the exact pins from `docs/dependencies.md`
-- [ ] Every other listed crate is pinned to an exact `=x.y.z` that satisfies the listed range, with the listed features
-- [ ] Each crate depends only on what `docs/architecture.md` → Repository layout gives it (`splinter-ipc` gets no I/O crates)
-- [ ] `cargo build` passes
+- [x] The binary is named `splinter-shell` through `[[bin]]`; the package stays `splinter` (D-05)
+- [x] Blitz, anyrender, wgpu, rquickjs, SCTK and the other UI crates carry the exact pins from `docs/dependencies.md`
+- [x] Every other listed crate is pinned to an exact `=x.y.z` that satisfies the listed range, with the listed features
+- [x] Each crate depends only on what `docs/architecture.md` → Repository layout gives it (`splinter-ipc` gets no I/O crates)
+- [x] `cargo build` passes
 
 ## References
 
