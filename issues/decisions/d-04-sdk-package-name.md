@@ -1,77 +1,53 @@
 ---
 id: d-04-sdk-package-name
 title: D-04 SDK package name
-status: needs-triage
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [decisions]
+tags: [decisions, human, sdk]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+Open decision 4 in `docs/roadmap.md`. Check that the npm scope is available before closing.
+
+Tasks waiting at `needs-info`:
+
+- [W0-07](../w0-runtime/w0-07-sdk-package-scaffold.md) SDK package scaffold
+- [W4-02](../w4-release/w4-02-npm-package-contents.md) NPM package contents
+
 ## Objective
+
+Decide: SDK package name.
+
+Recommendation from the roadmap: `@splinter/sdk`, one package with subpaths.
+
+## Model routing
+
+- Complexity: human
+- Suggested agent: Yago
+- Why this rank: a decision only Yago can make
+- Verify with: `docs/roadmap.md` records the decision
+- Escalate if: not applicable
+- Reviewer: Yago
 
 ## Constraints
 
+- Only Yago closes this. Agents may add options or evidence as notes.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] The decision is recorded in `docs/roadmap.md` and in the specs listed below
+- [ ] The waiting tasks are updated if the decision differs from the recommendation, then triaged out of `needs-info`
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/sdk.md`
+
 
 ## Notes
 
@@ -87,5 +63,8 @@ closed_at: null
 
 - 2026-12-17T02:54:08.014Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:08.014Z -->
+
+- 2026-12-17T02:54:08.065Z — task triaged needs-triage -> ready-for-human
+<!-- docket:event id=triage-2026-12-17T02:54:08.065Z -->
 
 <!-- docket:task-log:end -->
