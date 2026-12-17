@@ -1,77 +1,65 @@
 ---
 id: w0-11-move-the-js-host-and-renderers-into-splinter-ui
 title: W0-11 Move the JS host and renderers into splinter-ui
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w0-runtime]
+tags: [w0-runtime, c3, ui]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-01](../w0-runtime/w0-01-workspace-dependencies-and-crate-scaffolding.md) Workspace dependencies and crate scaffolding
+
+Port from:
+
+- `../blitz-spike/src/js.rs`
+- `../blitz-spike/src/input.rs`
+- `../blitz-spike/src/frames.rs`
+- `../blitz-spike/src/shm.rs`
+- `../blitz-spike/src/page.rs` (`new_document`)
+
 ## Objective
+
+Move the spike modules that do not depend on SCTK state, with their tests.
+
+Files:
+
+- `crates/splinter-ui/src/js/` (split `js.rs`: bundle, host functions, events, page)
+- `crates/splinter-ui/src/input.rs`, `frames.rs`, `shm.rs`
+- `crates/splinter-ui/tests/fixture/` (a small built bundle for the tests)
+
+## Model routing
+
+- Complexity: c3
+- Suggested agent: Opus or Yago
+- Why this rank: 1,500 lines of QuickJS and Blitz glue whose tests assume the spike bundle
+- Verify with: `cargo test -p splinter-ui`
+- Escalate if: a moved test only passes with svelte-shell sources present. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: Yago
 
 ## Constraints
 
+- Move first, then split; keep behaviour the same.
+- Exact pins stay.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] The non-profiling tests from `js.rs`, `input.rs` and `shm.rs` pass, or a dropped one is named with a reason
+- [ ] Evaluates an ES module and calls `start({ root, surface, output })`
+- [ ] The `View` enum, demo flags and `page.rs` demos are gone
+- [ ] CSS and fonts come from the caller, not from a fixed bundle directory
+- [ ] `cargo test -p splinter-ui` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/migration.md` → Where things come from
+- `docs/sdk.md` → Shell entry contract
+
 
 ## Notes
 
@@ -87,5 +75,8 @@ closed_at: null
 
 - 2026-12-17T02:53:54.518Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:54.518Z -->
+
+- 2026-12-17T02:53:54.590Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:53:54.590Z -->
 
 <!-- docket:task-log:end -->
