@@ -265,7 +265,7 @@
   lease_until: 2026-12-17T23:25:12.390Z
   released_at: 2026-12-17T21:29:05.881Z
 - task_id: w0-17-config-layering-and-merge
-  status: active
+  status: released
   owner: gemini
   owner_type: agent
   agent_id: gemini
@@ -275,7 +275,7 @@
   base_commit: d54f7399771134281a189c8a7e88e854ffd76fc2
   claimed_at: 2026-12-17T21:28:22.933Z
   lease_until: 2026-12-17T23:28:22.926Z
-  released_at: null
+  released_at: 2026-12-17T21:29:50.337Z
 - task_id: w4-01-version-policy-check
   status: active
   owner: gemini

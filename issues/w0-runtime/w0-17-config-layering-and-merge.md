@@ -1,11 +1,11 @@
 ---
 id: w0-17-config-layering-and-merge
 title: W0-17 Config layering and merge
-status: in-progress
+status: open
 priority: P2
-owner: gemini
-owner_type: agent
-agent_id: gemini
+owner: human
+owner_type: human
+agent_id: null
 tags: [w0-runtime, c1, config]
 created_at: 2026-12-17
 closed_at: null
@@ -89,5 +89,8 @@ Doubts: the result carries the pre-Lua state for W2-06; nothing calls it yet. Th
 
 - 2026-12-17T21:28:22.933Z — gemini claimed task
 <!-- docket:event id=claim-2026-12-17T21:28:22.933Z -->
+
+- 2026-12-17T21:29:50.337Z — gemini released task
+<!-- docket:event id=release-2026-12-17T21:29:50.337Z -->
 
 <!-- docket:task-log:end -->
