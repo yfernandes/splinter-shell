@@ -1,77 +1,59 @@
 ---
 id: w0-18-services-thread-and-servicectx
 title: W0-18 Services thread and ServiceCtx
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w0-runtime]
+tags: [w0-runtime, c3, services, ipc]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-04](../w0-runtime/w0-04-broker-core.md) Broker core; [W0-05](../w0-runtime/w0-05-subscriber-counts-and-service-hooks.md) Subscriber counts and service hooks
+
 ## Objective
+
+Create the tokio services thread, the channels to and from the main loop, and the `ServiceCtx` every service uses.
+
+Files:
+
+- `crates/splinter-services/src/runtime.rs`
+- `crates/splinter-services/src/ctx.rs`
+- `crates/splinter-services/src/lib.rs`
+
+## Model routing
+
+- Complexity: c3
+- Suggested agent: Opus or Yago
+- Why this rank: two event loops, shutdown and panic isolation; every service copies this shape
+- Verify with: `cargo test -p splinter-services runtime::`
+- Escalate if: a service needs to block the runtime, or the broker has to be shared across threads. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: Yago
 
 ## Constraints
 
+- The broker stays on the main thread.
+- The tokio features are the ones in `docs/dependencies.md`.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] One current-thread tokio runtime on its own thread; events go out on `calloop::channel`, commands come in on `tokio::sync::mpsc`
+- [ ] `ServiceCtx` offers `publish`, `reply`, `on_first_subscriber`, `on_last_unsubscriber`
+- [ ] A panicking service is logged, its channels are marked unavailable and the others keep running
+- [ ] A restart-with-backoff helper exists, with a paused-time test
+- [ ] A fake service in the tests covers publish, command, reply and clean shutdown
+- [ ] Module docs show the pattern W1 services copy
+- [ ] `cargo test -p splinter-services runtime::` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/architecture.md` → Process and threads, Failure handling
+- `docs/services.md` → Module contract
+
 
 ## Notes
 
@@ -87,5 +69,8 @@ closed_at: null
 
 - 2026-12-17T02:53:55.514Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:55.514Z -->
+
+- 2026-12-17T02:53:55.582Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:53:55.582Z -->
 
 <!-- docket:task-log:end -->
