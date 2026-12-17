@@ -1,77 +1,69 @@
 ---
 id: w2-02-popup-commands
 title: W2-02 Popup commands
-status: needs-triage
+status: needs-info
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w2-surfaces-ext]
+tags: [w2-surfaces-ext, c3, live-session, ui, ipc]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W2-01](../w2-surfaces-ext/w2-01-port-02-bar-popouts.md) PORT-02 Bar popouts
+
+Waits on open decision: [D-10](../decisions/d-10-popup-protocol.md) Popup protocol. Stays at `needs-info` until it closes.
+
+Port from:
+
+- `../zig-shell/src/services/popup/service.zig`
+
 ## Objective
+
+Implement named popups with an anchor rectangle, on the protocol D-10 picks.
+
+Files:
+
+- `crates/splinter-ui/src/popup.rs`
+- `crates/splinter-ipc/src/schema/shell.rs`
+
+Spec rows from `docs/services.md`:
+
+| Module | Events | Commands | Wave |
+| --- | --- | --- | --- |
+| popups | | `shell.popup.open`, `.close`, `.toggle` → reshaped by PORT-02 | 2 |
+
+Owns: `shell.popup.open`, `shell.popup.close`, `shell.popup.toggle`
+
+## Model routing
+
+- Complexity: c3
+- Suggested agent: Opus or Yago
+- Why this rank: grabs, dismissal and parent lifetime
+- Verify with: `cargo test -p splinter-ui popup::`, then a live-session run by Yago
+- Escalate if: the compositor dismisses popups in a way the UI cannot see. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: Yago
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] The commands take a surface name from `shell.toml` and an anchor rect
+- [ ] Clicking outside closes the popup
+- [ ] A popup closes when its parent surface goes away
+- [ ] Opening an already open popup moves it
+- [ ] `cargo test -p splinter-ui popup::` passes
+- [ ] Yago has run it on a live session
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/services.md` → Shell runtime
+
 
 ## Notes
 
@@ -87,5 +79,8 @@ closed_at: null
 
 - 2026-12-17T02:54:01.784Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:01.784Z -->
+
+- 2026-12-17T02:54:01.857Z — task triaged needs-triage -> needs-info
+<!-- docket:event id=triage-2026-12-17T02:54:01.857Z -->
 
 <!-- docket:task-log:end -->
