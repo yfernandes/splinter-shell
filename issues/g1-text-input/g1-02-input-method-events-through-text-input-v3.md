@@ -1,7 +1,7 @@
 ---
 id: g1-02-input-method-events-through-text-input-v3
 title: G1-02 Input method events through text-input-v3
-status: needs-info
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
@@ -13,9 +13,17 @@ closed_at: null
 
 ## Context
 
-After: [G1-01](../g1-text-input/g1-01-port-01-launcher-text-input.md) PORT-01 Launcher text input
+After: [G1-01](../g1-text-input/done/2026-12-17-g1-01-port-01-launcher-text-input.md) PORT-01 Launcher text input
 
-**Needs info:** G1-01 has to show what Blitz supports and how large this is.
+G1-01 answered what this was waiting for (read from the pinned sources, not yet run):
+
+- **Blitz handles** `UiEventData::Ime` with `Preedit` (and its cursor), `Commit` and `Disabled`. It applies them to the focused input, and `input` events follow a commit.
+- **Blitz ignores** `DeleteSurrounding`: `apply_ime_event` in `blitz-dom/src/node/text.rs` has a `TODO`. Do it in the host through `BaseDocument::with_text_input`, or record it as a gap with a size.
+- **On and off:** Blitz calls `ShellProvider::set_ime_enabled` on focus and blur. `ShellBridge` in `src/input.rs` doesn't implement it yet.
+- **Cursor rectangle:** `set_ime_cursor_area` is called only on focus, with the whole field. Compute it in the host instead, from parley's public `PlainEditor::ime_cursor_area()`, the input's content box and `scroll_offset`.
+- **SCTK 0.21.1 has no text-input-v3 client.** Bind the raw protocol from `smithay_client_toolkit::reexports::protocols::wp::text_input::zv3`.
+- **Test bed:** `cargo run --release -- --launcher` in blitz-spike, and the `Launcher` helper in the `src/js.rs` tests. Ask Yago before running the binary.
+- The gap table to extend is in `../blitz-spike/docs/results.md` → Text input (G1-01). Drafts go in `docs/upstream-drafts.md` there.
 
 The spike only handles `wl_keyboard`. PORT-01 asks for IME with compose and CJK input.
 
@@ -44,7 +52,7 @@ Files:
 
 ## Constraints
 
-- Look up the IME event types for the pinned Blitz and SCTK versions first; they were not checked while writing this issue.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `g1-02-input-method-events-through-text-input-v3` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
@@ -57,7 +65,7 @@ Files:
 
 ## References
 
-- `../blitz-spike/tasks/issues/port/port-01-launcher-text-input-and-ime.md`
+- `../blitz-spike/tasks/issues/port/done/2026-12-17-port-01-launcher-text-input-and-ime.md`
 
 
 ## Notes
@@ -77,5 +85,8 @@ Files:
 
 - 2026-12-17T02:53:53.054Z — task triaged needs-triage -> needs-info
 <!-- docket:event id=triage-2026-12-17T02:53:53.054Z -->
+
+- 2026-12-17T16:25:22.074Z — task triaged needs-info -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T16:25:22.074Z -->
 
 <!-- docket:task-log:end -->
