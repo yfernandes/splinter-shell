@@ -192,3 +192,15 @@
   claimed_at: 2026-12-17T20:35:07.504Z
   lease_until: 2026-12-17T22:35:07.498Z
   released_at: 2026-12-17T20:59:08.058Z
+- task_id: w0-14-config-structs-and-validation
+  status: active
+  owner: gemini
+  owner_type: agent
+  agent_id: gemini
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/b-config
+  branch: easy-tasks-b-config
+  claim_id: 87556101-a3ff-4b7d-8df6-fe4c1b53afef
+  base_commit: d0b1d7b6fae6520b696a9018f428693f60b62de9
+  claimed_at: 2026-12-17T21:12:22.083Z
+  lease_until: 2026-12-17T23:12:22.077Z
+  released_at: null

@@ -1,11 +1,11 @@
 ---
 id: w0-14-config-structs-and-validation
 title: W0-14 Config structs and validation
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: gemini
+owner_type: agent
+agent_id: gemini
 tags: [w0-runtime, c1, config]
 created_at: 2026-12-17
 closed_at: null
@@ -93,5 +93,8 @@ Needed outside "Files", done by the orchestrator in a prep commit: serde and ser
 
 - 2026-12-17T02:53:55.014Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:53:55.014Z -->
+
+- 2026-12-17T21:12:22.083Z — gemini claimed task
+<!-- docket:event id=claim-2026-12-17T21:12:22.083Z -->
 
 <!-- docket:task-log:end -->
