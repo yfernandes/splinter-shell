@@ -92,3 +92,13 @@
   claimed_at: 2026-12-17T18:32:00.426Z
   lease_until: null
   released_at: 2026-12-17T18:32:00.494Z
+- task_id: d-08-cross-surface-ui-state
+  status: active
+  owner: yago
+  owner_type: human
+  agent_id: null
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter
+  branch: null
+  claimed_at: 2026-12-17T18:32:00.552Z
+  lease_until: null
+  released_at: null

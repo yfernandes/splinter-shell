@@ -7,6 +7,8 @@ Canonical tracker for planning and execution state.
 ### Planned
 
 ### Active
+- [-] [D-08 Cross-surface UI state](issues/decisions/d-08-cross-surface-ui-state.md) (id:d-08-cross-surface-ui-state) — yago since 2026-12-17
+
 ### Completed
 
 ### Deferred
