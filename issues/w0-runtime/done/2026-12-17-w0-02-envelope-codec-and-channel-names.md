@@ -1,14 +1,14 @@
 ---
 id: w0-02-envelope-codec-and-channel-names
 title: W0-02 Envelope codec and channel names
-status: in-progress
+status: done
 priority: P2
 owner: gemini
 owner_type: agent
 agent_id: gemini
 tags: [w0-runtime, c1, ipc]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-17
 ---
 
 ## Context
@@ -64,6 +64,9 @@ Files:
 
 ### Commits
 
+- `8f8dd06c099f` feat(w0-02): add the envelope codec and channel name rules
+<!-- docket:commit hash=8f8dd06c099f6aae1e48e10e38de25cf1edc70ee -->
+
 ### Implementation Notes
 
 ### History
@@ -76,5 +79,8 @@ Files:
 
 - 2026-12-17T20:22:47.836Z — gemini claimed task
 <!-- docket:event id=claim-2026-12-17T20:22:47.836Z -->
+
+- 2026-12-17 — task closed by gemini
+<!-- docket:event id=close-2026-12-17 -->
 
 <!-- docket:task-log:end -->

@@ -157,7 +157,7 @@
   lease_until: 2026-12-17T21:57:29.171Z
   released_at: 2026-12-17T20:18:01.381Z
 - task_id: w0-02-envelope-codec-and-channel-names
-  status: active
+  status: released
   owner: gemini
   owner_type: agent
   agent_id: gemini
@@ -167,4 +167,4 @@
   base_commit: 9b479896f2882e449bc38e105462d0b0cbcff657
   claimed_at: 2026-12-17T20:22:47.836Z
   lease_until: 2026-12-17T22:22:47.830Z
-  released_at: null
+  released_at: 2026-12-17T20:26:51.170Z
