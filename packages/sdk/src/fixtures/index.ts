@@ -211,7 +211,7 @@ export const fixtures: Partial<EventPayloads> = {
         object_path: '/StatusNotifierItem',
         title: 'Network',
         status: 'Active',
-        icon: { kind: 'named-icon', value: 'network-wireless-signal-excellent-symbolic' },
+        icon: { kind: 'named_icon', value: 'network-wireless-signal-excellent-symbolic' },
         tooltip: 'Connected to lab-net',
       },
       {
@@ -220,7 +220,7 @@ export const fixtures: Partial<EventPayloads> = {
         object_path: '/StatusNotifierItem',
         title: 'Bluetooth',
         status: 'Active',
-        icon: { kind: 'named-icon', value: 'bluetooth-active-symbolic' },
+        icon: { kind: 'named_icon', value: 'bluetooth-active-symbolic' },
         tooltip: 'Headphones connected',
       },
     ],
