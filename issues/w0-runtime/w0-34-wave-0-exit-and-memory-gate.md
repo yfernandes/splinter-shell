@@ -13,7 +13,7 @@ closed_at: null
 
 ## Context
 
-After: [W0-30](../w0-runtime/w0-30-metrics-scripts.md) Metrics scripts; [W0-32](../w0-runtime/w0-32-run-the-svelte-shell-bar-and-osd.md) Run the svelte-shell bar and OSD
+After: [W0-30](../w0-runtime/done/2026-12-17-w0-30-metrics-scripts.md) Metrics scripts; [W0-32](../w0-runtime/w0-32-run-the-svelte-shell-bar-and-osd.md) Run the svelte-shell bar and OSD
 
 ## Objective
 

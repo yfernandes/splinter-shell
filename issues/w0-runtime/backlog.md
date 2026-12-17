@@ -58,7 +58,7 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 - [ ] [W0-27](w0-27-dev-bundle-watcher.md) Dev bundle watcher — `c2`, ready-for-agent
 - [ ] [W0-28](w0-28-tracing-logs.md) Tracing logs — `c1`, ready-for-agent
 - [ ] [W0-29](w0-29-dev-reload-of-surfaces.md) Dev reload of surfaces — `c3`, `live-session`, ready-for-agent
-- [ ] [W0-30](w0-30-metrics-scripts.md) Metrics scripts — `c1`, ready-for-agent
+- [x] [W0-30](done/2026-12-17-w0-30-metrics-scripts.md) Metrics scripts — `c1`, done
 - [ ] [W0-31](w0-31-minimal-example-shell.md) Minimal example shell — `c2`, ready-for-agent
 - [ ] [W0-32](w0-32-run-the-svelte-shell-bar-and-osd.md) Run the svelte-shell bar and OSD — `c2`, `live-session`, ready-for-agent
 - [ ] [W0-33](w0-33-large-and-scaled-surface-check.md) Large and scaled surface check — `human`, `live-session`, ready-for-human
