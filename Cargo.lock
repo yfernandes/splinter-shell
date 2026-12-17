@@ -4007,6 +4007,7 @@ dependencies = [
  "rusqlite",
  "serde",
  "serde_json",
+ "splinter-ipc",
  "system-tray",
  "tokio",
  "tracing",
