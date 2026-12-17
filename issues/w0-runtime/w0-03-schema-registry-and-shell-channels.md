@@ -47,12 +47,12 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] One line registers an event (channel, payload) or a command (channel, args, reply)
-- [ ] Unknown channels and invalid payloads are rejected with the error codes from `envelope.rs`
-- [ ] Registered: `shell.monitors`, `shell.surface.set_exclusive_zone`, `.set_input_region`, `.claim_edge`, `.set_keyboard_mode`, `.set_visible`, `config.settings`, `config.error`
-- [ ] Payload fields and fixed string values are snake_case (D-02), checked by one test over the registered types; keys inside `config.settings` pass through unchanged
-- [ ] Optional fields may be missing or null, as in the reference
-- [ ] `cargo test -p splinter-ipc schema::` passes
+- [x] One line registers an event (channel, payload) or a command (channel, args, reply)
+- [x] Unknown channels and invalid payloads are rejected with the error codes from `envelope.rs`
+- [x] Registered: `shell.monitors`, `shell.surface.set_exclusive_zone`, `.set_input_region`, `.claim_edge`, `.set_keyboard_mode`, `.set_visible`, `config.settings`, `config.error`
+- [x] Payload fields and fixed string values are snake_case (D-02), checked by one test over the registered types; keys inside `config.settings` pass through unchanged
+- [x] Optional fields may be missing or null, as in the reference
+- [x] `cargo test -p splinter-ipc schema::` passes
 
 ## References
 
