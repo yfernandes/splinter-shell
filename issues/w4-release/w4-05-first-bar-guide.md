@@ -1,77 +1,57 @@
 ---
 id: w4-05-first-bar-guide
 title: W4-05 First bar guide
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w4-release]
+tags: [w4-release, c2, docs]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W4-04](../w4-release/w4-04-shell-template.md) Shell template
+
+Port from:
+
+- `../zig-shell/docs/first-bar.md`
+
 ## Objective
+
+Port `first-bar.md` to the Svelte and TOML workflow.
+
+Files:
+
+- `docs/guide/first-bar.md`
+- `docs/guide/first-bar/` (the finished code)
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: the HTML workflow it describes is gone, so it is a rewrite
+- Verify with: `cd docs/guide/first-bar && bun install && bun run typecheck && bun run build`
+- Escalate if: a step needs an undocumented API. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] Goes from an empty directory to a bar with live workspaces
+- [ ] Every snippet comes from the finished code, which builds
+- [ ] Names the Blitz limits an author meets first
+- [ ] `cd docs/guide/first-bar && bun install && bun run typecheck && bun run build` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/sdk.md`
+
 
 ## Notes
 
@@ -87,5 +67,8 @@ closed_at: null
 
 - 2026-12-17T02:54:07.498Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:07.498Z -->
+
+- 2026-12-17T02:54:07.546Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:54:07.546Z -->
 
 <!-- docket:task-log:end -->
