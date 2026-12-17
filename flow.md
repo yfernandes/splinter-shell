@@ -7,8 +7,6 @@ Canonical tracker for planning and execution state.
 ### Planned
 
 ### Active
-- [-] [D-05 GitHub repository names](issues/decisions/d-05-github-repository-names.md) (id:d-05-github-repository-names) — yago since 2026-12-17
-
 ### Completed
 
 ### Deferred
