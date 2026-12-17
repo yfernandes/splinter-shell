@@ -1,77 +1,63 @@
 ---
 id: w0-03-schema-registry-and-shell-channels
 title: W0-03 Schema registry and shell channels
-status: needs-triage
+status: needs-info
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w0-runtime]
+tags: [w0-runtime, c2, ipc]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-02](../w0-runtime/w0-02-envelope-codec-and-channel-names.md) Envelope codec and channel names
+
+Waits on open decision: [D-02](../decisions/d-02-payload-field-casing.md) Payload field casing. Stays at `needs-info` until it closes.
+
+Port from:
+
+- `../zig-shell/src/core/ipc/schema.zig`
+- `../zig-shell/src/core/ipc/schema_tests.zig`
+
 ## Objective
+
+Build the registry that maps a channel to its Rust payload type and validates JSON against it, then register the shell channels.
+
+Files:
+
+- `crates/splinter-ipc/src/schema/mod.rs`
+- `crates/splinter-ipc/src/schema/shell.rs`
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: the registry shape is new and every service depends on it
+- Verify with: `cargo test -p splinter-ipc schema::`
+- Escalate if: registering one channel needs changes in more than its own schema file. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Types only. Services register their own channels in later schema tasks.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] One line registers an event (channel, payload) or a command (channel, args, reply)
+- [ ] Unknown channels and invalid payloads are rejected with the error codes from `envelope.rs`
+- [ ] Registered: `shell.monitors`, `shell.surface.setExclusiveZone`, `.setInputRegion`, `.claimEdge`, `.setKeyboardMode`, `.setVisible`, `config.settings`, `config.error`
+- [ ] The casing rule is applied in one documented place
+- [ ] Optional fields may be missing or null, as in the reference
+- [ ] `cargo test -p splinter-ipc schema::` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/reference/zig-shell-ipc.md`
+- `docs/services.md` → Shell runtime
+
 
 ## Notes
 
@@ -87,5 +73,8 @@ closed_at: null
 
 - 2026-12-17T02:53:53.399Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:53.399Z -->
+
+- 2026-12-17T02:53:53.473Z — task triaged needs-triage -> needs-info
+<!-- docket:event id=triage-2026-12-17T02:53:53.473Z -->
 
 <!-- docket:task-log:end -->
