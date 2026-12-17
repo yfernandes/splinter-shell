@@ -7,8 +7,6 @@ Canonical tracker for planning and execution state.
 ### Planned
 
 ### Active
-- [-] [D-09 HTTP for shell TypeScript](issues/decisions/d-09-http-for-shell-typescript.md) (id:d-09-http-for-shell-typescript) — yago since 2026-12-17
-
 ### Completed
 
 ### Deferred
