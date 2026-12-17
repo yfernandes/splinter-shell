@@ -13,7 +13,7 @@ closed_at: null
 
 ## Context
 
-After: [W0-02](../w0-runtime/w0-02-envelope-codec-and-channel-names.md) Envelope codec and channel names; [W0-15](../w0-runtime/w0-15-config-paths-and-shell-resolution.md) Config paths and shell resolution; [W0-24](../w0-runtime/w0-24-ipc-socket-server.md) IPC socket server
+After: [W0-02](../w0-runtime/done/2026-12-17-w0-02-envelope-codec-and-channel-names.md) Envelope codec and channel names; [W0-15](../w0-runtime/w0-15-config-paths-and-shell-resolution.md) Config paths and shell resolution; [W0-24](../w0-runtime/w0-24-ipc-socket-server.md) IPC socket server
 
 Port from:
 
