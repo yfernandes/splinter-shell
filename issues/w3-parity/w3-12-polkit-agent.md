@@ -1,77 +1,75 @@
 ---
 id: w3-12-polkit-agent
 title: W3-12 Polkit agent
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w3-parity]
+tags: [w3-parity, c3, live-session, services]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-18](../w0-runtime/w0-18-services-thread-and-servicectx.md) Services thread and ServiceCtx; [W3-11](../w3-parity/w3-11-polkit-request-reducer.md) Polkit request reducer
+
+Port from:
+
+- `../zig-shell/src/services/auth/polkit_agent.c`
+- `../zig-shell/src/services/auth/polkit_service.zig`
+
 ## Objective
+
+Register as the session's authentication agent and drive `polkit-agent-helper-1`.
+
+Files:
+
+- `crates/splinter-services/src/polkit/mod.rs`
+- `crates/splinter-services/src/polkit/agent.rs`
+- `crates/splinter-services/src/polkit/helper.rs`
+- `crates/splinter-services/src/lib.rs` (one `mod` line and registration)
+
+Spec rows from `docs/services.md`:
+
+| Module | Events | Commands | Thread | Crate | Wave |
+| --- | --- | --- | --- | --- | --- |
+| polkit agent | `polkit.request`, `.prompt`, `.info`, `.error`, `.completed` | `polkit.respond`, `.cancel` | S | zbus_polkit + own AuthenticationAgent | 3 |
+
+Owns: `polkit.request`, `polkit.prompt`, `polkit.info`, `polkit.error`, `polkit.completed`, `polkit.respond`, `polkit.cancel`
+
+## Model routing
+
+- Complexity: c3
+- Suggested agent: Opus or Yago
+- Why this rank: a D-Bus server, a setuid helper and passwords together
+- Verify with: `cargo build && cargo test -p splinter-services polkit::`, then a live-session run by Yago
+- Escalate if: the helper path or protocol differs on this polkit version (newer releases use a socket). If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: Yago
 
 ## Constraints
 
+- Snapshots only: publish whole state, and only when it changed.
+- No backend: keep the process alive. Publish `available: false` where the payload has that field; otherwise publish the empty snapshot and log once. Do not add fields to the frozen v1 payloads.
+- No wakeups at idle: react to signals, do not poll.
+- Do not unit-test the glue. Anything worth testing goes in the pure file.
+- Use `zbus_polkit` types for the authority calls.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] `pkexec` succeeds with the right password, and fails cleanly with a wrong one
+- [ ] Cancelling from either side ends the request
+- [ ] Another registered agent is logged and does not stop the process
+- [ ] Responses are wiped after use and never logged
+- [ ] `cargo build && cargo test -p splinter-services polkit::` passes
+- [ ] Yago has run it on a live session
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/reference/zig-shell-ipc.md`
+- `docs/services.md` → Module contract
+
 
 ## Notes
 
@@ -87,5 +85,8 @@ closed_at: null
 
 - 2026-12-17T02:54:04.588Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:04.588Z -->
+
+- 2026-12-17T02:54:04.641Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:54:04.641Z -->
 
 <!-- docket:task-log:end -->
