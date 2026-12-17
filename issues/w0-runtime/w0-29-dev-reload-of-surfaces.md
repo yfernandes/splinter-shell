@@ -1,77 +1,54 @@
 ---
 id: w0-29-dev-reload-of-surfaces
 title: W0-29 Dev reload of surfaces
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w0-runtime]
+tags: [w0-runtime, c3, live-session, ui]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-13](../w0-runtime/w0-13-bus-bridge-in-the-js-host.md) Bus bridge in the JS host; [W0-19](../w0-runtime/w0-19-binary-wiring-and-main-loop.md) Binary wiring and main loop; [W0-27](../w0-runtime/w0-27-dev-bundle-watcher.md) Dev bundle watcher
+
 ## Objective
+
+On a bundle change, rebuild each surface's document and JS context in place.
+
+Files:
+
+- `crates/splinter-ui/src/reload.rs`
+- `crates/splinter/src/run.rs`
+
+## Model routing
+
+- Complexity: c3
+- Suggested agent: Opus or Yago
+- Why this rank: a live surface swaps its document, context and bus client without dropping the Wayland surface
+- Verify with: `cargo test -p splinter-ui reload::`, then a live-session run by Yago
+- Escalate if: memory grows with every reload. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: Yago
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] The Wayland surface stays; document, JS context and subscriptions are replaced
+- [ ] A bundle that fails to load keeps the old one and logs the error
+- [ ] An offscreen test reloads twice and checks that old subscriptions are gone
+- [ ] `cargo test -p splinter-ui reload::` passes
+- [ ] Yago has run it on a live session
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/architecture.md` → Failure handling
+
 
 ## Notes
 
@@ -87,5 +64,8 @@ closed_at: null
 
 - 2026-12-17T02:53:57.072Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:57.072Z -->
+
+- 2026-12-17T02:53:57.141Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:53:57.141Z -->
 
 <!-- docket:task-log:end -->
