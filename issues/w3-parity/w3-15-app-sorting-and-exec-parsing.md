@@ -1,11 +1,11 @@
 ---
 id: w3-15-app-sorting-and-exec-parsing
 title: W3-15 App sorting and exec parsing
-status: in-progress
+status: open
 priority: P2
-owner: gemini
-owner_type: agent
-agent_id: gemini
+owner: human
+owner_type: human
+agent_id: null
 tags: [w3-parity, c1, services]
 created_at: 2026-12-17
 closed_at: null
@@ -89,5 +89,8 @@ Doubts: Exec is unescaped to one string as in zig; quoting and splitting into ar
 
 - 2026-12-17T22:09:27.506Z — gemini claimed task
 <!-- docket:event id=claim-2026-12-17T22:09:27.506Z -->
+
+- 2026-12-17T22:11:09.376Z — gemini released task
+<!-- docket:event id=release-2026-12-17T22:11:09.376Z -->
 
 <!-- docket:task-log:end -->
