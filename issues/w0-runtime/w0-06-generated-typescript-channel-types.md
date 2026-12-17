@@ -1,7 +1,7 @@
 ---
 id: w0-06-generated-typescript-channel-types
 title: W0-06 Generated TypeScript channel types
-status: needs-info
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
@@ -15,7 +15,7 @@ closed_at: null
 
 After: [W0-03](../w0-runtime/w0-03-schema-registry-and-shell-channels.md) Schema registry and shell channels
 
-Waits on open decision: [D-03](../decisions/d-03-typescript-type-generation.md) TypeScript type generation. Stays at `needs-info` until it closes.
+Decided 2026-12-17, see `docs/roadmap.md`: [D-03](../decisions/d-03-typescript-type-generation.md) TypeScript type generation.
 
 Port from:
 
@@ -28,8 +28,8 @@ Generate `ipc-types.ts` from the Rust schema, with the same exported names the S
 
 Files:
 
-- `sdk/src/ipc-types.ts` (generated)
-- `crates/xtask/` or a build step, as D-03 decides
+- `packages/sdk/src/ipc-types.ts` (generated)
+- `crates/xtask/` (`ipc-types` and `build-release` commands) and the `cargo xtask` alias in `.cargo/config.toml`
 - `crates/splinter-ipc/src/schema/` (derives)
 
 ## Model routing
@@ -44,11 +44,14 @@ Files:
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-06-generated-typescript-channel-types` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
 - [ ] `IPC_VERSION`, `EventChannel`, `CommandChannel`, `PayloadOf`, `ArgsOf`, `ReplyOf` and the envelope types are exported
-- [ ] A test fails when the committed file is stale
+- [ ] `cargo xtask ipc-types` writes the file with `ts-rs`; a test fails when the committed file is stale
+- [ ] `cargo xtask build-release` regenerates the file, says so if it changed, then runs `cargo build --release`; there is no `build.rs` for this
+- [ ] 64-bit integers come out as `number`, not `bigint`
 - [ ] The file starts with a "generated, do not edit" header
 - [ ] `cargo test -p splinter-ipc types::` passes
 
@@ -74,5 +77,8 @@ Files:
 
 - 2026-12-17T02:53:53.889Z — task triaged needs-triage -> needs-info
 <!-- docket:event id=triage-2026-12-17T02:53:53.889Z -->
+
+- 2026-12-17T18:19:32.098Z — task triaged needs-info -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T18:19:32.098Z -->
 
 <!-- docket:task-log:end -->
