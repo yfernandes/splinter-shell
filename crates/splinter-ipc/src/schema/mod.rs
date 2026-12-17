@@ -24,7 +24,22 @@ macro_rules! schema_modules {
     };
 }
 
-schema_modules!(shell,);
+schema_modules!(
+    shell,
+    apps,
+    audio,
+    bluetooth,
+    brightness,
+    fs,
+    hyprland,
+    image,
+    media,
+    network,
+    notifications,
+    power,
+    system,
+    tray,
+);
 
 /// Error returned when a channel name or JSON payload fails schema validation.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -62,7 +77,7 @@ impl std::error::Error for SchemaError {}
 /// Registered event channel and its payload validator.
 #[derive(Clone, Copy)]
 pub struct EventSpec {
-    /// Exact event channel name.
+    /// Exact event channel name, or `prefix.*` for names the shell defines.
     pub channel: &'static str,
     validate: fn(&Value) -> Result<(), serde_json::Error>,
     pub(crate) register_ts: crate::types::RegisterTypeFn,
@@ -205,9 +220,31 @@ pub fn commands() -> impl Iterator<Item = &'static CommandSpec> {
     COMMAND_GROUPS.iter().copied().flatten()
 }
 
-/// Looks up a registered event specification by exact channel name.
+/// Looks up the registered event specification for an exact channel name.
+///
+/// A `prefix.*` specification covers the names with one more snake_case segment after the prefix,
+/// except names of registered commands.
 pub fn find_event(channel: &str) -> Option<&'static EventSpec> {
-    events().find(|spec| spec.channel == channel)
+    if channel.ends_with(".*") {
+        return None;
+    }
+    events().find(|spec| spec.channel == channel).or_else(|| {
+        events().find(|spec| covers(spec.channel, channel) && !is_command_channel(channel))
+    })
+}
+
+fn covers(pattern: &str, channel: &str) -> bool {
+    pattern
+        .strip_suffix('*')
+        .and_then(|prefix| channel.strip_prefix(prefix))
+        .is_some_and(is_shell_defined_segment)
+}
+
+fn is_shell_defined_segment(segment: &str) -> bool {
+    segment.starts_with(|c: char| c.is_ascii_lowercase())
+        && segment
+            .bytes()
+            .all(|b| matches!(b, b'a'..=b'z' | b'0'..=b'9' | b'_'))
 }
 
 /// Looks up a registered command specification by exact channel name.
@@ -309,11 +346,32 @@ mod tests {
     use serde_json::json;
 
     use super::{
-        commands, events, is_command_channel, is_event_channel, is_known_channel,
+        commands, covers, events, is_command_channel, is_event_channel, is_known_channel,
         is_known_subscription, validate_command, validate_event, validate_reply,
     };
     use crate::channel;
     use crate::envelope::{ErrorCode, ErrorPayload};
+
+    #[test]
+    fn patterns_cover_one_snake_case_segment() {
+        for name in ["ui.drawer", "ui.drawer_2"] {
+            assert!(covers("ui.*", name), "{name}");
+        }
+        for name in [
+            "ui",
+            "ui.",
+            "ui.*",
+            "ui.a.b",
+            "ui.myKey",
+            "ui.my-key",
+            "ui._a",
+            "ui.2a",
+            "uix.a",
+        ] {
+            assert!(!covers("ui.*", name), "{name}");
+        }
+        assert!(!covers("shell.monitors", "shell.monitors"));
+    }
 
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub(super) struct InspectError(String);
@@ -820,13 +878,14 @@ mod tests {
         let mut seen = BTreeSet::new();
 
         for spec in events() {
+            let name = spec.channel.strip_suffix(".*").unwrap_or(spec.channel);
             assert!(
-                channel::is_valid_channel(spec.channel),
+                channel::is_valid_channel(name),
                 "invalid event channel name '{}'",
                 spec.channel
             );
             assert!(
-                spec.channel.split('.').all(is_snake_case),
+                name.split('.').all(is_snake_case),
                 "event channel '{}' segments must be snake_case",
                 spec.channel
             );

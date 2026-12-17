@@ -215,15 +215,21 @@ mod tests {
     }
 
     #[test]
-    fn exact_w0_03_channel_set_is_registered() {
-        let mut event_names: Vec<&str> = events().map(|s| s.channel).collect();
+    fn exact_shell_and_config_channel_set_is_registered() {
+        let mut event_names: Vec<&str> = events()
+            .map(|s| s.channel)
+            .filter(|c| c.starts_with("shell.") || c.starts_with("config."))
+            .collect();
         event_names.sort_unstable();
         assert_eq!(
             event_names,
             vec!["config.error", "config.settings", "shell.monitors"]
         );
 
-        let mut cmd_names: Vec<&str> = commands().map(|s| s.channel).collect();
+        let mut cmd_names: Vec<&str> = commands()
+            .map(|s| s.channel)
+            .filter(|c| c.starts_with("shell."))
+            .collect();
         cmd_names.sort_unstable();
         assert_eq!(
             cmd_names,
