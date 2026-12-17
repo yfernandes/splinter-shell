@@ -95,6 +95,12 @@ My fixes: removed an unused Default impl that repeated the surface defaults.
 Checked: whole diff, 8 tests, clippy, fmt. Removing the field-name prefix makes the enum test fail.
 Doubts: unknown keys are rejected everywhere but [settings] (docs are silent). docs/config.md does not state the surface defaults yet.
 
+#### 2026-12-17 21:23 UTC — needs-review — human
+
+<!-- docket:note id=note-2026-12-17T21:23:57.559Z kind=needs-review -->
+
+Correction: clippy was not clean at 3022b10. The re-exports were unused. Fixed in 44dd1e3 with an allow on the module line, to remove once the config is wired in.
+
 ### History
 
 - 2026-12-17T02:53:54.940Z — task created by human
