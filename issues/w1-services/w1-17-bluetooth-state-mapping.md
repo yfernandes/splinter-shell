@@ -68,6 +68,15 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-17 22:11 UTC — needs-review — gemini
+
+<!-- docket:note id=note-2026-12-17T22:11:08.799Z kind=needs-review -->
+
+Commit 3e7ed0b on easy-tasks. Model: gemini-4-hydrogen-medium, 52 s, retries: 0.
+My changes: ten repeated nested update blocks replaced with two helpers, one assert_eq! on a bool
+Checked: 6 tests, clippy, fmt; mutation (battery removal ignored) fails
+Doubts: state is built up from signals instead of re-reading everything on each one; a property that BlueZ invalidates keeps its old value
+
 ### History
 
 - 2026-12-17T02:54:00.058Z — task created by human
