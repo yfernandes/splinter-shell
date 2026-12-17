@@ -43,7 +43,7 @@
   lease_until: null
   released_at: 2026-12-17T18:31:59.854Z
 - task_id: d-03-typescript-type-generation
-  status: active
+  status: released
   owner: yago
   owner_type: human
   agent_id: null
@@ -51,4 +51,4 @@
   branch: null
   claimed_at: 2026-12-17T18:31:59.915Z
   lease_until: null
-  released_at: null
+  released_at: 2026-12-17T18:31:59.986Z
