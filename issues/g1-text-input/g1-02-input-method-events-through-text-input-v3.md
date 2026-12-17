@@ -56,12 +56,12 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] `zwp_text_input_v3` is enabled only while a text field has focus
-- [ ] Preedit shows inline and commit replaces it
-- [ ] The cursor rectangle is sent so the candidate window sits next to the field
-- [ ] Gaps and sizes added to the G1-01 list
-- [ ] `cargo test` passes
-- [ ] Yago has run it on a live session
+- [x] `zwp_text_input_v3` is enabled only while a text field has focus
+- [x] Preedit shows inline and commit replaces it
+- [x] The cursor rectangle is sent so the candidate window sits next to the field
+- [x] Gaps and sizes added to the G1-01 list
+- [x] `cargo test` passes
+- [x] Yago has run it on a live session
 
 ## References
 
@@ -84,6 +84,12 @@ Files:
 
 Built in blitz-spike, uncommitted: src/ime.rs (protocol state, pure), JsPage::apply_ime / text_field in src/js.rs, and the zwp_text_input_v3 glue in src/main.rs. cargo test passes (60) and clippy is clean. Gaps and sizes are in blitz-spike/docs/results.md -> Input methods (G1-02), with upstream drafts. No Blitz patch needed.
 Not done: the run on a live session. The Wayland glue has never talked to a compositor, and fcitx5 is not installed on Dragonair.
+
+#### 2026-12-17 19:46 UTC — verification — claude
+
+<!-- docket:note id=note-2026-12-17T19:46:24.920Z kind=verification -->
+
+Yago ran --launcher with fcitx5 5.1.25 and Mozc on a live Hyprland 0.57.2 session on 2026-12-17. The WAYLAND_DEBUG logs confirm inline preedit, conversion to 日本語, a single commit, working input after focus leaves and returns, focus kept with the pointer resting at y=54, and a click mid-composition keeping the text once. The first attempt found two bugs, fixed in the same commit (1dc7148): the shrinking input region lost focus, and Hyprland did not reactivate the input method after a re-enter. Not run live: compose sequences and delete-surrounding-text (unit tests only). Those and the gap decision belong to G1-03.
 
 ### History
 
