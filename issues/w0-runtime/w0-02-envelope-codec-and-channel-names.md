@@ -1,77 +1,59 @@
 ---
 id: w0-02-envelope-codec-and-channel-names
 title: W0-02 Envelope codec and channel names
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w0-runtime]
+tags: [w0-runtime, c1, ipc]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-01](../w0-runtime/w0-01-workspace-dependencies-and-crate-scaffolding.md) Workspace dependencies and crate scaffolding
+
+Port from:
+
+- `../zig-shell/src/core/ipc/envelope.zig`
+
 ## Objective
+
+Port the envelope v1 codec and the channel-name rules.
+
+Files:
+
+- `crates/splinter-ipc/src/envelope.rs`
+- `crates/splinter-ipc/src/channel.rs`
+- `crates/splinter-ipc/src/lib.rs`
+
+## Model routing
+
+- Complexity: c1
+- Suggested agent: Haiku, Gemini Flash or Codex mini
+- Why this rank: a direct port with tests
+- Verify with: `cargo test -p splinter-ipc`
+- Escalate if: an envelope in the zig tests cannot round-trip through serde. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- `splinter-ipc` stays pure: no I/O, no async.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] The 4 tests in `envelope.zig` are ported and pass
+- [ ] Types: `subscribe`, `unsubscribe`, `event`, `command`, `reply`, `error`, `identify`; every zig error code is kept
+- [ ] A trailing `.*` is accepted for subscriptions only
+- [ ] Payloads stay opaque `serde_json::Value`s
+- [ ] `cargo test -p splinter-ipc` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/architecture.md` → The bus
+
 
 ## Notes
 
@@ -87,5 +69,8 @@ closed_at: null
 
 - 2026-12-17T02:53:24.435Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:24.435Z -->
+
+- 2026-12-17T02:53:24.501Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:53:24.501Z -->
 
 <!-- docket:task-log:end -->
