@@ -276,3 +276,15 @@
   claimed_at: 2026-12-17T21:28:22.933Z
   lease_until: 2026-12-17T23:28:22.926Z
   released_at: null
+- task_id: w4-01-version-policy-check
+  status: active
+  owner: gemini
+  owner_type: agent
+  agent_id: gemini
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/c-packages
+  branch: easy-tasks-c-packages
+  claim_id: a97fbe95-a659-479f-9f84-e7bf3317db3d
+  base_commit: e1e91fe5d986c836cd5593b15511182081f9955a
+  claimed_at: 2026-12-17T21:29:05.984Z
+  lease_until: 2026-12-17T23:29:05.979Z
+  released_at: null
