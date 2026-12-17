@@ -445,7 +445,7 @@
   lease_until: 2026-12-18T00:07:24.404Z
   released_at: 2026-12-17T22:11:08.879Z
 - task_id: w1-21-notification-store
-  status: active
+  status: released
   owner: gemini
   owner_type: agent
   agent_id: gemini
@@ -455,7 +455,7 @@
   base_commit: 78aa75f82c15acc2632b01d0066dc6e408e6023e
   claimed_at: 2026-12-17T22:08:16.655Z
   lease_until: 2026-12-18T00:08:16.649Z
-  released_at: null
+  released_at: 2026-12-17T22:11:09.126Z
 - task_id: w3-15-app-sorting-and-exec-parsing
   status: active
   owner: gemini

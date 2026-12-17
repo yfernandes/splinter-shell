@@ -1,11 +1,11 @@
 ---
 id: w1-21-notification-store
 title: W1-21 Notification store
-status: in-progress
+status: open
 priority: P2
-owner: gemini
-owner_type: agent
-agent_id: gemini
+owner: human
+owner_type: human
+agent_id: null
 tags: [w1-services, c1, services]
 created_at: 2026-12-17
 closed_at: null
@@ -87,5 +87,8 @@ Doubts: no 64 notification limit (the store has no limit at all); invoking an ac
 
 - 2026-12-17T22:08:16.655Z — gemini claimed task
 <!-- docket:event id=claim-2026-12-17T22:08:16.655Z -->
+
+- 2026-12-17T22:11:09.126Z — gemini released task
+<!-- docket:event id=release-2026-12-17T22:11:09.126Z -->
 
 <!-- docket:task-log:end -->
