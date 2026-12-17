@@ -1,77 +1,74 @@
 ---
 id: w3-26-visualizer-bars
 title: W3-26 Visualizer bars
-status: needs-triage
+status: needs-info
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w3-parity]
+tags: [w3-parity, c3, live-session, services]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W3-25](../w3-parity/w3-25-audio-capture-stream.md) Audio capture stream
+
+**Needs info:** the specs do not say where the bar count comes from (zig used a config field that is now shell-owned `settings.bar_count`).
+
+Port from:
+
+- `../zig-shell/src/services/audio/cava_service.zig`
+- `../zig-shell/src/services/audio/cava.c` (wrapper only; the algorithm is in upstream cava `cavacore.c`)
+
 ## Objective
+
+Turn captured samples into smoothed bars with `rustfft`.
+
+Files:
+
+- `crates/splinter-services/src/audio/bars.rs`
+- `crates/splinter-services/src/lib.rs` (one `mod` line and registration)
+
+Spec rows from `docs/services.md`:
+
+| Module | Events | Commands | Thread | Crate | Wave |
+| --- | --- | --- | --- | --- | --- |
+| visualizer | `audio.bars` | | P→S | pipewire capture + rustfft | 3 |
+
+Owns: `audio.bars`
+
+## Model routing
+
+- Complexity: c3
+- Suggested agent: Opus or Yago
+- Why this rank: signal processing to port from upstream, judged by eye
+- Verify with: `cargo build && cargo test -p splinter-services audio::`, then a live-session run by Yago
+- Escalate if: the result needs per-device tuning. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: Yago
 
 ## Constraints
 
+- Snapshots only: publish whole state, and only when it changed.
+- No backend: keep the process alive. Publish `available: false` where the payload has that field; otherwise publish the empty snapshot and log once. Do not add fields to the frozen v1 payloads.
+- No wakeups at idle: react to signals, do not poll.
+- Do not unit-test the glue. Anything worth testing goes in the pure file.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] Tests with sine waves put the energy in the right bar
+- [ ] Silence settles to `settled: true` and publishing stops
+- [ ] FFT and smoothing are pure functions
+- [ ] Looks comparable to cava side by side
+- [ ] `cargo build && cargo test -p splinter-services audio::` passes
+- [ ] Yago has run it on a live session
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/reference/zig-shell-ipc.md`
+- `docs/services.md` → Module contract
+
 
 ## Notes
 
@@ -87,5 +84,8 @@ closed_at: null
 
 - 2026-12-17T02:54:06.056Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:06.056Z -->
+
+- 2026-12-17T02:54:06.112Z — task triaged needs-triage -> needs-info
+<!-- docket:event id=triage-2026-12-17T02:54:06.112Z -->
 
 <!-- docket:task-log:end -->
