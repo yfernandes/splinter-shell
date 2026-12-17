@@ -80,6 +80,12 @@ Shell: app_id and ui required; name, version, lua optional; css and fonts empty;
 Plugin: command required; events, commands, subscribe empty; restart_on_exit true; enabled true. Required fields are checked after the layers merge.
 docs/config.md still has to say this; docs were off limits for this run.
 
+#### 2026-12-17 21:12 UTC — scope — human
+
+<!-- docket:note id=note-2026-12-17T21:12:22.029Z kind=scope -->
+
+Needed outside "Files", done by the orchestrator in a prep commit: serde and serde_json (already workspace dependencies) in crates/splinter/Cargo.toml, and `mod config;` in crates/splinter/src/main.rs.
+
 ### History
 
 - 2026-12-17T02:53:54.940Z — task created by human
