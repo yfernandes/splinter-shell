@@ -1,77 +1,60 @@
 ---
 id: w1-25-svelte-shell-bar-on-live-data
 title: W1-25 Svelte-shell bar on live data
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w1-services]
+tags: [w1-services, c2, live-session, ui]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-32](../w0-runtime/w0-32-run-the-svelte-shell-bar-and-osd.md) Run the svelte-shell bar and OSD; [W1-04](../w1-services/w1-04-hyprland-service.md) Hyprland service; [W1-06](../w1-services/w1-06-pipewire-thread-and-audio-state.md) PipeWire thread and audio state; [W1-11](../w1-services/w1-11-power-service.md) Power service; [W1-16](../w1-services/w1-16-network-service.md) Network service; [W1-18](../w1-services/w1-18-bluetooth-state-service.md) Bluetooth state service; [W1-23](../w1-services/w1-23-tray-items.md) Tray items
+
+Port from:
+
+- `../svelte-shell/src/lib/modules/bar/`
+
 ## Objective
+
+Switch the bar from fixtures to the live wave 1 channels.
+
+Files:
+
+- `../svelte-shell/src/lib/shell-ipc/`
+- `../svelte-shell/src/lib/modules/bar/services.svelte.ts`
+- `../svelte-shell/src/lib/modules/bar/components/`
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: field renames touch many components
+- Verify with: `cd ../svelte-shell && bun run check && bun run build`, then a live-session run by Yago
+- Escalate if: a component needs `Intl` or another missing browser API in more than one place. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- The code change lives in the svelte-shell repository; commit it there.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] Workspaces, active window, tray, audio, network, bluetooth, battery and clock are live
+- [ ] The clock works without `Intl`
+- [ ] The browser showcase still runs on fixtures
+- [ ] `cd ../svelte-shell && bun run check && bun run build` passes
+- [ ] Yago has run it on a live session
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/migration.md` → svelte-shell
+- `docs/roadmap.md` → Wave 1
+
 
 ## Notes
 
@@ -87,5 +70,8 @@ closed_at: null
 
 - 2026-12-17T02:54:01.212Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:01.212Z -->
+
+- 2026-12-17T02:54:01.280Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:54:01.280Z -->
 
 <!-- docket:task-log:end -->
