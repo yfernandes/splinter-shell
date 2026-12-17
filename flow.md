@@ -7,8 +7,6 @@ Canonical tracker for planning and execution state.
 ### Planned
 
 ### Active
-- [-] [D-01 Manifest format](issues/decisions/d-01-manifest-format.md) (id:d-01-manifest-format) — yago since 2026-12-17
-
 ### Completed
 
 ### Deferred
