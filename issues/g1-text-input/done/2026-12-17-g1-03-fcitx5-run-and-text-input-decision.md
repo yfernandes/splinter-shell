@@ -1,14 +1,14 @@
 ---
 id: g1-03-fcitx5-run-and-text-input-decision
 title: G1-03 Fcitx5 run and text input decision
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [g1-text-input, human, live-session, ui]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-17
 ---
 
 ## Context
@@ -57,6 +57,9 @@ Files:
 
 ### Commits
 
+- `7f437afc1938` G1-03: record the IME run and the text input decision
+<!-- docket:commit hash=7f437afc19381ca1acc39b1c62660a03a6797d00 -->
+
 ### Implementation Notes
 
 #### 2026-12-17 19:51 UTC — verification — claude
@@ -75,5 +78,8 @@ Yago ran the launcher live on 2026-12-17: Japanese input through fcitx5 and Mozc
 
 - 2026-12-17T19:51:09.432Z — claude claimed task
 <!-- docket:event id=claim-2026-12-17T19:51:09.432Z -->
+
+- 2026-12-17 — task closed by claude
+<!-- docket:event id=close-2026-12-17 -->
 
 <!-- docket:task-log:end -->
