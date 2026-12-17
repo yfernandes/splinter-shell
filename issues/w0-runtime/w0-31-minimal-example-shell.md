@@ -1,77 +1,55 @@
 ---
 id: w0-31-minimal-example-shell
 title: W0-31 Minimal example shell
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w0-runtime]
+tags: [w0-runtime, c2, sdk]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-10](../w0-runtime/w0-10-sdk-svelte-renderer-and-vite-preset.md) SDK Svelte renderer and Vite preset; [W0-13](../w0-runtime/w0-13-bus-bridge-in-the-js-host.md) Bus bridge in the JS host; [W0-16](../w0-runtime/w0-16-manifest-file-loading.md) Manifest file loading
+
 ## Objective
+
+Write the smallest shell that loads, and use it in a test.
+
+Files:
+
+- `examples/minimal/shell.toml`
+- `examples/minimal/src/`
+- `examples/minimal/vite.config.ts`
+- `crates/splinter/tests/minimal.rs`
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: it is the first time the SDK, preset and host meet
+- Verify with: `cd examples/minimal && bun install && bun run build && cd ../.. && cargo test -p splinter --test minimal`
+- Escalate if: the preset output does not load in QuickJS. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] One bar showing `shell.monitors` through `store()`
+- [ ] Uses only public SDK imports
+- [ ] The test loads config and bundle offscreen and finds the rendered text, without a compositor
+- [ ] `cd examples/minimal && bun install && bun run build && cd ../.. && cargo test -p splinter --test minimal` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/migration.md` → Dropped
+
 
 ## Notes
 
@@ -87,5 +65,8 @@ closed_at: null
 
 - 2026-12-17T02:53:57.359Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:57.359Z -->
+
+- 2026-12-17T02:53:57.428Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:53:57.428Z -->
 
 <!-- docket:task-log:end -->
