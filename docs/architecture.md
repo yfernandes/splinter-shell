@@ -40,7 +40,7 @@ commands a service runs).
 | services | zbus 6, Hyprland sockets, IPC socket server, plugin supervisor, inotify, processes, timers | tokio current-thread   |
 | pipewire | nodes, volume, defaults, per-app streams                                                   | `pipewire::MainLoop`   |
 | lua      | mlua VM; started only when the shell has a `shell.lua`                                     | blocking channel       |
-| blocking | sqlite, image resize, PAM child I/O                                           | tokio `spawn_blocking` |
+| blocking | sqlite, image resize, PAM child I/O                                                        | tokio `spawn_blocking` |
 
 - Services → main: `calloop::channel` carrying events and command replies.
 - Main → services: `tokio::sync::mpsc` carrying commands. PipeWire gets its own `pipewire::channel`.
@@ -113,13 +113,13 @@ services.
 **One bus, many adapters.** The broker doesn't know who is talking. Each adapter only carries the
 same envelopes, channels and commands to a caller:
 
-| Adapter                  | Carries envelopes over |
-| ------------------------ | ---------------------- |
-| TypeScript SDK           | host functions         |
-| Lua                      | in-process channels    |
-| Plugins Splinter starts  | stdin and stdout       |
-| Plugins started elsewhere | Unix socket           |
-| `splinter-shell ctl`     | Unix socket            |
+| Adapter                   | Carries envelopes over |
+| ------------------------- | ---------------------- |
+| TypeScript SDK            | host functions         |
+| Lua                       | in-process channels    |
+| Plugins Splinter starts   | stdin and stdout       |
+| Plugins started elsewhere | Unix socket            |
+| `splinter-shell ctl`      | Unix socket            |
 
 So anything the UI can do on the bus works from bash too:
 `splinter-shell ctl cmd audio.set_volume '{"id": 42, "volume": 0.5}'`. Never add a feature to one
@@ -138,11 +138,11 @@ Specs per module: [services.md](services.md). Crate picks: [dependencies.md](dep
 
 ## Scripting and extension
 
-| Surface        | Language             | Can do                                                                   |
-| -------------- | -------------------- | ------------------------------------------------------------------------ |
-| Shell UI       | TypeScript (primary) | everything on the bus, plus the DOM                                      |
-| `shell.lua`    | Lua 5.4 (mlua)       | return config; `state.get`, `subscribe`, `command` on the bus            |
-| Plugins        | any, out of process  | publish `ext.<name>.*` events, handle `ext.<name>.*` commands, subscribe |
+| Surface              | Language             | Can do                                                                   |
+| -------------------- | -------------------- | ------------------------------------------------------------------------ |
+| Shell UI             | TypeScript (primary) | everything on the bus, plus the DOM                                      |
+| `shell.lua`          | Lua 5.4 (mlua)       | return config; `state.get`, `subscribe`, `command` on the bus            |
+| Plugins              | any, out of process  | publish `ext.<name>.*` events, handle `ext.<name>.*` commands, subscribe |
 | `splinter-shell ctl` | shell                | get, subscribe, send commands; for keybinds and scripts                  |
 
 QuickJS and Lua bind the same broker API, so neither is second-class. Lua is config and ricing,

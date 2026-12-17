@@ -53,17 +53,17 @@ favourite_apps = ["firefox", "foot"]
 
 ### Changes from zig-shell `shell.yaml`
 
-| zig-shell                                   | Splinter                                                            | Why                                                         |
-| ------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `entry: index.html` per shell and surface   | `ui` (JS module) + `css` + `fonts`                                  | No HTML or browser; the bundle mounts into a Blitz document |
-| `anchor_left/right/top/bottom` bools        | `anchor = [...]`                                                    | Shorter, same meaning                                       |
-| `transparent_surface`, `low_memory_webkit`  | dropped                                                             | Surfaces always have alpha; no WebKit                       |
+| zig-shell                                   | Splinter                                                              | Why                                                         |
+| ------------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `entry: index.html` per shell and surface   | `ui` (JS module) + `css` + `fonts`                                    | No HTML or browser; the bundle mounts into a Blitz document |
+| `anchor_left/right/top/bottom` bools        | `anchor = [...]`                                                      | Shorter, same meaning                                       |
+| `transparent_surface`, `low_memory_webkit`  | dropped                                                               | Surfaces always have alpha; no WebKit                       |
 | `passthrough_input`, `input_region_*`       | `input = "full" \| "none"` + runtime `shell.surface.set_input_region` | Static rects never matched animated UI                      |
-| `bars_count`, `favourite_apps` at top level | `[settings]` table                                                  | Shell-specific data had leaked into the framework schema    |
-| `surfaces` and `plugins` lists              | named tables, plus `enabled` and `order`                            | Users override one field without copying the list           |
-| `binary` + `args`, nested `channels`        | `command = [...]`, flat `events`/`commands`                         | Flatter TOML                                                |
-| `min_core_version` in plugin config         | only in the `identify` handshake                                    | One place                                                   |
-| —                                           | `renderer`, `visible`, `singleton`                                  | New                                                         |
+| `bars_count`, `favourite_apps` at top level | `[settings]` table                                                    | Shell-specific data had leaked into the framework schema    |
+| `surfaces` and `plugins` lists              | named tables, plus `enabled` and `order`                              | Users override one field without copying the list           |
+| `binary` + `args`, nested `channels`        | `command = [...]`, flat `events`/`commands`                           | Flatter TOML                                                |
+| `min_core_version` in plugin config         | only in the `identify` handshake                                      | One place                                                   |
+| —                                           | `renderer`, `visible`, `singleton`                                    | New                                                         |
 
 ## Layering
 

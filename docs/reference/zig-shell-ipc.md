@@ -10,15 +10,15 @@ The Web UI normally uses `sdk/lib/ipc-client.ts`, which wraps these envelopes.
 
 ## Type mapping
 
-| Zig schema type | TypeScript / JSON type |
-| --------------- | ---------------------- |
-| `bool`          | `boolean`              |
-| integer / float | `number`               |
-| `[]const u8`    | `string`               |
-| `[]const T`     | `Array<T>`             |
-| `?T`            | `T                     | null`; optional object fields may be omitted |
-| `enum`          | string literal union   |
-| `void`          | `null`                 |
+| Zig schema type | TypeScript / JSON type                             |
+| --------------- | -------------------------------------------------- |
+| `bool`          | `boolean`                                          |
+| integer / float | `number`                                           |
+| `[]const u8`    | `string`                                           |
+| `[]const T`     | `Array<T>`                                         |
+| `?T`            | `T \| null`; optional object fields may be omitted |
+| `enum`          | string literal union                               |
+| `void`          | `null`                                             |
 
 ## Event Channels
 

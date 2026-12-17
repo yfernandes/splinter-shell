@@ -11,12 +11,12 @@ package with `sdk` and the framework as peer dependencies, so installing one nev
 another. Svelte is first; Solid, Preact and others can follow. All packages share the daemon's
 version. Don't split further without a reason like that.
 
-| Import                   | Contents                                                                                         | Source today                                       |
-| ------------------------ | ------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| Import                         | Contents                                                                                         | Source today                                       |
+| ------------------------------ | ------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
 | `@splinter-shell/sdk`          | `IpcClient`, `Store`, `store()`, generated channel types                                         | zig-shell `sdk/lib/`                               |
 | `@splinter-shell/sdk/fixtures` | typed fixture payloads for mock mode                                                             | zig-shell `sdk/fixtures/`                          |
 | `@splinter-shell/sdk/dom`      | host env: timers, `requestAnimationFrame`, `performance.now`, `window` listeners, element facade | blitz-spike `js/src/host-env.ts`, `host.d.ts`      |
-| `@splinter-shell/svelte`   | Svelte custom renderer; the Vite preset is at `/vite`                                                             | blitz-spike `js/src/renderer.ts`, `vite.config.ts` |
+| `@splinter-shell/svelte`       | Svelte custom renderer; the Vite preset is at `/vite`                                            | blitz-spike `js/src/renderer.ts`, `vite.config.ts` |
 
 ### Bus client (unchanged API)
 
@@ -56,7 +56,12 @@ export function start(ctx: {
   surface: string;
   output: string | null;
 }): void;
-export { dispatch, runTimers, runFrame, busReceive } from "@splinter-shell/sdk/..."; // host hooks
+export {
+  dispatch,
+  runTimers,
+  runFrame,
+  busReceive,
+} from "@splinter-shell/sdk/..."; // host hooks
 ```
 
 `surface` is the surface name from `shell.toml`; the shell switches on it to mount the right

@@ -1,6 +1,6 @@
 # Rust dependencies for Splinter services
 
-Agreed 2026-12-16. Source survey: https://claude.ai/artifact/QtLvM9VPXAhNALeAkVyEiE
+Agreed 2026-12-16. Source survey: <https://claude.ai/artifact/QtLvM9VPXAhNALeAkVyEiE>
 (crates.io data as of 2026-12-16). Splinter is a framework, so services are judged by what
 shell authors need, not by what one shell uses.
 
@@ -33,7 +33,7 @@ shell authors need, not by what one shell uses.
 | Bluetooth                     | bluetooth/*                   | **Hand-roll**                                                         | zbus proxies: ObjectManager, Adapter1, Device1, Battery1. bluer only if pairing agent needed                |
 | Power, battery                | power/*                       | **Hand-roll**                                                         | UPower, UPower.Device, PowerProfiles proxies                                                                |
 | Notifications daemon          | notifications/*               | **Hand-roll**                                                         | zbus `#[interface]`; no server crate exists                                                                 |
-| MPRIS                         | mpris/*                       | **Hand-roll**                                                         | Player proxy + NameOwnerChanged                                                |
+| MPRIS                         | mpris/*                       | **Hand-roll**                                                         | Player proxy + NameOwnerChanged                                                                             |
 | System tray                   | tray/*                        | system-tray 0.8                                                       | ironbar's tray; SNI watcher + host + dbusmenu                                                               |
 | Polkit agent                  | auth/polkit_agent.c           | zbus_polkit 7.1                                                       | + own AuthenticationAgent interface spawning polkit-agent-helper-1                                          |
 | Brightness                    | brightness/*                  | zbus_systemd 0.26201 (login1)                                         | Read sysfs, write via Session.SetBrightness (no udev rule)                                                  |

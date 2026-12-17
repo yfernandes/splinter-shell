@@ -8,8 +8,8 @@ reproduce its behaviour exactly.
 | Splinter                         | Source                                                                              | How                                                                                |
 | -------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | `crates/splinter-ui`             | `blitz-spike/src/` (`main.rs`, `js.rs`, `input.rs`, `frames.rs`, `shm.rs`)          | Move, then split `main.rs` (SCTK handlers, surface, backend) into modules          |
-| `packages/` DOM + Svelte              | `blitz-spike/js/src/` (`renderer.ts`, `host-env.ts`, `host.d.ts`, `vite.config.ts`) | Move; strip fixture/demo code                                                      |
-| `packages/sdk` bus client                | `zig-shell/sdk/lib/ipc-client.ts`, `sdk/fixtures/`                                  | Move; swap the WebKit transport for `__busSend`                                    |
+| `packages/` DOM + Svelte         | `blitz-spike/js/src/` (`renderer.ts`, `host-env.ts`, `host.d.ts`, `vite.config.ts`) | Move; strip fixture/demo code                                                      |
+| `packages/sdk` bus client        | `zig-shell/sdk/lib/ipc-client.ts`, `sdk/fixtures/`                                  | Move; swap the WebKit transport for `__busSend`                                    |
 | `crates/splinter-ipc`            | `zig-shell/src/core/ipc/` (envelope, schema, broker)                                | Rewrite; port broker tests                                                         |
 | `crates/splinter-services`       | `zig-shell/src/services/*`                                                          | Rewrite per module; port `parse.zig`/`reducer.zig`-style pure code and tests first |
 | config + Lua                     | `zig-shell/src/core/config/`, `core/lua/`                                           | Rewrite on serde + toml + mlua                                                     |

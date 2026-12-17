@@ -78,21 +78,21 @@ plugin config access, Vello GPU memory fix.
 
 Recommendations first. Nothing below blocks the scaffold.
 
-| #   | Decision                                                  | Recommendation                                                                                                   |
-| --- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| 1   | Manifest format                                           | **Decided 2026-12-17:** TOML for the manifest and the user config. Lua covers anything more complex |
-| 2   | Payload field casing                                      | **Decided 2026-12-17:** snake_case for everything on the bus: channels, commands, fields, fixed values. It marks where shell code ends and the core begins |
-| 3   | TS type generation                                        | **Decided 2026-12-17:** `ts-rs`, run by `cargo xtask ipc-types`; the output is committed, a test fails when it is stale, and the release build always regenerates it |
-| 4   | SDK package name                                          | **Decided 2026-12-17:** `@splinter-shell/sdk` (no UI framework) plus one package per framework, starting with `@splinter-shell/svelte` |
-| 5   | GitHub repo and install names                             | **Decided 2026-12-17:** `yfernandes/splinter-shell` (the `splinter-shell` org is reserved for later); command and AUR package `splinter-shell` |
-| 6   | User override of surfaces                                 | **Decided 2026-12-17:** named tables (`[surfaces.bar]`, `[plugins.x]`) merged by key, with `enabled` and `order` |
-| 7   | Lua `command()`                                           | **Decided 2026-12-17:** Lua gets its own thread; `command()` waits for the reply, 5 s limit. Lua moves to after wave 3 |
-| 8   | Cross-surface UI state                                    | **Decided 2026-12-17:** `ui.*` values on the bus with `ui.set` and `ui.toggle` (W0-35); no shared JS heap. One full-screen surface stays possible |
-| 9   | HTTP for shell TS (weather)                               | **Decided 2026-12-17:** none in the core: no `fetch`, no `http.get`. A plugin does it and publishes `ext.<name>.*`. Plugins Splinter starts talk over stdin/stdout |
-| 10  | Popups                                                    | Decided by PORT-02: `xdg_popup` on the layer surface if Blitz clips right, else a layer surface                  |
-| 11  | Vello GPU                                                 | **Decided 2026-12-17:** CPU by default; `renderer = "gpu"` stays as an experimental setting. Reopen if W0-33 finds large surfaces too slow on the CPU. W0-33 also measures the newer `vello-gpu` |
-| 12  | Metaball blob                                             | **Decided 2026-12-17:** must be possible. The core gets an opt-in merged shape element (W2-14), drawn as an outline on Vello CPU; if that is too slow, shells that want it opt in to the GPU |
-| 13  | What leaves the core                                      | **Decided 2026-12-17:** lyrics, screen recorder, game mode, visualizer and beat detection become plugins; no official plugins for now |
+| #   | Decision                      | Recommendation                                                                                                                                                                                   |
+| --- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Manifest format               | **Decided 2026-12-17:** TOML for the manifest and the user config. Lua covers anything more complex                                                                                              |
+| 2   | Payload field casing          | **Decided 2026-12-17:** snake_case for everything on the bus: channels, commands, fields, fixed values. It marks where shell code ends and the core begins                                       |
+| 3   | TS type generation            | **Decided 2026-12-17:** `ts-rs`, run by `cargo xtask ipc-types`; the output is committed, a test fails when it is stale, and the release build always regenerates it                             |
+| 4   | SDK package name              | **Decided 2026-12-17:** `@splinter-shell/sdk` (no UI framework) plus one package per framework, starting with `@splinter-shell/svelte`                                                           |
+| 5   | GitHub repo and install names | **Decided 2026-12-17:** `yfernandes/splinter-shell` (the `splinter-shell` org is reserved for later); command and AUR package `splinter-shell`                                                   |
+| 6   | User override of surfaces     | **Decided 2026-12-17:** named tables (`[surfaces.bar]`, `[plugins.x]`) merged by key, with `enabled` and `order`                                                                                 |
+| 7   | Lua `command()`               | **Decided 2026-12-17:** Lua gets its own thread; `command()` waits for the reply, 5 s limit. Lua moves to after wave 3                                                                           |
+| 8   | Cross-surface UI state        | **Decided 2026-12-17:** `ui.*` values on the bus with `ui.set` and `ui.toggle` (W0-35); no shared JS heap. One full-screen surface stays possible                                                |
+| 9   | HTTP for shell TS (weather)   | **Decided 2026-12-17:** none in the core: no `fetch`, no `http.get`. A plugin does it and publishes `ext.<name>.*`. Plugins Splinter starts talk over stdin/stdout                               |
+| 10  | Popups                        | Decided by PORT-02: `xdg_popup` on the layer surface if Blitz clips right, else a layer surface                                                                                                  |
+| 11  | Vello GPU                     | **Decided 2026-12-17:** CPU by default; `renderer = "gpu"` stays as an experimental setting. Reopen if W0-33 finds large surfaces too slow on the CPU. W0-33 also measures the newer `vello-gpu` |
+| 12  | Metaball blob                 | **Decided 2026-12-17:** must be possible. The core gets an opt-in merged shape element (W2-14), drawn as an outline on Vello CPU; if that is too slow, shells that want it opt in to the GPU     |
+| 13  | What leaves the core          | **Decided 2026-12-17:** lyrics, screen recorder, game mode, visualizer and beat detection become plugins; no official plugins for now                                                            |
 
 ## Risks
 
