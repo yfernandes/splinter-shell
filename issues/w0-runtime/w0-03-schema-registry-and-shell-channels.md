@@ -1,7 +1,7 @@
 ---
 id: w0-03-schema-registry-and-shell-channels
 title: W0-03 Schema registry and shell channels
-status: needs-info
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
@@ -15,7 +15,7 @@ closed_at: null
 
 After: [W0-02](../w0-runtime/w0-02-envelope-codec-and-channel-names.md) Envelope codec and channel names
 
-Waits on open decision: [D-02](../decisions/d-02-payload-field-casing.md) Payload field casing. Stays at `needs-info` until it closes.
+Decided 2026-12-17, see `docs/roadmap.md`: [D-02](../decisions/d-02-payload-field-casing.md) Payload field casing.
 
 Port from:
 
@@ -43,13 +43,14 @@ Files:
 ## Constraints
 
 - Types only. Services register their own channels in later schema tasks.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-03-schema-registry-and-shell-channels` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
 - [ ] One line registers an event (channel, payload) or a command (channel, args, reply)
 - [ ] Unknown channels and invalid payloads are rejected with the error codes from `envelope.rs`
-- [ ] Registered: `shell.monitors`, `shell.surface.setExclusiveZone`, `.setInputRegion`, `.claimEdge`, `.setKeyboardMode`, `.setVisible`, `config.settings`, `config.error`
-- [ ] The casing rule is applied in one documented place
+- [ ] Registered: `shell.monitors`, `shell.surface.set_exclusive_zone`, `.set_input_region`, `.claim_edge`, `.set_keyboard_mode`, `.set_visible`, `config.settings`, `config.error`
+- [ ] Payload fields and fixed string values are snake_case (D-02), checked by one test over the registered types; keys inside `config.settings` pass through unchanged
 - [ ] Optional fields may be missing or null, as in the reference
 - [ ] `cargo test -p splinter-ipc schema::` passes
 
@@ -76,5 +77,8 @@ Files:
 
 - 2026-12-17T02:53:53.473Z — task triaged needs-triage -> needs-info
 <!-- docket:event id=triage-2026-12-17T02:53:53.473Z -->
+
+- 2026-12-17T18:19:32.053Z — task triaged needs-info -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T18:19:32.053Z -->
 
 <!-- docket:task-log:end -->
