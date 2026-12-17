@@ -1,77 +1,58 @@
 ---
 id: w3-03-schema-for-channels-new-in-splinter
 title: W3-03 Schema for channels new in Splinter
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w3-parity]
+tags: [w3-parity, c2, ipc]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-03](../w0-runtime/w0-03-schema-registry-and-shell-channels.md) Schema registry and shell channels; [W0-06](../w0-runtime/w0-06-generated-typescript-channel-types.md) Generated TypeScript channel types
+
+Port from:
+
+- `../zig-shell/docs/service-interface-map.md` → Audio, NetworkUsage, `HyprExtras`, `HyprDevices`, `Gpu`
+
 ## Objective
+
+Add the payload types and registrations.
+
+Files:
+
+- `crates/splinter-ipc/src/schema/{hyprland,audio,system}.rs`
+- `sdk/src/ipc-types.ts` (regenerated)
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: the shapes are not in the frozen reference and have to be designed
+- Verify with: `cargo test -p splinter-ipc schema::`
+- Escalate if: a payload cannot be written with the W0-03 conventions. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] `audio.streams`, `audio.stream.setVolume`, `audio.stream.setMute`, `hyprland.keyboards`, `hyprland.options`, `system.gpu`, `system.temps`, `system.netUsage` are registered
+- [ ] Names and units follow the existing channels of the same service
+- [ ] The proposed shapes are written in the issue notes for review before W3-28 to W3-31 use them
+- [ ] Types are regenerated and the SDK typechecks
+- [ ] `cargo test -p splinter-ipc schema::` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/services.md`
+
 
 ## Notes
 
@@ -87,5 +68,8 @@ closed_at: null
 
 - 2026-12-17T02:54:03.658Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:03.658Z -->
+
+- 2026-12-17T02:54:03.714Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:54:03.714Z -->
 
 <!-- docket:task-log:end -->
