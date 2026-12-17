@@ -1,7 +1,7 @@
 ---
 id: w4-03-aur-package
 title: W4-03 AUR package
-status: needs-info
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
@@ -15,7 +15,7 @@ closed_at: null
 
 After: [W3-34](../w3-parity/w3-34-wave-3-exit-and-memory-gate.md) Wave 3 exit and memory gate
 
-Waits on open decision: [D-05](../decisions/d-05-github-repository-names.md) GitHub repository names. Stays at `needs-info` until it closes.
+Decided 2026-12-17, see `docs/roadmap.md`: [D-05](../decisions/d-05-github-repository-names.md) GitHub repository names.
 
 Port from:
 
@@ -43,11 +43,14 @@ Files:
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w4-03-aur-package` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
+- [ ] The package is `splinter-shell` and installs `/usr/bin/splinter-shell` (D-05)
+- [ ] Before starting: AUR account registration was closed on 2026-12-17. If it still is, ship the PKGBUILD in the repository only and note it here
 - [ ] Builds in a clean chroot
-- [ ] Optional tools (recorders, power-profiles-daemon) are `optdepends`
+- [ ] Optional tools (power-profiles-daemon) are `optdepends`
 - [ ] Installs the binary, licence and `splinter/shells` directory
 - [ ] `cd packaging/aur && makepkg --printsrcinfo && namcap PKGBUILD` passes
 
@@ -73,5 +76,8 @@ Files:
 
 - 2026-12-17T02:54:07.350Z — task triaged needs-triage -> needs-info
 <!-- docket:event id=triage-2026-12-17T02:54:07.350Z -->
+
+- 2026-12-17T18:19:32.376Z — task triaged needs-info -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T18:19:32.376Z -->
 
 <!-- docket:task-log:end -->
