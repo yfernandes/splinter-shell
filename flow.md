@@ -12,7 +12,6 @@ Canonical tracker for planning and execution state.
 ### Deferred
 
 ## Agent Queue
-- [-] [W1-10 Power state mapping](issues/w1-services/w1-10-power-state-mapping.md) (id:w1-10-power-state-mapping) — gemini since 2026-12-17
 - [-] [W1-12 Brightness sysfs access](issues/w1-services/w1-12-brightness-sysfs-access.md) (id:w1-12-brightness-sysfs-access) — gemini since 2026-12-17
 
 ## Issue Scratchpad
