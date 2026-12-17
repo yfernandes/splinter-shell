@@ -1,7 +1,7 @@
 ---
 id: w0-09-sdk-dom-host-environment
 title: W0-09 SDK DOM host environment
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -88,5 +88,8 @@ Doubts: a 0 ms interval first fires after 0 ms and only then every 1 ms; kept fr
 
 - 2026-12-17T21:29:05.881Z — gemini released task
 <!-- docket:event id=release-2026-12-17T21:29:05.881Z -->
+
+- 2026-12-17T21:29:05.933Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-17T21:29:05.933Z -->
 
 <!-- docket:task-log:end -->
