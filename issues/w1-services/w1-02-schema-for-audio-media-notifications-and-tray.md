@@ -64,6 +64,15 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-17 21:57 UTC — needs-review — gemini
+
+<!-- docket:note id=note-2026-12-17T21:57:30.120Z kind=needs-review -->
+
+Commit 242c7ab on easy-tasks. Model: gemini-4-hydrogen-medium, 81 s, retries: 0.
+My changes: doc comments only: volume is perceptual, not linear; close reasons; image kinds
+Checked: 91 tests, clippy, fmt, every shape compared with the reference; mutation (fractional sink volume accepted) fails its test
+Doubts: audio.sink.default keeps a whole-number percentage while other volumes are 0 to 1, as in zig-shell; kinds and reasons stay plain strings
+
 ### History
 
 - 2026-12-17T02:53:58.058Z — task created by human
