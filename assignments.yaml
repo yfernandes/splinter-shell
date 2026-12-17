@@ -312,3 +312,15 @@
   claimed_at: 2026-12-17T21:50:23.647Z
   lease_until: 2026-12-17T23:50:23.640Z
   released_at: 2026-12-17T21:52:18.179Z
+- task_id: w1-01-schema-for-window-manager-hardware-and-connectivity
+  status: active
+  owner: gemini
+  owner_type: agent
+  agent_id: gemini
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/a-bus
+  branch: null
+  claim_id: ddb2e6ea-4b61-4ef0-9d86-ce5bad6dcaf6
+  base_commit: 80fbe9c46890fc637a12846fb8fc84edd4522598
+  claimed_at: 2026-12-17T21:52:18.292Z
+  lease_until: 2026-12-17T23:52:18.287Z
+  released_at: null
