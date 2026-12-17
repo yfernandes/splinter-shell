@@ -324,3 +324,15 @@
   claimed_at: 2026-12-17T21:52:18.292Z
   lease_until: 2026-12-17T23:52:18.287Z
   released_at: 2026-12-17T21:55:27.865Z
+- task_id: w1-02-schema-for-audio-media-notifications-and-tray
+  status: active
+  owner: gemini
+  owner_type: agent
+  agent_id: gemini
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/a-bus
+  branch: null
+  claim_id: 46f2f221-4a79-4e95-88c2-01c587268c1e
+  base_commit: c993f823e3b2e52cd1739dd2a7bfc6813728aa2d
+  claimed_at: 2026-12-17T21:55:27.970Z
+  lease_until: 2026-12-17T23:55:27.965Z
+  released_at: null
