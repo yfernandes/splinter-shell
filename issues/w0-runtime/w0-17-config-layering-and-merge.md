@@ -68,6 +68,14 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-17 21:29 UTC — needs-review — gemini
+
+<!-- docket:note id=note-2026-12-17T21:29:50.258Z kind=needs-review -->
+
+Commit f99f357 on easy-tasks. Model: gemini-4-hydrogen-medium, 66 s, 0 retries. My fixes: none.
+Checked: whole diff, 11 tests, clippy, fmt. Ignoring the base value of enabled makes the merge test fail.
+Doubts: the result carries the pre-Lua state for W2-06; nothing calls it yet. The example "enabled = false" also works on a surface only the user file has.
+
 ### History
 
 - 2026-12-17T02:53:55.374Z — task created by human
