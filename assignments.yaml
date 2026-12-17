@@ -325,7 +325,7 @@
   lease_until: 2026-12-17T23:52:18.287Z
   released_at: 2026-12-17T21:55:27.865Z
 - task_id: w1-02-schema-for-audio-media-notifications-and-tray
-  status: active
+  status: released
   owner: gemini
   owner_type: agent
   agent_id: gemini
@@ -335,7 +335,7 @@
   base_commit: c993f823e3b2e52cd1739dd2a7bfc6813728aa2d
   claimed_at: 2026-12-17T21:55:27.970Z
   lease_until: 2026-12-17T23:55:27.965Z
-  released_at: null
+  released_at: 2026-12-17T21:57:30.199Z
 - task_id: w1-03-hyprland-parser-and-state
   status: active
   owner: gemini

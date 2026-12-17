@@ -1,11 +1,11 @@
 ---
 id: w1-02-schema-for-audio-media-notifications-and-tray
 title: W1-02 Schema for audio media notifications and tray
-status: in-progress
+status: open
 priority: P2
-owner: gemini
-owner_type: agent
-agent_id: gemini
+owner: human
+owner_type: human
+agent_id: null
 tags: [w1-services, c1, ipc]
 created_at: 2026-12-17
 closed_at: null
@@ -83,5 +83,8 @@ Doubts: audio.sink.default keeps a whole-number percentage while other volumes a
 
 - 2026-12-17T21:55:27.970Z — gemini claimed task
 <!-- docket:event id=claim-2026-12-17T21:55:27.970Z -->
+
+- 2026-12-17T21:57:30.199Z — gemini released task
+<!-- docket:event id=release-2026-12-17T21:57:30.199Z -->
 
 <!-- docket:task-log:end -->
