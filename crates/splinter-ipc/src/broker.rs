@@ -313,6 +313,17 @@ impl Broker {
             );
         };
 
+        // Not queued as an error envelope: it would carry the id of the command still running.
+        if self
+            .pending
+            .values()
+            .any(|req| req.client == client && req.envelope_id == envelope_id)
+        {
+            return Err(bad_request(format!(
+                "correlation id '{envelope_id}' is already in use"
+            )));
+        }
+
         if let Err(err) = schema::validate_command(&channel, &msg.payload) {
             return self.finish_error(client, Some(envelope_id), Some(channel), err.into());
         }
@@ -893,6 +904,46 @@ mod tests {
         assert_eq!(decode_error(&second.envelope).message, "failed for A");
 
         assert_eq!(drain_checked(&mut broker), None);
+    }
+
+    #[test]
+    fn a_pending_correlation_id_cannot_be_reused_by_the_same_client() {
+        let mut broker = Broker::new();
+        let client = broker.connect();
+        let (tx, rx) = mpsc::channel::<RequestId>();
+        broker
+            .register_command(
+                "shell.surface.set_visible",
+                Box::new(move |req, _args| {
+                    tx.send(req).unwrap();
+                    Outcome::Pending
+                }),
+            )
+            .unwrap();
+        let cmd = Envelope::parse_str(
+            r#"{"v":1,"type":"command","id":"a","channel":"shell.surface.set_visible","payload":{"name":"bar","visible":true}}"#,
+        )
+        .unwrap();
+
+        broker.handle(client, cmd.clone()).unwrap();
+        let first = rx.recv().unwrap();
+        let err = broker.handle(client, cmd.clone()).unwrap_err();
+        assert_eq!(err.code, ErrorCode::BadRequest);
+        assert!(
+            rx.try_recv().is_err(),
+            "the second handler call must not run"
+        );
+        assert_eq!(drain_checked(&mut broker), None);
+
+        assert!(broker.complete(first, Ok(json!({ "ok": true }))));
+        assert_eq!(
+            expect_outbound(&mut broker).envelope.kind,
+            MessageType::Reply
+        );
+
+        // Answered, so the id is free again.
+        broker.handle(client, cmd).unwrap();
+        assert!(rx.try_recv().is_ok());
     }
 
     #[test]

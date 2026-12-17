@@ -158,8 +158,34 @@ where
     }
 }
 
-fn deserialize_value<T: DeserializeOwned>(value: &Value) -> Result<(), serde_json::Error> {
-    T::deserialize(value).map(|_| ())
+fn deserialize_value<T>(value: &Value) -> Result<(), serde_json::Error>
+where
+    T: Serialize + DeserializeOwned,
+{
+    let typed = T::deserialize(value)?;
+    reject_positional_structs(value, &serde_json::to_value(typed)?)
+}
+
+/// Rejects arrays sent in place of objects.
+///
+/// Serde also reads a struct from an array of its fields in order, but the bus forwards the
+/// original JSON, so receivers would get a shape the schema doesn't describe. `canonical` is the
+/// same payload written back by serde.
+fn reject_positional_structs(value: &Value, canonical: &Value) -> Result<(), serde_json::Error> {
+    match (value, canonical) {
+        (Value::Object(fields), Value::Object(canonical)) => fields
+            .iter()
+            .filter_map(|(key, field)| Some((field, canonical.get(key)?)))
+            .try_for_each(|(field, canonical)| reject_positional_structs(field, canonical)),
+        (Value::Array(items), Value::Array(canonical)) => items
+            .iter()
+            .zip(canonical)
+            .try_for_each(|(item, canonical)| reject_positional_structs(item, canonical)),
+        (Value::Array(_), Value::Object(_)) => Err(serde::de::Error::custom(
+            "invalid type: sequence, expected an object",
+        )),
+        _ => Ok(()),
+    }
 }
 
 /// Iterates over all registered built-in event channels.
