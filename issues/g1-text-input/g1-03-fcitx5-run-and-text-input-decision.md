@@ -39,9 +39,9 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] IME (for example fcitx5 with a compose or CJK input) tested and the result recorded
-- [ ] Total size of the text input and IME work added to `docs/results.md` → How much of Blitz we fix ourselves
-- [ ] If any fix is over about a day, Yago has chosen between patching, waiting for upstream and GPUI
+- [x] IME (for example fcitx5 with a compose or CJK input) tested and the result recorded
+- [x] Total size of the text input and IME work added to `docs/results.md` → How much of Blitz we fix ourselves
+- [x] If any fix is over about a day, Yago has chosen between patching, waiting for upstream and GPUI
 
 ## References
 
@@ -58,6 +58,12 @@ Files:
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-17 19:51 UTC — verification — claude
+
+<!-- docket:note id=note-2026-12-17T19:51:09.482Z kind=verification -->
+
+Yago ran the launcher live on 2026-12-17: Japanese input through fcitx5 and Mozc works (confirmed in the logs), and Yago reports dead-key accents work. Text input and IME patches total about 4.5 days, none over a day and none needed for the launcher. Decision by Yago: do without undo, the only gap over a day, and wait for upstream. GPUI is not needed. The upstream drafts in blitz-spike/docs/upstream-drafts.md are not filed; Yago reviews them first.
 
 ### History
 
