@@ -68,6 +68,15 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-17 21:28 UTC — needs-review — gemini
+
+<!-- docket:note id=note-2026-12-17T21:28:22.729Z kind=needs-review -->
+
+Commit fb3da4a on easy-tasks. Model: gemini-4-hydrogen-medium, 140 s, 0 retries. My fixes: none.
+Checked: whole diff, 15 tests, clippy, fmt. Counting bytes instead of characters makes the column test fail.
+Added dependency: toml =1.2.3 (D-01).
+Doubts: relative css, fonts and lua paths in config.toml resolve against its own directory (docs are silent). A non-UTF-8 directory is converted lossily, because the config structs hold strings.
+
 ### History
 
 - 2026-12-17T02:53:55.231Z — task created by human
