@@ -1,77 +1,61 @@
 ---
 id: w1-08-mpris-player-state
 title: W1-08 MPRIS player state
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w1-services]
+tags: [w1-services, c1, services]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W1-02](../w1-services/w1-02-schema-for-audio-media-notifications-and-tray.md) Schema for audio media notifications and tray
+
+Pure half of the module; W1-09 wires it up.
+
+Port from:
+
+- `../zig-shell/src/services/mpris/types.zig`
+- `../zig-shell/src/services/mpris/service.zig` (`chooseActivePlayer`, `setActiveByBusName`, `parseMetadataProperty`, `onPositionTick`)
+
 ## Objective
+
+Port playback status, metadata mapping and active-player choice.
+
+Files:
+
+- `crates/splinter-services/src/mpris/reducer.rs`
+
+## Model routing
+
+- Complexity: c1
+- Suggested agent: Haiku, Gemini Flash or Codex mini
+- Why this rank: a port of pure zig code with tests
+- Verify with: `cargo test -p splinter-services mpris::`
+- Escalate if: the zig logic depends on service state that is not in the named files. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- No I/O, no async, no D-Bus or Wayland types in this file.
+- Return the payload types from `splinter-ipc`; do not define a second copy.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] The 2 tests in `types.zig` are ported
+- [ ] Tests cover: the playing player wins, a manual choice sticks, the active player leaving, missing metadata
+- [ ] Position is computed from the last update and the status, without a clock inside the reducer
+- [ ] `cargo test -p splinter-services mpris::` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/reference/zig-shell-ipc.md`
+- `docs/services.md`
+
 
 ## Notes
 
@@ -87,5 +71,8 @@ closed_at: null
 
 - 2026-12-17T02:53:58.773Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:58.773Z -->
+
+- 2026-12-17T02:53:58.841Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:53:58.841Z -->
 
 <!-- docket:task-log:end -->
