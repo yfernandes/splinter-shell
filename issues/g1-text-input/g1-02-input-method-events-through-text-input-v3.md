@@ -78,6 +78,13 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-17 16:50 UTC — implementation — claude
+
+<!-- docket:note id=note-2026-12-17T16:50:27.008Z kind=implementation -->
+
+Built in blitz-spike, uncommitted: src/ime.rs (protocol state, pure), JsPage::apply_ime / text_field in src/js.rs, and the zwp_text_input_v3 glue in src/main.rs. cargo test passes (60) and clippy is clean. Gaps and sizes are in blitz-spike/docs/results.md -> Input methods (G1-02), with upstream drafts. No Blitz patch needed.
+Not done: the run on a live session. The Wayland glue has never talked to a compositor, and fcitx5 is not installed on Dragonair.
+
 ### History
 
 - 2026-12-17T02:53:52.977Z — task created by human
