@@ -73,6 +73,15 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-17 22:01 UTC — needs-review — gemini
+
+<!-- docket:note id=note-2026-12-17T22:01:13.991Z kind=needs-review -->
+
+Commit 1440557 on easy-tasks. Model: gemini-4-hydrogen-medium, 81 s, retries: 0.
+My changes: none; module files and the splinter-ipc dependency were prepared in 6d85e44
+Checked: 24 tests (13 ported), clippy, fmt; mutation (no 0x normalisation) fails its test. Differences from zig: hydration replaces, addresses are normalised, removal keeps order
+Doubts: a workspace created by an event has id 0 and no monitor until the next hydration, as in zig; windows moved between workspaces aren't tracked, as in zig
+
 ### History
 
 - 2026-12-17T02:53:58.198Z — task created by human
