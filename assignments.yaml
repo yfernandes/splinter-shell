@@ -10,3 +10,15 @@
   claimed_at: 2026-12-17T15:58:06.974Z
   lease_until: 2026-12-17T23:58:06.964Z
   released_at: 2026-12-17T16:22:43.937Z
+- task_id: g1-02-input-method-events-through-text-input-v3
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/blitz-spike
+  branch: null
+  claim_id: 662ae955-85d0-41ce-870f-bff5be9ba33d
+  base_commit: be4d810757151a5bfac0d6f06352ceda35dd899c
+  claimed_at: 2026-12-17T16:42:05.534Z
+  lease_until: 2026-12-17T20:42:05.524Z
+  released_at: null
