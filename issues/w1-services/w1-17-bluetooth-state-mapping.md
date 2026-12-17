@@ -1,11 +1,11 @@
 ---
 id: w1-17-bluetooth-state-mapping
 title: W1-17 Bluetooth state mapping
-status: in-progress
+status: open
 priority: P2
-owner: gemini
-owner_type: agent
-agent_id: gemini
+owner: human
+owner_type: human
+agent_id: null
 tags: [w1-services, c1, services]
 created_at: 2026-12-17
 closed_at: null
@@ -87,5 +87,8 @@ Doubts: state is built up from signals instead of re-reading everything on each 
 
 - 2026-12-17T22:07:24.409Z — gemini claimed task
 <!-- docket:event id=claim-2026-12-17T22:07:24.409Z -->
+
+- 2026-12-17T22:11:08.879Z — gemini released task
+<!-- docket:event id=release-2026-12-17T22:11:08.879Z -->
 
 <!-- docket:task-log:end -->
