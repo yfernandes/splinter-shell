@@ -1,77 +1,56 @@
 ---
 id: w4-04-shell-template
 title: W4-04 Shell template
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w4-release]
+tags: [w4-release, c1, sdk, docs]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-31](../w0-runtime/w0-31-minimal-example-shell.md) Minimal example shell; [W1-04](../w1-services/w1-04-hyprland-service.md) Hyprland service; [W1-07](../w1-services/w1-07-audio-commands.md) Audio commands
+
+Port from:
+
+- `examples/minimal/` (W0-31)
+
 ## Objective
+
+Give authors a starting project.
+
+Files:
+
+- `templates/shell/`
+
+## Model routing
+
+- Complexity: c1
+- Suggested agent: Haiku, Gemini Flash or Codex mini
+- Why this rank: the minimal example with a config and a README
+- Verify with: `cd templates/shell && bun install && bun run typecheck && bun run build`
+- Escalate if: the template needs something the published SDK lacks. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] One bar with a clock, workspaces and volume
+- [ ] Runs in a browser on fixtures and live in Splinter
+- [ ] The README covers dev reload and installing the shell
+- [ ] `cd templates/shell && bun install && bun run typecheck && bun run build` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/roadmap.md` → Wave 4
+
 
 ## Notes
 
@@ -87,5 +66,8 @@ closed_at: null
 
 - 2026-12-17T02:54:07.400Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:07.400Z -->
+
+- 2026-12-17T02:54:07.448Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:54:07.448Z -->
 
 <!-- docket:task-log:end -->
