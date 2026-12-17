@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use ts_rs::TS;
 
 use super::{CommandSpec, EventSpec, command, event};
 
@@ -22,7 +23,7 @@ pub(super) const COMMANDS: &[CommandSpec] = &[
 ];
 
 /// Geometry and scale of a connected Wayland output.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct MonitorInfo {
     /// Compositor output identifier.
@@ -42,7 +43,7 @@ pub struct MonitorInfo {
 }
 
 /// Snapshot of connected outputs published on `shell.monitors`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct MonitorList {
     /// Currently connected outputs.
@@ -50,7 +51,7 @@ pub struct MonitorList {
 }
 
 /// Standard `{ "ok": bool }` command reply for shell surface operations.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct OkReply {
     /// Whether the surface operation succeeded.
@@ -58,8 +59,9 @@ pub struct OkReply {
 }
 
 /// Arguments for `shell.surface.set_exclusive_zone`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
+#[ts(optional_fields = nullable)]
 pub struct SetExclusiveZoneArgs {
     /// Target surface name from `shell.toml`.
     pub name: String,
@@ -71,7 +73,7 @@ pub struct SetExclusiveZoneArgs {
 }
 
 /// Axis-aligned rectangle in surface-local logical pixels.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct Rect {
     /// Left offset in logical pixels.
@@ -85,8 +87,9 @@ pub struct Rect {
 }
 
 /// Arguments for `shell.surface.set_input_region`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
+#[ts(optional_fields = nullable)]
 pub struct SetInputRegionArgs {
     /// Target surface name from `shell.toml`.
     pub name: String,
@@ -98,7 +101,7 @@ pub struct SetInputRegionArgs {
 }
 
 /// Screen edge targeted by `shell.surface.claim_edge`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 pub enum Edge {
     /// Left screen edge.
@@ -112,8 +115,9 @@ pub enum Edge {
 }
 
 /// Arguments for `shell.surface.claim_edge`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
+#[ts(optional_fields = nullable)]
 pub struct ClaimEdgeArgs {
     /// Screen edge to reserve or release.
     pub edge: Edge,
@@ -125,7 +129,7 @@ pub struct ClaimEdgeArgs {
 }
 
 /// Layer-shell keyboard interactivity mode.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 pub enum KeyboardMode {
     /// Surface never receives keyboard focus.
@@ -137,8 +141,9 @@ pub enum KeyboardMode {
 }
 
 /// Arguments for `shell.surface.set_keyboard_mode`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
+#[ts(optional_fields = nullable)]
 pub struct SetKeyboardModeArgs {
     /// Target surface name from `shell.toml`.
     pub name: String,
@@ -150,8 +155,9 @@ pub struct SetKeyboardModeArgs {
 }
 
 /// Arguments for `shell.surface.set_visible`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
+#[ts(optional_fields = nullable)]
 pub struct SetVisibleArgs {
     /// Target surface name from `shell.toml`.
     pub name: String,
@@ -166,13 +172,16 @@ pub struct SetVisibleArgs {
 ///
 /// Keys inside this map belong to the shell and user configuration and pass
 /// through unchanged without casing restrictions.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(transparent)]
-pub struct ConfigSettings(pub BTreeMap<String, Value>);
+pub struct ConfigSettings(
+    #[ts(type = "{ [key: string]: unknown }")] pub BTreeMap<String, Value>,
+);
 
 /// Reload parse or validation error published on `config.error`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
+#[ts(optional_fields = nullable)]
 pub struct ConfigError {
     /// Human-readable description of why configuration reload failed.
     pub message: String,

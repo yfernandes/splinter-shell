@@ -5,6 +5,7 @@ use std::fmt;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
+use ts_rs::TS;
 
 use crate::channel;
 use crate::envelope::{ErrorCode, ErrorPayload};
@@ -64,6 +65,7 @@ pub struct EventSpec {
     /// Exact event channel name.
     pub channel: &'static str,
     validate: fn(&Value) -> Result<(), serde_json::Error>,
+    pub(crate) register_ts: crate::types::RegisterTypeFn,
     #[cfg(test)]
     inspect: fn(&mut tests::TypeInspector) -> Result<(), tests::InspectError>,
 }
@@ -93,6 +95,8 @@ pub struct CommandSpec {
     pub channel: &'static str,
     validate_args: fn(&Value) -> Result<(), serde_json::Error>,
     validate_reply: fn(&Value) -> Result<(), serde_json::Error>,
+    pub(crate) register_args_ts: crate::types::RegisterTypeFn,
+    pub(crate) register_reply_ts: crate::types::RegisterTypeFn,
     #[cfg(test)]
     inspect_args: fn(&mut tests::TypeInspector) -> Result<(), tests::InspectError>,
     #[cfg(test)]
@@ -131,11 +135,12 @@ impl CommandSpec {
 /// Registers an event channel and its Rust payload type.
 pub const fn event<T>(channel: &'static str) -> EventSpec
 where
-    T: Serialize + DeserializeOwned,
+    T: Serialize + DeserializeOwned + TS + 'static,
 {
     EventSpec {
         channel,
         validate: deserialize_value::<T>,
+        register_ts: crate::types::register_type::<T>,
         #[cfg(test)]
         inspect: tests::inspect_type::<T>,
     }
@@ -144,13 +149,15 @@ where
 /// Registers a command channel alongside its request argument and reply types.
 pub const fn command<Args, Reply>(channel: &'static str) -> CommandSpec
 where
-    Args: Serialize + DeserializeOwned,
-    Reply: Serialize + DeserializeOwned,
+    Args: Serialize + DeserializeOwned + TS + 'static,
+    Reply: Serialize + DeserializeOwned + TS + 'static,
 {
     CommandSpec {
         channel,
         validate_args: deserialize_value::<Args>,
         validate_reply: deserialize_value::<Reply>,
+        register_args_ts: crate::types::register_type::<Args>,
+        register_reply_ts: crate::types::register_type::<Reply>,
         #[cfg(test)]
         inspect_args: tests::inspect_type::<Args>,
         #[cfg(test)]
