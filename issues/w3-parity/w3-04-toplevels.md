@@ -1,77 +1,72 @@
 ---
 id: w3-04-toplevels
 title: W3-04 Toplevels
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w3-parity]
+tags: [w3-parity, c2, live-session, ui, services]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-20](../w0-runtime/w0-20-surfaces-from-config-on-every-output.md) Surfaces from config on every output; [W3-01](../w3-parity/w3-01-schema-for-toplevels-idle-and-auth.md) Schema for toplevels idle and auth
+
+Port from:
+
+- `../zig-shell/src/services/toplevels/toplevels.c`
+- `../zig-shell/src/services/toplevels/service.zig`
+
 ## Objective
+
+List windows through wlr-foreign-toplevel-management and act on them.
+
+Files:
+
+- `crates/splinter-ui/src/wayland/toplevels.rs`
+- `crates/splinter-ui/src/app.rs` (bind the global)
+
+Spec rows from `docs/services.md`:
+
+| Module | Events | Commands | Thread | Crate | Wave |
+| --- | --- | --- | --- | --- | --- |
+| toplevels | `toplevels.list` | `toplevels.activate`, `.close`, `.setMaximized` | M | wayland-protocols-wlr | 3 |
+
+Owns: `toplevels.list`, `toplevels.activate`, `toplevels.close`, `toplevels.setMaximized`
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: handle lifetimes in Dispatch code
+- Verify with: `cargo build && cargo test -p splinter-ui toplevels::`, then a live-session run by Yago
+- Escalate if: the compositor sends a handle after `closed`. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Snapshots only: publish whole state, and only when it changed.
+- No backend: keep the process alive. Publish `available: false` where the payload has that field; otherwise publish the empty snapshot and log once. Do not add fields to the frozen v1 payloads.
+- No wakeups at idle: react to signals, do not poll.
+- Do not unit-test the glue. Anything worth testing goes in the pure file.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] Title, app id, state and parent changes are batched per `done`
+- [ ] Ids stay stable for a window's lifetime
+- [ ] The state reducer is pure and tested
+- [ ] Compositor without the protocol: empty list, process keeps running
+- [ ] `cargo build && cargo test -p splinter-ui toplevels::` passes
+- [ ] Yago has run it on a live session
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/reference/zig-shell-ipc.md`
+- `docs/architecture.md` → Process and threads
+
 
 ## Notes
 
@@ -87,5 +82,8 @@ closed_at: null
 
 - 2026-12-17T02:54:03.764Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:03.764Z -->
+
+- 2026-12-17T02:54:03.820Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:54:03.820Z -->
 
 <!-- docket:task-log:end -->
