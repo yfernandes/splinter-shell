@@ -69,6 +69,15 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-17 22:06 UTC — needs-review — gemini
+
+<!-- docket:note id=note-2026-12-17T22:06:15.836Z kind=needs-review -->
+
+Commit 4a438c8 on easy-tasks. Model: gemini-4-hydrogen-medium, 61 s, retries: 0.
+My changes: one clippy rewrite (is_some_and)
+Checked: 8 tests, clippy, fmt; mutation (volume not kept on a partial update) fails
+Doubts: audio.sink.default has no zig source: it's the default sink's volume as a whole percentage, capped at 100; a node that changes kind leaves its old list
+
 ### History
 
 - 2026-12-17T02:53:58.490Z — task created by human
