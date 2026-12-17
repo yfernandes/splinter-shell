@@ -1,0 +1,4 @@
+//! The bus: envelope v1, channel names, typed schema and the broker.
+//!
+//! Pure: no I/O, no Wayland, no tokio. The socket server and the JS and Lua bindings sit on
+//! top of it. Spec: `docs/architecture.md` → The bus.

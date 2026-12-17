@@ -1,0 +1,5 @@
+# Same toolchain as blitz-spike, so measurements stay comparable.
+[tools]
+rust = "1.100.0"   # blitz 0.3 needs >= 1.96
+bun = "1.4.5"      # packages/ and shell bundles
+python = "3.14.10" # metrics scripts

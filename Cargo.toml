@@ -1,0 +1,16 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Pin exact versions (`=x.y.z`) for Blitz, its renderers and wgpu, as blitz-spike does.
+# Crate picks and versions: docs/dependencies.md.
+[workspace.dependencies]
+
+[profile.release]
+lto = "thin"
+opt-level = 3

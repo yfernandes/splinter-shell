@@ -1,0 +1,138 @@
+# Author-facing API
+
+Everything a shell author touches: the TS SDK, the DOM the UI runs on, the Lua API, the CLI.
+Plugin protocol: [services.md](services.md#plugins). Manifest and config: [config.md](config.md).
+
+## TypeScript SDK
+
+Packages live in `packages/`, under the `@splinter-shell` npm scope (decided 2026-12-17, D-04):
+`sdk` holds what every shell needs and depends on no UI framework. Each framework gets its own
+package with `sdk` and the framework as peer dependencies, so installing one never pulls in
+another. Svelte is first; Solid, Preact and others can follow. All packages share the daemon's
+version. Don't split further without a reason like that.
+
+| Import                   | Contents                                                                                         | Source today                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| `@splinter-shell/sdk`          | `IpcClient`, `Store`, `store()`, generated channel types                                         | zig-shell `sdk/lib/`                               |
+| `@splinter-shell/sdk/fixtures` | typed fixture payloads for mock mode                                                             | zig-shell `sdk/fixtures/`                          |
+| `@splinter-shell/sdk/dom`      | host env: timers, `requestAnimationFrame`, `performance.now`, `window` listeners, element facade | blitz-spike `js/src/host-env.ts`, `host.d.ts`      |
+| `@splinter-shell/svelte`   | Svelte custom renderer; the Vite preset is at `/vite`                                                             | blitz-spike `js/src/renderer.ts`, `vite.config.ts` |
+
+### Bus client (unchanged API)
+
+Keep zig-shell's public API so svelte-shell's `ShellIpcState` ports with import changes only:
+
+```ts
+const ipc = IpcClient.create();            // live inside Splinter, mock in a browser
+await ipc.ready;
+const off = ipc.subscribe('hyprland.*', (p) => { /* typed union */ });
+const reply = await ipc.command('audio.set_volume', { id: 42, volume: 0.5 }); // 5 s timeout
+const ws = store(ipc, 'hyprland.workspaces'); ws.on(v => ...); ws.get(); ws.dispose();
+```
+
+- **Live detection:** `typeof globalThis.__busSend === 'function'` (was
+  `window.webkit.messageHandlers.core`).
+- **Transport:** `__busSend(envelopeJson)` into Rust; Rust calls the bundle's exported
+  `busReceive(envelopeJson)`. Same envelope as the socket.
+- **Mock mode:** unchanged. Fixtures are typed against the generated schema, so they can't drift.
+  This keeps the browser dev loop (svelte-shell showcase) working with no compositor.
+- **Types:** `ipc-types.ts` is generated from the Rust schema with `ts-rs` (decided 2026-12-17,
+  D-03). Never hand-edited.
+  - `cargo xtask ipc-types` regenerates it. Run it after changing a payload type and commit the
+    result; a test fails when the committed file is stale.
+  - `cargo xtask build-release` regenerates it, then runs `cargo build --release`. Releases are
+    built this way. It is an xtask and not a `build.rs`, so a plain `cargo build` (including a
+    distro package build) never writes to the source tree.
+  - Set the `ts-rs` large integer type to `number`: the default is `bigint`, but payloads arrive
+    through `JSON.parse`.
+
+### Shell entry contract
+
+The bundle is an ES module evaluated once per surface. It exports:
+
+```ts
+export function start(ctx: {
+  root: NodeId;
+  surface: string;
+  output: string | null;
+}): void;
+export { dispatch, runTimers, runFrame, busReceive } from "@splinter-shell/sdk/..."; // host hooks
+```
+
+`surface` is the surface name from `shell.toml`; the shell switches on it to mount the right
+component. One bundle serves every surface (as in the spike). A surface may name its own bundle
+for large shells.
+
+### DOM host API
+
+Framework-neutral. Any UI library with a custom-renderer hook can sit on it; Svelte is the one
+shipped. The full list is blitz-spike `js/src/host.d.ts`; in short:
+
+- tree: `__el`, `__text`, `__comment`, `__frag`, `__insert`, `__remove`, `__parent`,
+  `__children`, `__first`, `__last`, `__next`, `__type`
+- content: `__setText`, `__getText`, `__attr`, `__rmAttr`, `__getAttr`, `__style`, `__rmStyle`
+- layout: `__rect` (border box, transforms applied)
+- time: `__now`, `__wake(deadline)`, `__frame(wanted)`, `__flush()`
+- events: `__listen(type, delta)`; Rust replays Blitz events into `dispatch`
+- `__log`
+
+Rust owns the tree; JS holds node ids. Mutations call straight into Rust; batch into one call
+per frame only if profiling asks for it.
+
+### What authors give up (Blitz + custom renderer)
+
+Svelte features the custom renderer can't compile:
+
+- `transition:`, `in:`, `out:` → CSS `transition` / `@keyframes` (both work)
+- `bind:` on elements except `bind:this` → explicit `oninput`
+- `svelte:window`, `svelte:document` → `@splinter-shell/sdk/dom` window listeners
+- `{@html}`
+
+Blitz gaps found so far (workarounds in `blitz-spike/docs/results.md`): `writing-mode`, CSS
+`filter`, CSS variables in SVG fills, hover media queries, `transitionend`/`animationend`,
+`preventDefault()` on default actions, capture phase, `Intl`. No `fetch`, no WebGL, no canvas.
+
+Keep a list of these in `packages/sdk/README.md` and update it as Blitz moves. Text input and IME are
+unknown until PORT-01.
+
+## Lua (`shell.lua`)
+
+mlua, Lua 5.4, vendored. Same API as zig-shell, with `yaml()` replaced:
+
+| Global                            | Does                                                                |
+| --------------------------------- | ------------------------------------------------------------------- |
+| `return {...}` or `config({...})` | provide config (last `config()` wins)                               |
+| `toml(path)`                      | load a TOML fragment through the daemon's loader (was `yaml(path)`) |
+| `state.get(channel)`              | last cached value, or `nil`                                         |
+| `subscribe(channel, fn)`          | callback on each event, prefixes allowed, runs on the Lua thread    |
+| `command(channel, args)`          | synchronous command; returns the reply or raises                    |
+
+- `os`, `io`, `package`, `debug` are removed.
+- Errors carry file and line. Reload on `SIGHUP` or `splinter-shell ctl reload`.
+- Lua runs on its own thread (decided 2026-12-17, D-07), so a slow script never delays a frame.
+- `command()` waits for the reply and raises after 5 s. Events that arrive meanwhile are queued. A
+  callback form can be added later if needed.
+- At startup and reload the daemon waits for the script's config, with a time limit. On timeout it
+  logs the error and continues without the Lua layer, or keeps the running config on reload.
+
+## CLI
+
+One binary, `splinter-shell` (decided 2026-12-17, D-05). An FTP client on the AUR already installs a
+`splinter` command. The Cargo package is still `splinter`. Docs may suggest a `splinter` alias where
+that name is free; the installer never creates it.
+
+```sh
+splinter-shell [SHELL]                 # run: a dir with shell.toml, a manifest path, or an installed app_id
+splinter-shell ctl [--app-id ID] get CHANNEL
+splinter-shell ctl [--app-id ID] sub CHANNEL           # prefix allowed; one JSON line per event
+splinter-shell ctl [--app-id ID] cmd CHANNEL [JSON]    # prints the reply
+splinter-shell ctl [--app-id ID] reload
+```
+
+- `SHELL` resolution as zig-shell: a path with `/` or a leading `.` is a path (dir gets
+  `shell.toml` appended); a bare name is an `app_id` looked up in
+  `$XDG_DATA_DIRS/splinter/shells/<app_id>/shell.toml`.
+- `ctl` finds the socket by `--app-id`, else `$SPLINTER_SOCKET`, else the only socket under
+  `$XDG_RUNTIME_DIR`.
+- `--json` for compact output; pretty by default on a TTY.
+- zig-shell's `shell-ctl dispatch` becomes `ctl cmd hyprland.dispatch '{"cmd": "..."}'`.
