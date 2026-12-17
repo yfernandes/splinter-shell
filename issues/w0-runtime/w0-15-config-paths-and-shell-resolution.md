@@ -1,7 +1,7 @@
 ---
 id: w0-15-config-paths-and-shell-resolution
 title: W0-15 Config paths and shell resolution
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -90,5 +90,8 @@ Doubts: no SHELL argument is left to the CLI task (zig fell back to ./shell). An
 
 - 2026-12-17T21:23:57.695Z — gemini released task
 <!-- docket:event id=release-2026-12-17T21:23:57.695Z -->
+
+- 2026-12-17T21:23:57.746Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-17T21:23:57.746Z -->
 
 <!-- docket:task-log:end -->
