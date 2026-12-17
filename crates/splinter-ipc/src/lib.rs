@@ -5,5 +5,6 @@
 
 pub mod channel;
 pub mod envelope;
+pub mod schema;
 
 pub use envelope::{Envelope, Error, ErrorCode, ErrorPayload, MessageType, VERSION};

@@ -1,0 +1,421 @@
+//! Built-in `shell.*` and `config.*` channel payload types.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use super::{CommandSpec, EventSpec, command, event};
+
+pub(super) const EVENTS: &[EventSpec] = &[
+    event::<MonitorList>("shell.monitors"),
+    event::<ConfigSettings>("config.settings"),
+    event::<ConfigError>("config.error"),
+];
+
+pub(super) const COMMANDS: &[CommandSpec] = &[
+    command::<SetExclusiveZoneArgs, OkReply>("shell.surface.set_exclusive_zone"),
+    command::<SetInputRegionArgs, OkReply>("shell.surface.set_input_region"),
+    command::<ClaimEdgeArgs, OkReply>("shell.surface.claim_edge"),
+    command::<SetKeyboardModeArgs, OkReply>("shell.surface.set_keyboard_mode"),
+    command::<SetVisibleArgs, OkReply>("shell.surface.set_visible"),
+];
+
+/// Geometry and scale of a connected Wayland output.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MonitorInfo {
+    /// Compositor output identifier.
+    pub id: u32,
+    /// Connector name (for example `"DP-1"` or `"eDP-1"`).
+    pub connector: String,
+    /// Logical X position in compositor coordinates.
+    pub x: i32,
+    /// Logical Y position in compositor coordinates.
+    pub y: i32,
+    /// Logical width in pixels.
+    pub width: u32,
+    /// Logical height in pixels.
+    pub height: u32,
+    /// Output scale factor.
+    pub scale: f64,
+}
+
+/// Snapshot of connected outputs published on `shell.monitors`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MonitorList {
+    /// Currently connected outputs.
+    pub monitors: Vec<MonitorInfo>,
+}
+
+/// Standard `{ "ok": bool }` command reply for shell surface operations.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OkReply {
+    /// Whether the surface operation succeeded.
+    pub ok: bool,
+}
+
+/// Arguments for `shell.surface.set_exclusive_zone`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SetExclusiveZoneArgs {
+    /// Target surface name from `shell.toml`.
+    pub name: String,
+    /// Exclusive zone size in logical pixels (`0` for none, `-1` to ignore other zones).
+    pub zone: i32,
+    /// Optional output connector filter (for example `"DP-1"`).
+    #[serde(default)]
+    pub monitor: Option<String>,
+}
+
+/// Axis-aligned rectangle in surface-local logical pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Rect {
+    /// Left offset in logical pixels.
+    pub x: i32,
+    /// Top offset in logical pixels.
+    pub y: i32,
+    /// Width in logical pixels.
+    pub w: i32,
+    /// Height in logical pixels.
+    pub h: i32,
+}
+
+/// Arguments for `shell.surface.set_input_region`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SetInputRegionArgs {
+    /// Target surface name from `shell.toml`.
+    pub name: String,
+    /// Interactive rectangles; an empty list makes the surface full passthrough.
+    pub rects: Vec<Rect>,
+    /// Optional output connector filter (for example `"DP-1"`).
+    #[serde(default)]
+    pub monitor: Option<String>,
+}
+
+/// Screen edge targeted by `shell.surface.claim_edge`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Edge {
+    /// Left screen edge.
+    Left,
+    /// Right screen edge.
+    Right,
+    /// Top screen edge.
+    Top,
+    /// Bottom screen edge.
+    Bottom,
+}
+
+/// Arguments for `shell.surface.claim_edge`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClaimEdgeArgs {
+    /// Screen edge to reserve or release.
+    pub edge: Edge,
+    /// Strut thickness in logical pixels (`0` releases the edge).
+    pub pixels: u32,
+    /// Optional output connector filter (for example `"DP-1"`).
+    #[serde(default)]
+    pub monitor: Option<String>,
+}
+
+/// Layer-shell keyboard interactivity mode.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum KeyboardMode {
+    /// Surface never receives keyboard focus.
+    None,
+    /// Surface grabs exclusive keyboard focus on its layer.
+    Exclusive,
+    /// Surface receives keyboard focus when clicked or focused on demand.
+    OnDemand,
+}
+
+/// Arguments for `shell.surface.set_keyboard_mode`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SetKeyboardModeArgs {
+    /// Target surface name from `shell.toml`.
+    pub name: String,
+    /// Desired keyboard interactivity mode.
+    pub mode: KeyboardMode,
+    /// Optional output connector filter (for example `"DP-1"`).
+    #[serde(default)]
+    pub monitor: Option<String>,
+}
+
+/// Arguments for `shell.surface.set_visible`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SetVisibleArgs {
+    /// Target surface name from `shell.toml`.
+    pub name: String,
+    /// Whether the surface should be mapped and visible.
+    pub visible: bool,
+    /// Optional output connector filter (for example `"DP-1"`).
+    #[serde(default)]
+    pub monitor: Option<String>,
+}
+
+/// Free-form `[settings]` table published on `config.settings`.
+///
+/// Keys inside this map belong to the shell and user configuration and pass
+/// through unchanged without casing restrictions.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct ConfigSettings(pub BTreeMap<String, Value>);
+
+/// Reload parse or validation error published on `config.error`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ConfigError {
+    /// Human-readable description of why configuration reload failed.
+    pub message: String,
+    /// Optional path of the file that failed to load or validate.
+    #[serde(default)]
+    pub path: Option<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::ConfigSettings;
+    use crate::envelope::ErrorCode;
+    use crate::schema::{commands, events, validate_command, validate_event, validate_reply};
+
+    #[test]
+    fn exact_w0_03_channel_set_is_registered() {
+        let mut event_names: Vec<&str> = events().map(|s| s.channel).collect();
+        event_names.sort_unstable();
+        assert_eq!(
+            event_names,
+            vec!["config.error", "config.settings", "shell.monitors"]
+        );
+
+        let mut cmd_names: Vec<&str> = commands().map(|s| s.channel).collect();
+        cmd_names.sort_unstable();
+        assert_eq!(
+            cmd_names,
+            vec![
+                "shell.surface.claim_edge",
+                "shell.surface.set_exclusive_zone",
+                "shell.surface.set_input_region",
+                "shell.surface.set_keyboard_mode",
+                "shell.surface.set_visible",
+            ]
+        );
+    }
+
+    #[test]
+    fn shell_monitors_event_validates_and_rejects_bad_shapes() {
+        let valid = json!({
+            "monitors": [
+                {
+                    "id": 1,
+                    "connector": "DP-1",
+                    "x": 0,
+                    "y": 0,
+                    "width": 2560,
+                    "height": 1440,
+                    "scale": 1.25
+                },
+                {
+                    "id": 2,
+                    "connector": "HDMI-A-1",
+                    "x": -1920,
+                    "y": 0,
+                    "width": 1920,
+                    "height": 1080,
+                    "scale": 1.0
+                }
+            ]
+        });
+        assert!(validate_event("shell.monitors", &valid).is_ok());
+
+        let missing_field = json!({ "monitors": [{ "id": 1, "connector": "DP-1" }] });
+        let err = validate_event("shell.monitors", &missing_field).unwrap_err();
+        assert_eq!(err.code, ErrorCode::InvalidPayload);
+        assert!(err.message.contains("shell.monitors"));
+
+        let extra_field = json!({
+            "monitors": [],
+            "extra": true
+        });
+        assert_eq!(
+            validate_event("shell.monitors", &extra_field)
+                .unwrap_err()
+                .code,
+            ErrorCode::InvalidPayload
+        );
+    }
+
+    #[test]
+    fn surface_commands_accept_omitted_null_or_present_optional_monitor() {
+        // set_exclusive_zone (including negative -1 and monitor omitted/null/present)
+        for payload in [
+            json!({ "name": "bar", "zone": 48 }),
+            json!({ "name": "bar", "zone": -1, "monitor": null }),
+            json!({ "name": "bar", "zone": 0, "monitor": "DP-1" }),
+        ] {
+            assert!(validate_command("shell.surface.set_exclusive_zone", &payload).is_ok());
+        }
+        assert!(validate_reply("shell.surface.set_exclusive_zone", &json!({ "ok": true })).is_ok());
+        assert_eq!(
+            validate_reply(
+                "shell.surface.set_exclusive_zone",
+                &json!({ "ok": "yes" })
+            )
+            .unwrap_err()
+            .code,
+            ErrorCode::InvalidPayload
+        );
+
+        // set_input_region
+        for payload in [
+            json!({
+                "name": "drawers",
+                "rects": [{ "x": 0, "y": 10, "w": 320, "h": 600 }]
+            }),
+            json!({
+                "name": "drawers",
+                "rects": [],
+                "monitor": null
+            }),
+            json!({
+                "name": "drawers",
+                "rects": [{ "x": 12, "y": 24, "w": 100, "h": 40 }],
+                "monitor": "eDP-1"
+            }),
+        ] {
+            assert!(validate_command("shell.surface.set_input_region", &payload).is_ok());
+        }
+        assert_eq!(
+            validate_command(
+                "shell.surface.set_input_region",
+                &json!({ "name": "drawers", "rects": [{ "x": 0, "y": 0, "width": 10, "height": 10 }] })
+            )
+            .unwrap_err()
+            .code,
+            ErrorCode::InvalidPayload
+        );
+
+        // claim_edge
+        for edge in ["left", "right", "top", "bottom"] {
+            assert!(
+                validate_command(
+                    "shell.surface.claim_edge",
+                    &json!({ "edge": edge, "pixels": 48 })
+                )
+                .is_ok()
+            );
+        }
+        assert!(
+            validate_command(
+                "shell.surface.claim_edge",
+                &json!({ "edge": "left", "pixels": 0, "monitor": null })
+            )
+            .is_ok()
+        );
+        assert_eq!(
+            validate_command(
+                "shell.surface.claim_edge",
+                &json!({ "edge": "center", "pixels": 48 })
+            )
+            .unwrap_err()
+            .code,
+            ErrorCode::InvalidPayload
+        );
+
+        // set_keyboard_mode
+        for mode in ["none", "exclusive", "on_demand"] {
+            assert!(
+                validate_command(
+                    "shell.surface.set_keyboard_mode",
+                    &json!({ "name": "launcher", "mode": mode })
+                )
+                .is_ok()
+            );
+        }
+        assert!(
+            validate_command(
+                "shell.surface.set_keyboard_mode",
+                &json!({ "name": "launcher", "mode": "on_demand", "monitor": null })
+            )
+            .is_ok()
+        );
+        assert_eq!(
+            validate_command(
+                "shell.surface.set_keyboard_mode",
+                &json!({ "name": "launcher", "mode": "onDemand" })
+            )
+            .unwrap_err()
+            .code,
+            ErrorCode::InvalidPayload
+        );
+
+        // set_visible
+        for payload in [
+            json!({ "name": "launcher", "visible": true }),
+            json!({ "name": "launcher", "visible": false, "monitor": null }),
+            json!({ "name": "launcher", "visible": true, "monitor": "DP-1" }),
+        ] {
+            assert!(validate_command("shell.surface.set_visible", &payload).is_ok());
+        }
+        assert_eq!(
+            validate_command(
+                "shell.surface.set_visible",
+                &json!({ "name": "launcher", "visible": 1 })
+            )
+            .unwrap_err()
+            .code,
+            ErrorCode::InvalidPayload
+        );
+    }
+
+    #[test]
+    fn config_settings_passes_user_keys_unchanged_and_rejects_non_objects() {
+        let raw = json!({
+            "bar_count": 20,
+            "favouriteApps": ["firefox", "foot"],
+            "nestedTheme": {
+                "accentColor": "#cba6f7",
+                "DARK_MODE": true
+            }
+        });
+        assert!(validate_event("config.settings", &raw).is_ok());
+
+        let parsed: ConfigSettings = serde_json::from_value(raw.clone()).unwrap();
+        assert_eq!(parsed.0["favouriteApps"], json!(["firefox", "foot"]));
+        assert_eq!(parsed.0["nestedTheme"]["accentColor"], json!("#cba6f7"));
+        assert_eq!(serde_json::to_value(&parsed).unwrap(), raw);
+
+        for non_object in [json!(null), json!([1, 2]), json!("bad"), json!(42)] {
+            let err = validate_event("config.settings", &non_object).unwrap_err();
+            assert_eq!(err.code, ErrorCode::InvalidPayload);
+        }
+    }
+
+    #[test]
+    fn config_error_accepts_missing_null_or_string_path() {
+        for payload in [
+            json!({ "message": "TOML parse error at line 4" }),
+            json!({ "message": "TOML parse error at line 4", "path": null }),
+            json!({
+                "message": "unknown layer 'floating'",
+                "path": "/home/user/.config/caelestia/config.toml"
+            }),
+        ] {
+            assert!(validate_event("config.error", &payload).is_ok());
+        }
+
+        let err = validate_event("config.error", &json!({ "path": "config.toml" })).unwrap_err();
+        assert_eq!(err.code, ErrorCode::InvalidPayload);
+        assert!(err.message.contains("message"));
+    }
+}
