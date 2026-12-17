@@ -7,6 +7,8 @@ Canonical tracker for planning and execution state.
 ### Planned
 
 ### Active
+- [-] [D-02 Payload field casing](issues/decisions/d-02-payload-field-casing.md) (id:d-02-payload-field-casing) — yago since 2026-12-17
+
 ### Completed
 
 ### Deferred

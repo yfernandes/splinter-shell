@@ -1,9 +1,9 @@
 ---
 id: d-02-payload-field-casing
 title: D-02 Payload field casing
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
+owner: yago
 owner_type: human
 agent_id: null
 tags: [decisions, human, ipc]
@@ -67,5 +67,8 @@ Recommendation from the roadmap: Normalize to camelCase now (`serde(rename_all)`
 
 - 2026-12-17T02:54:07.961Z — task triaged needs-triage -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T02:54:07.961Z -->
+
+- 2026-12-17T18:31:59.785Z — yago claimed task
+<!-- docket:event id=claim-2026-12-17T18:31:59.785Z -->
 
 <!-- docket:task-log:end -->
