@@ -65,6 +65,18 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-17 21:32 UTC — needs-review — gemini
+
+<!-- docket:note id=note-2026-12-17T21:32:02.124Z kind=needs-review -->
+
+Commits 201fb63 and 89e34ed (fix) on easy-tasks. Model: gemini-4-carbon-medium, 357 s, 0 retries.
+Checked: whole diff, 33 tests, clippy, fmt. Keeping a client's messages after disconnect makes its test fail.
+Codex checkpoint, 2 findings, both right and fixed by me with tests:
+1. serde accepts positional arrays for structs and the original JSON was forwarded. Fixed in schema/mod.rs, which is W0-03 code.
+2. A client could reuse a pending correlation id. Now refused through Err from handle, not an error envelope, which would carry the id of the running command.
+Differences from zig: overlapping subscriptions deliver once; no separate local-callback path, in-process clients drain the same queue.
+Doubts: a command nobody completes stays pending until its client leaves (the SDK gives up after 5 s). The outbound queue has no limit; a slow socket client needs one in the socket server.
+
 ### History
 
 - 2026-12-17T02:53:53.539Z — task created by human
