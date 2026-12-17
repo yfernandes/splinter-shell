@@ -42,12 +42,15 @@ Files:
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w2-09-plugin-identity-in-the-broker` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
 - [ ] The 4 plugin tests from `broker_tests.zig` are ported: identify success, `ext.*` publish, disconnect cleanup, wrong namespace
 - [ ] Commands reach the owning plugin and its reply goes back to the caller
 - [ ] A plugin that disconnects with a command in flight causes an error reply
+- [ ] A plugin can also be registered from its config entry, without an `identify` message (D-09)
+- [ ] A plugin is told when one of its event channels gets its first subscriber and loses its last (D-13), through the W0-05 counts
 - [ ] Duplicate names and a newer `min_core_version` are refused
 - [ ] `cargo test -p splinter-ipc plugin::` passes
 

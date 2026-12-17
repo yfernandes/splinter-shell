@@ -44,6 +44,7 @@ Files:
 
 - No I/O, no async, no D-Bus or Wayland types in this file.
 - Return the payload types from `splinter-ipc`; do not define a second copy.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w1-05-audio-volume-and-node-state` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

@@ -13,7 +13,7 @@ closed_at: null
 
 ## Context
 
-After: [W2-01](../w2-surfaces-ext/w2-01-port-02-bar-popouts.md) PORT-02 Bar popouts; [W2-02](../w2-surfaces-ext/w2-02-popup-commands.md) Popup commands; [W1-24](../w1-services/w1-24-tray-menus.md) Tray menus
+After: [W2-14](../w2-surfaces-ext/w2-14-merged-shape-element.md) Merged shape element; [W0-35](../w0-runtime/w0-35-shared-ui-state-channel.md) Shared UI state channel; [W2-01](../w2-surfaces-ext/w2-01-port-02-bar-popouts.md) PORT-02 Bar popouts; [W2-02](../w2-surfaces-ext/w2-02-popup-commands.md) Popup commands; [W1-24](../w1-services/w1-24-tray-menus.md) Tray menus
 
 Port from:
 
@@ -41,12 +41,13 @@ Files:
 
 - `WirelessPassword.svelte` waits for Wi-Fi connect (Later).
 - The code change lives in the svelte-shell repository; commit it there.
+- To close: claim with `--worktree <absolute path of ../svelte-shell>` and put `w2-12-svelte-shell-popouts-and-tray-menus` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
 - [ ] Audio, battery, bluetooth, network, active window and tray menu popouts open and close
 - [ ] Nested tray menus work
-- [ ] New Blitz gaps are listed in `sdk/README.md`
+- [ ] New Blitz gaps are listed in `packages/sdk/README.md`
 - [ ] `cd ../svelte-shell && bun run check && bun run build` passes
 - [ ] Yago has run it on a live session
 

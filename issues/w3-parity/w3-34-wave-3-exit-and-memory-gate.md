@@ -13,11 +13,11 @@ closed_at: null
 
 ## Context
 
-After: [W3-04](../w3-parity/w3-04-toplevels.md) Toplevels; [W3-05](../w3-parity/w3-05-idle-state.md) Idle state; [W3-06](../w3-parity/w3-06-idle-inhibitor.md) Idle inhibitor; [W3-07](../w3-parity/w3-07-screen-capture.md) Screen capture; [W3-12](../w3-parity/w3-12-polkit-agent.md) Polkit agent; [W3-14](../w3-parity/w3-14-greetd-service.md) Greetd service; [W3-16](../w3-parity/w3-16-app-index-and-launch.md) App index and launch; [W3-17](../w3-parity/w3-17-filesystem-service.md) Filesystem service; [W3-18](../w3-parity/w3-18-image-cache.md) Image cache; [W3-22](../w3-parity/w3-22-lyrics-service.md) Lyrics service; [W3-23](../w3-parity/w3-23-screen-recorder.md) Screen recorder; [W3-24](../w3-parity/w3-24-game-mode.md) Game mode; [W3-27](../w3-parity/w3-27-beat-detection.md) Beat detection; [W3-28](../w3-parity/w3-28-per-app-audio-streams.md) Per-app audio streams; [W3-29](../w3-parity/w3-29-hyprland-keyboards-and-options.md) Hyprland keyboards and options; [W3-30](../w3-parity/w3-30-gpu-and-temperature-stats.md) GPU and temperature stats; [W3-31](../w3-parity/w3-31-network-usage-stats.md) Network usage stats; [W3-32](../w3-parity/w3-32-svelte-shell-lock-screen.md) Svelte-shell lock screen; [W3-33](../w3-parity/w3-33-channel-parity-test.md) Channel parity test
+After: [W3-04](../w3-parity/w3-04-toplevels.md) Toplevels; [W3-05](../w3-parity/w3-05-idle-state.md) Idle state; [W3-06](../w3-parity/w3-06-idle-inhibitor.md) Idle inhibitor; [W3-07](../w3-parity/w3-07-screen-capture.md) Screen capture; [W3-12](../w3-parity/w3-12-polkit-agent.md) Polkit agent; [W3-14](../w3-parity/w3-14-greetd-service.md) Greetd service; [W3-16](../w3-parity/w3-16-app-index-and-launch.md) App index and launch; [W3-17](../w3-parity/w3-17-filesystem-service.md) Filesystem service; [W3-18](../w3-parity/w3-18-image-cache.md) Image cache; [W3-28](../w3-parity/w3-28-per-app-audio-streams.md) Per-app audio streams; [W3-29](../w3-parity/w3-29-hyprland-keyboards-and-options.md) Hyprland keyboards and options; [W3-30](../w3-parity/w3-30-gpu-and-temperature-stats.md) GPU and temperature stats; [W3-31](../w3-parity/w3-31-network-usage-stats.md) Network usage stats; [W3-32](../w3-parity/w3-32-svelte-shell-lock-screen.md) Svelte-shell lock screen; [W3-33](../w3-parity/w3-33-channel-parity-test.md) Channel parity test
 
 ## Objective
 
-Check lock, polkit, greeter, capture and recording on real hardware, and run the memory gate.
+Check lock, polkit, greeter and screen capture on real hardware, and run the memory gate.
 
 Files:
 
@@ -35,6 +35,7 @@ Files:
 ## Constraints
 
 - Run on a live session by Yago; an agent may prepare the commands.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w3-34-wave-3-exit-and-memory-gate` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

@@ -6,7 +6,7 @@ priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w4-release, c2, docs]
+tags: [w4-release, c2, live-session, docs]
 created_at: 2026-12-17
 closed_at: null
 ---
@@ -33,13 +33,14 @@ Files:
 - Complexity: c2
 - Suggested agent: Sonnet, Codex or Gemini Pro
 - Why this rank: the HTML workflow it describes is gone, so it is a rewrite
-- Verify with: `cd docs/guide/first-bar && bun install && bun run typecheck && bun run build`
+- Verify with: `cd docs/guide/first-bar && bun install && bun run typecheck && bun run build`, then a live-session run by Yago
 - Escalate if: a step needs an undocumented API. If a task listed under "After" is not merged yet, release this one instead of stubbing it
 - Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w4-05-first-bar-guide` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
@@ -47,6 +48,7 @@ Files:
 - [ ] Every snippet comes from the finished code, which builds
 - [ ] Names the Blitz limits an author meets first
 - [ ] `cd docs/guide/first-bar && bun install && bun run typecheck && bun run build` passes
+- [ ] Yago has run it on a live session
 
 ## References
 

@@ -17,7 +17,7 @@ After: [W0-23](../w0-runtime/w0-23-output-scale-support.md) Output scale support
 
 ## Objective
 
-Measure a full-screen drawer on Vello CPU at scale 1.5 and 2.
+Measure a full-screen drawer on Vello CPU at scale 1.5 and 2, and one full-screen surface per monitor as an alternative to many small ones.
 
 Files:
 
@@ -35,10 +35,14 @@ Files:
 ## Constraints
 
 - Run on a live session by Yago; an agent may prepare the commands.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-33-large-and-scaled-surface-check` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
 - [ ] Frame intervals and memory recorded for both scales
+- [ ] The same numbers for a permanent full-screen surface holding the bar and OSD, with an input region, idle and animating, against separate surfaces
+- [ ] The result is noted on D-12, since the metaball blob may need it
+- [ ] The same full-screen case on `anyrender_vello_gpu` (formerly vello_hybrid, now Blitz's default), which the spike never measured: frame time, PSS and graphics memory
 - [ ] A verdict on whether Vello CPU is good enough for large drawers
 
 ## References

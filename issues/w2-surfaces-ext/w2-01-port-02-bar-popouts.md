@@ -44,6 +44,7 @@ Files:
 ## Constraints
 
 - Log changes in `../blitz-spike/docs/port-log.md`.
+- To close: claim with `--worktree <absolute path of ../svelte-shell>` and put `w2-01-port-02-bar-popouts` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

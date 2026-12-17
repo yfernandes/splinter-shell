@@ -45,6 +45,7 @@ Files:
 - No I/O, no async, no D-Bus or Wayland types in this file.
 - Return the payload types from `splinter-ipc`; do not define a second copy.
 - Desktop file parsing comes from `freedesktop-desktop-entry`; do not port `parse`.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w3-15-app-sorting-and-exec-parsing` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

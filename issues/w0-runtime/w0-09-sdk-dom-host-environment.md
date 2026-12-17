@@ -22,33 +22,34 @@ Port from:
 
 ## Objective
 
-Move the host globals (timers, animation frames, window listeners) into `@splinter/sdk/dom`.
+Move the host globals (timers, animation frames, window listeners) into `@splinter-shell/sdk/dom`.
 
 Files:
 
-- `sdk/src/dom/host-env.ts`
-- `sdk/src/dom/host.d.ts`
-- `sdk/test/host-env.test.ts`
+- `packages/sdk/src/dom/host-env.ts`
+- `packages/sdk/src/dom/host.d.ts`
+- `packages/sdk/test/host-env.test.ts`
 
 ## Model routing
 
 - Complexity: c1
 - Suggested agent: Haiku, Gemini Flash or Codex mini
 - Why this rank: a copy with fake-host tests
-- Verify with: `cd sdk && bun run typecheck && bun test`
+- Verify with: `cd packages/sdk && bun run typecheck && bun test`
 - Escalate if: a test needs the real QuickJS host. If a task listed under "After" is not merged yet, release this one instead of stubbing it
 - Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-09-sdk-dom-host-environment` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
 - [ ] `runTimers` and `runFrame` are exported for the host
 - [ ] Tests with fake `__now`, `__wake` and `__frame` cover timer order, clearing inside a callback, intervals and cancelled frames
 - [ ] `host.d.ts` also declares `__busSend`
-- [ ] `cd sdk && bun run typecheck && bun test` passes
+- [ ] `cd packages/sdk && bun run typecheck && bun test` passes
 
 ## References
 

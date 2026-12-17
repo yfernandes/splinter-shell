@@ -37,11 +37,12 @@ Recommendation from the roadmap: `ts-rs` (derive per type, mature). `specta` if 
 ## Constraints
 
 - Only Yago closes this. Agents may add options or evidence as notes.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `d-03-typescript-type-generation` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
-- [ ] The decision is recorded in `docs/roadmap.md` and in the specs listed below
-- [ ] The waiting tasks are updated if the decision differs from the recommendation, then triaged out of `needs-info`
+- [x] The decision is recorded in `docs/roadmap.md` and in the specs listed below
+- [x] The waiting tasks are updated if the decision differs from the recommendation, then triaged out of `needs-info`
 
 ## References
 

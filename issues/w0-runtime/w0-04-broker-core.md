@@ -41,6 +41,7 @@ Files:
 
 - Single-threaded, owned by the main thread. No I/O, no async runtime.
 - Leave out `identify` and `ext.*` (W2-09) and the zig allocator test.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-04-broker-core` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

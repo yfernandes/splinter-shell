@@ -46,6 +46,7 @@ Files:
 
 - Move first, then split; keep behaviour the same.
 - Exact pins stay.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-11-move-the-js-host-and-renderers-into-splinter-ui` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

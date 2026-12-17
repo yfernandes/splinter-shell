@@ -6,7 +6,7 @@ priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w4-release, c1, sdk, docs]
+tags: [w4-release, c1, live-session, sdk, docs]
 created_at: 2026-12-17
 closed_at: null
 ---
@@ -32,13 +32,14 @@ Files:
 - Complexity: c1
 - Suggested agent: Haiku, Gemini Flash or Codex mini
 - Why this rank: the minimal example with a config and a README
-- Verify with: `cd templates/shell && bun install && bun run typecheck && bun run build`
+- Verify with: `cd templates/shell && bun install && bun run typecheck && bun run build`, then a live-session run by Yago
 - Escalate if: the template needs something the published SDK lacks. If a task listed under "After" is not merged yet, release this one instead of stubbing it
 - Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w4-04-shell-template` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
@@ -46,6 +47,7 @@ Files:
 - [ ] Runs in a browser on fixtures and live in Splinter
 - [ ] The README covers dev reload and installing the shell
 - [ ] `cd templates/shell && bun install && bun run typecheck && bun run build` passes
+- [ ] Yago has run it on a live session
 
 ## References
 

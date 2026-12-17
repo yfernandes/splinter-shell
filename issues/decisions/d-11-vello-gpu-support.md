@@ -35,10 +35,11 @@ Recommendation from the roadmap: Stay CPU-only until someone fixes the per-surfa
 ## Constraints
 
 - Only Yago closes this. Agents may add options or evidence as notes.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `d-11-vello-gpu-support` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
-- [ ] The decision is recorded in `docs/roadmap.md` and in the specs listed below
+- [x] The decision is recorded in `docs/roadmap.md` and in the specs listed below
 
 ## References
 

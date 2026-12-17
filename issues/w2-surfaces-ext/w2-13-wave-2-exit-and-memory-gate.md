@@ -13,11 +13,11 @@ closed_at: null
 
 ## Context
 
-After: [W2-04](../w2-surfaces-ext/w2-04-session-actions-service.md) Session actions service; [W2-05](../w2-surfaces-ext/w2-05-do-not-disturb-and-clear.md) Do not disturb and clear; [W2-08](../w2-surfaces-ext/w2-08-lua-command.md) Lua command; [W2-11](../w2-surfaces-ext/w2-11-hello-plugin-example.md) Hello plugin example; [W2-12](../w2-surfaces-ext/w2-12-svelte-shell-popouts-and-tray-menus.md) Svelte-shell popouts and tray menus
+After: [W2-04](../w2-surfaces-ext/w2-04-session-actions-service.md) Session actions service; [W2-05](../w2-surfaces-ext/w2-05-do-not-disturb-and-clear.md) Do not disturb and clear; [W2-11](../w2-surfaces-ext/w2-11-hello-plugin-example.md) Hello plugin example; [W2-12](../w2-surfaces-ext/w2-12-svelte-shell-popouts-and-tray-menus.md) Svelte-shell popouts and tray menus
 
 ## Objective
 
-Check popouts, session actions, Lua and a Python plugin on the live bus, and run the memory gate.
+Check popouts, session actions and a Python plugin on the live bus, and run the memory gate.
 
 Files:
 
@@ -35,11 +35,13 @@ Files:
 ## Constraints
 
 - Run on a live session by Yago; an agent may prepare the commands.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w2-13-wave-2-exit-and-memory-gate` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
 - [ ] Bar popouts and tray menus work
-- [ ] A Lua config and a Python plugin run against the live bus
+- [ ] Panels merge smoothly with the merged shape element
+- [ ] A Python plugin runs against the live bus
 - [ ] Suspend and resume report `session.sleep`
 - [ ] ≤ 230 MB PSS with 2 monitors on Vello CPU
 

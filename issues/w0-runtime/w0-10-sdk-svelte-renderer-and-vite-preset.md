@@ -23,26 +23,27 @@ Port from:
 
 ## Objective
 
-Move the Svelte custom renderer into `@splinter/sdk/svelte` and turn the spike Vite config into a reusable preset.
+Move the Svelte custom renderer into `@splinter-shell/svelte` and turn the spike Vite config into a reusable preset.
 
 Files:
 
-- `sdk/src/svelte/renderer.ts`
-- `sdk/src/svelte/vite.ts`
-- `sdk/README.md`
+- `packages/svelte/src/renderer.ts`
+- `packages/svelte/src/vite.ts`
+- `packages/svelte/README.md`
 
 ## Model routing
 
 - Complexity: c2
 - Suggested agent: Sonnet, Codex or Gemini Pro
 - Why this rank: the spike builds an IIFE, while `docs/sdk.md` asks for an ES module with host hooks
-- Verify with: `cd sdk && bun run typecheck && bun test`
+- Verify with: `cd packages/svelte && bun run typecheck && bun test`
 - Escalate if: Svelte cannot resolve the custom renderer from inside a package. If a task listed under "After" is not merged yet, release this one instead of stubbing it
 - Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-10-sdk-svelte-renderer-and-vite-preset` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
@@ -50,7 +51,7 @@ Files:
 - [ ] The bundle is one ES module exporting `start`, `dispatch`, `runTimers`, `runFrame` and `busReceive`
 - [ ] No fixtures, patches or demo code come along
 - [ ] The README lists the Svelte features and Blitz gaps from `docs/sdk.md` → What authors give up
-- [ ] `cd sdk && bun run typecheck && bun test` passes
+- [ ] `cd packages/svelte && bun run typecheck && bun test` passes
 
 ## References
 

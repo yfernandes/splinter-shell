@@ -38,6 +38,7 @@ Files:
 
 - The broker stays on the main thread.
 - The tokio features are the ones in `docs/dependencies.md`.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-18-services-thread-and-servicectx` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

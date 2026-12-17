@@ -22,7 +22,7 @@ Port from:
 
 ## Objective
 
-Bind `state.get` and `subscribe` to the broker.
+Bind `state.get` and `subscribe` to the broker, through channels from the Lua thread.
 
 Files:
 
@@ -32,7 +32,7 @@ Files:
 
 - Complexity: c2
 - Suggested agent: Sonnet, Codex or Gemini Pro
-- Why this rank: callbacks run inside broker delivery
+- Why this rank: the broker is on another thread, and events must not pile up behind a slow callback
 - Verify with: `cargo test -p splinter lua::bus::`
 - Escalate if: a callback that subscribes or errors breaks delivery to others. If a task listed under "After" is not merged yet, release this one instead of stubbing it
 - Reviewer: a c3-capable model or Yago reviews the diff
@@ -40,12 +40,14 @@ Files:
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w2-07-lua-state-and-subscribe` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
 - [ ] `state.get` returns the cached value or `nil`
-- [ ] Prefix subscriptions work, and callbacks run on the main thread
+- [ ] Prefix subscriptions work, and callbacks run on the Lua thread
 - [ ] A failing callback is logged with file and line and stays subscribed
+- [ ] Events queued behind a slow callback keep only the latest value per channel
 - [ ] Reload drops the old VM's subscriptions
 - [ ] `cargo test -p splinter lua::bus::` passes
 

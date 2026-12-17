@@ -39,13 +39,14 @@ Files:
 
 ## Constraints
 
-- Weather, visualizer, GPU and temperatures stay on fixtures (D-09, wave 3).
+- GPU and temperatures stay on fixtures until wave 3. Weather and the visualizer stay on fixtures until svelte-shell ships plugins for them (D-09, D-13).
 - The code change lives in the svelte-shell repository; commit it there.
+- To close: claim with `--worktree <absolute path of ../svelte-shell>` and put `w1-26-svelte-shell-dashboard-on-live-data` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
 - [ ] Dash, media and performance tabs render with live data
-- [ ] New Blitz gaps are listed in `sdk/README.md`
+- [ ] New Blitz gaps are listed in `packages/sdk/README.md`
 - [ ] Closed, the dashboard causes no polling
 - [ ] `cd ../svelte-shell && bun run check && bun run build` passes
 - [ ] Yago has run it on a live session

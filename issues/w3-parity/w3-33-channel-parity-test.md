@@ -6,7 +6,7 @@ priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w3-parity, c1, ipc, docs]
+tags: [w3-parity, c2, ipc, docs]
 created_at: 2026-12-17
 closed_at: null
 ---
@@ -17,35 +17,38 @@ After: [W3-01](../w3-parity/w3-01-schema-for-toplevels-idle-and-auth.md) Schema 
 
 ## Objective
 
-Check the Rust schema against the frozen zig reference.
+Check that every Caelestia feature is covered by the core or possible as a plugin (D-13).
 
 Files:
 
-- `crates/splinter-ipc/tests/parity.rs`
+- `docs/coverage.md`
+- `crates/splinter-ipc/tests/coverage.rs`
 
 ## Model routing
 
-- Complexity: c1
-- Suggested agent: Haiku, Gemini Flash or Codex mini
-- Why this rank: a set comparison with a short exceptions list
-- Verify with: `cargo test -p splinter-ipc --test parity`
-- Escalate if: a channel is missing and not in the exceptions list: report it, do not add an exception. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: classifying each feature needs judgement; the test is a set comparison
+- Verify with: `cargo test -p splinter-ipc --test coverage`
+- Escalate if: a feature fits neither the core nor a plugin: report it, do not add a channel. If a task listed under "After" is not merged yet, release this one instead of stubbing it
 - Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w3-33-channel-parity-test` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
-- [ ] Parses channel names from `docs/reference/zig-shell-ipc.md` and compares them with the registry
-- [ ] Exceptions are listed in the test with a reason: `hyprland.focus`, `network.connect`, `network.disconnect`
-- [ ] Also checks `idleInhibitor.*`, `polkit.*` and `screen.*`, which the reference lacks
-- [ ] `cargo test -p splinter-ipc --test parity` passes
+- [ ] `docs/coverage.md` lists each service in `../svelte-shell/reference/shell/services/` and each zig-shell channel, as: core channel, possible plugin, or dropped with a reason
+- [ ] The test checks that every core channel named there exists in the registry
+- [ ] A "possible plugin" row names the existing tool or API it would use
+- [ ] `cargo test -p splinter-ipc --test coverage` passes
 
 ## References
 
 - `docs/reference/zig-shell-ipc.md`
+- `docs/services.md` → Core or plugin?
 - `docs/roadmap.md` → Wave 3
 
 

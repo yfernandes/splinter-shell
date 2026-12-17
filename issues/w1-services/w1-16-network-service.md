@@ -51,10 +51,11 @@ Owns: `network.state`, `network.devices`, `network.wifi.aps`, `network.scan`
 - Snapshots only: publish whole state, and only when it changed.
 - No backend: keep the process alive. Publish `available: false` where the payload has that field; otherwise publish the empty snapshot and log once. Do not add fields to the frozen v1 payloads.
 - No wakeups at idle: react to signals, do not poll.
-- Do not unit-test the glue. Anything worth testing goes in the pure file.
+- Do not unit-test the D-Bus, Wayland or PipeWire calls themselves. Put the logic the acceptance criteria test in plain functions.
 - Generate proxies with `zbus-xmlgen` from live introspection and commit them; do not write them by hand.
 - Read-only plus scan. Do not port `handleConnect` or `handleDisconnect`.
 - Keep the state shape ready for connect (active connection per device).
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w1-16-network-service` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

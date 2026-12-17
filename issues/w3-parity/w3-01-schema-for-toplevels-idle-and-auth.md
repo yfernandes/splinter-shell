@@ -29,7 +29,7 @@ Add the payload types and registrations.
 Files:
 
 - `crates/splinter-ipc/src/schema/{toplevels,idle,screen,session_lock,auth,polkit,greetd}.rs`
-- `sdk/src/ipc-types.ts` (regenerated)
+- `packages/sdk/src/ipc-types.ts` (regenerated)
 
 ## Model routing
 
@@ -43,13 +43,14 @@ Files:
 ## Constraints
 
 - Drop `isEnabled`; the event already says it.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w3-01-schema-for-toplevels-idle-and-auth` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
 - [ ] Every field, optional marker and string union matches the reference, under the W0-03 casing rule
 - [ ] One valid and one invalid payload test per channel
 - [ ] Types are regenerated and the SDK typechecks
-- [ ] `idleInhibitor.*`, `polkit.*` and `screen.*`, missing from the zig schema, are taken from what the zig services actually publish
+- [ ] `idle_inhibitor.*`, `polkit.*` and `screen.*`, missing from the zig schema, are taken from what the zig services actually publish
 - [ ] `cargo test -p splinter-ipc schema::` passes
 
 ## References

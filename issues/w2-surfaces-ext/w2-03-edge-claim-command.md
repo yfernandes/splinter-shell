@@ -32,9 +32,9 @@ Spec rows from `docs/services.md`:
 
 | Module | Events | Commands | Wave |
 | --- | --- | --- | --- |
-| surfaces | | `shell.surface.setExclusiveZone`, `.setInputRegion`, `.claimEdge`, `.setKeyboardMode` (new), `.setVisible` (new) | 0–2 |
+| surfaces | | `shell.surface.set_exclusive_zone`, `.set_input_region`, `.claim_edge`, `.set_keyboard_mode` (new), `.set_visible` (new) | 0–2 |
 
-Owns: `shell.surface.claimEdge`
+Owns: `shell.surface.claim_edge`
 
 ## Model routing
 
@@ -48,6 +48,7 @@ Owns: `shell.surface.claimEdge`
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w2-03-edge-claim-command` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

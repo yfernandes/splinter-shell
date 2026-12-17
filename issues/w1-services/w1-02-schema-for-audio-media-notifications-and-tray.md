@@ -26,7 +26,7 @@ Add the payload types and registrations for audio, mpris, notifications and tray
 Files:
 
 - `crates/splinter-ipc/src/schema/{audio,media,notifications,tray}.rs`
-- `sdk/src/ipc-types.ts` (regenerated)
+- `packages/sdk/src/ipc-types.ts` (regenerated)
 
 ## Model routing
 
@@ -39,7 +39,8 @@ Files:
 
 ## Constraints
 
-- `audio.bars`, `audio.beat` and `audio.streams` come in wave 3.
+- `audio.streams` comes in wave 3. `audio.bars` and `audio.beat` left the core (D-13).
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w1-02-schema-for-audio-media-notifications-and-tray` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

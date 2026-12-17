@@ -33,9 +33,9 @@ Spec rows from `docs/services.md`:
 
 | Module | Events | Commands | Thread | Crate | Wave |
 | --- | --- | --- | --- | --- | --- |
-| idleInhibitor | `idleInhibitor.state` | `idleInhibitor.enable`, `.disable`, `.toggle` | M | wayland-protocols (idle-inhibit) | 3 |
+| idle_inhibitor | `idle_inhibitor.state` | `idle_inhibitor.enable`, `.disable`, `.toggle` | M | wayland-protocols (idle-inhibit) | 3 |
 
-Owns: `idleInhibitor.state`, `idleInhibitor.enable`, `idleInhibitor.disable`, `idleInhibitor.toggle`
+Owns: `idle_inhibitor.state`, `idle_inhibitor.enable`, `idle_inhibitor.disable`, `idle_inhibitor.toggle`
 
 ## Model routing
 
@@ -51,8 +51,9 @@ Owns: `idleInhibitor.state`, `idleInhibitor.enable`, `idleInhibitor.disable`, `i
 - Snapshots only: publish whole state, and only when it changed.
 - No backend: keep the process alive. Publish `available: false` where the payload has that field; otherwise publish the empty snapshot and log once. Do not add fields to the frozen v1 payloads.
 - No wakeups at idle: react to signals, do not poll.
-- Do not unit-test the glue. Anything worth testing goes in the pure file.
+- Do not unit-test the D-Bus, Wayland or PipeWire calls themselves. Put the logic the acceptance criteria test in plain functions.
 - No `isEnabled` command.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w3-06-idle-inhibitor` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

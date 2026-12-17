@@ -41,6 +41,7 @@ Files:
 
 - Keep a second TTY logged in while testing.
 - The code change lives in the svelte-shell repository; commit it there.
+- To close: claim with `--worktree <absolute path of ../svelte-shell>` and put `w3-32-svelte-shell-lock-screen` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

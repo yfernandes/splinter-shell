@@ -43,6 +43,7 @@ Files:
 - No I/O, no async, no D-Bus or Wayland types in this file.
 - Return the payload types from `splinter-ipc`; do not define a second copy.
 - Exception to the no-I/O rule: this file reads sysfs. It never writes; writes go through logind (W1-13).
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w1-12-brightness-sysfs-access` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

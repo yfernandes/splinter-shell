@@ -1,0 +1,66 @@
+# W3: Parity
+
+> Everything zig-shell still does that Splinter does not, then the things it never did.
+
+## Goal
+
+Every Caelestia feature is covered by the core or possible as a plugin, and zig-shell is archived.
+
+## Scope
+
+- Wayland: toplevels, idle, idle inhibitor, screen capture, session lock.
+- Auth: PAM, polkit, greetd, and the svelte-shell lock screen.
+- apps, fs, image cache.
+- Per-app audio streams.
+- Dropped by D-13, now possible plugins: lyrics, recorder, game mode, visualizer, beat (W3-19 to W3-27, marked `wontfix`).
+- Hyprland keyboards and options, GPU, temperatures, network usage.
+
+## Decisions
+
+- Parsers that a crate replaces are not ported: `greetd/ipc.zig`, `desktop_entry.zig` (except `processExec`), most of `sysstat/parser.zig`.
+- Unlocking always needs a successful `auth.result`.
+- Payloads for new channels are proposed in W3-03 and reviewed before use.
+
+## Exit criteria
+
+- [ ] Every Caelestia feature is covered by the core or possible as a plugin (W3-33).
+- [ ] The lock screen works in svelte-shell.
+- [ ] ≤ 230 MB PSS with 2 monitors on Vello CPU, and idle wakeups near zero.
+- [ ] zig-shell is archived.
+
+## Tasks
+
+In delivery order. `needs-info` tasks name what they wait for. `./task next` does not check dependencies: an agent has to check "After" in the issue before claiming.
+
+- [ ] [W3-01](w3-01-schema-for-toplevels-idle-and-auth.md) Schema for toplevels idle and auth — `c1`, ready-for-agent
+- [ ] [W3-02](w3-02-schema-for-desktop-and-media-services.md) Schema for desktop and media services — `c1`, ready-for-agent
+- [ ] [W3-03](w3-03-schema-for-channels-new-in-splinter.md) Schema for channels new in Splinter — `c2`, ready-for-agent
+- [ ] [W3-04](w3-04-toplevels.md) Toplevels — `c2`, `live-session`, ready-for-agent
+- [ ] [W3-05](w3-05-idle-state.md) Idle state — `c2`, `live-session`, ready-for-agent
+- [ ] [W3-06](w3-06-idle-inhibitor.md) Idle inhibitor — `c2`, `live-session`, ready-for-agent
+- [ ] [W3-07](w3-07-screen-capture.md) Screen capture — `c2`, `live-session`, ready-for-agent
+- [ ] [W3-08](w3-08-pam-conversation-reducer-and-frames.md) PAM conversation reducer and frames — `c1`, ready-for-agent
+- [ ] [W3-09](w3-09-pam-authentication-service.md) PAM authentication service — `c3`, `live-session`, ready-for-agent
+- [ ] [W3-10](w3-10-session-lock.md) Session lock — `c3`, `live-session`, needs-info
+- [ ] [W3-11](w3-11-polkit-request-reducer.md) Polkit request reducer — `c1`, ready-for-agent
+- [ ] [W3-12](w3-12-polkit-agent.md) Polkit agent — `c3`, `live-session`, ready-for-agent
+- [ ] [W3-13](w3-13-greetd-reducer.md) Greetd reducer — `c1`, ready-for-agent
+- [ ] [W3-14](w3-14-greetd-service.md) Greetd service — `c2`, ready-for-agent
+- [ ] [W3-15](w3-15-app-sorting-and-exec-parsing.md) App sorting and exec parsing — `c1`, ready-for-agent
+- [ ] [W3-16](w3-16-app-index-and-launch.md) App index and launch — `c2`, ready-for-agent
+- [ ] [W3-17](w3-17-filesystem-service.md) Filesystem service — `c2`, ready-for-agent
+- [ ] [W3-18](w3-18-image-cache.md) Image cache — `c2`, ready-for-agent
+- [ ] [W3-28](w3-28-per-app-audio-streams.md) Per-app audio streams — `c2`, `live-session`, ready-for-agent
+- [ ] [W3-29](w3-29-hyprland-keyboards-and-options.md) Hyprland keyboards and options — `c2`, `live-session`, ready-for-agent
+- [ ] [W3-30](w3-30-gpu-and-temperature-stats.md) GPU and temperature stats — `c2`, ready-for-agent
+- [ ] [W3-31](w3-31-network-usage-stats.md) Network usage stats — `c2`, ready-for-agent
+- [ ] [W3-32](w3-32-svelte-shell-lock-screen.md) Svelte-shell lock screen — `c2`, `live-session`, ready-for-agent
+- [ ] [W3-33](w3-33-channel-parity-test.md) Channel parity test (now: feature coverage) — `c2`, ready-for-agent
+- [ ] [W3-34](w3-34-wave-3-exit-and-memory-gate.md) Wave 3 exit and memory gate — `human`, `live-session`, ready-for-human
+- [ ] [W3-35](w3-35-archive-zig-shell-and-blitz-spike.md) Archive zig-shell and blitz-spike — `human`, ready-for-human
+
+## Channels without a task
+
+- `hyprland.focus`: in the zig schema, never had a handler. Drop or implement is undecided (`docs/services.md`).
+- `network.connect`, `network.disconnect`: Later in the roadmap, so strict parity excludes them.
+- `idleInhibitor.isEnabled`: dropped in `docs/services.md`.

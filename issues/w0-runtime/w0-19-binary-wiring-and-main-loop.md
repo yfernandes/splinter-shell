@@ -17,7 +17,7 @@ After: [W0-12](../w0-runtime/w0-12-split-the-spike-main-into-surface-modules.md)
 
 ## Objective
 
-Make `splinter [SHELL]` load the config, start the broker, services thread and UI on one calloop loop, and shut down cleanly.
+Make `splinter-shell [SHELL]` load the config, start the broker, services thread and UI on one calloop loop, and shut down cleanly.
 
 Files:
 
@@ -39,10 +39,11 @@ Owns: `config.settings`
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-19-binary-wiring-and-main-loop` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
-- [ ] `splinter [SHELL]` resolves the shell through W0-15
+- [ ] `splinter-shell [SHELL]` resolves the shell through W0-15
 - [ ] A missing bundle or invalid config fails before any Wayland connection, with a clear message
 - [ ] `config.settings` is published at startup
 - [ ] SIGTERM and SIGINT stop services, remove surfaces and exit 0

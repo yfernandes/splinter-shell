@@ -37,6 +37,7 @@ Files:
 
 - Envelopes cross as JSON strings.
 - An event that changes nothing must not request a frame.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-13-bus-bridge-in-the-js-host` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

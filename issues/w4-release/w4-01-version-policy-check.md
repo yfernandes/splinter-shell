@@ -35,11 +35,12 @@ Files:
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w4-01-version-policy-check` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
-- [ ] Fails when `sdk/package.json` and the workspace version differ
-- [ ] The policy is stated in `sdk/README.md`
+- [ ] Fails when any `packages/*/package.json` and the Cargo workspace version differ
+- [ ] The policy is stated in `packages/sdk/README.md`
 - [ ] `cargo test -p splinter --test version` passes
 
 ## References

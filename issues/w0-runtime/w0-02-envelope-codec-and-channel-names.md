@@ -41,6 +41,7 @@ Files:
 ## Constraints
 
 - `splinter-ipc` stays pure: no I/O, no async.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-02-envelope-codec-and-channel-names` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

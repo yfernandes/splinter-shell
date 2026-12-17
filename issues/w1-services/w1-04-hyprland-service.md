@@ -35,9 +35,9 @@ Spec rows from `docs/services.md`:
 
 | Module | Events | Commands | Thread | Crate | Wave |
 | --- | --- | --- | --- | --- | --- |
-| hyprland | `hyprland.workspaces`, `.activeworkspace`, `.clients`, `.monitors`, `.activewindow` | `hyprland.dispatch` | S | hand (UnixStream + serde_json) | 1 |
+| hyprland | `hyprland.workspaces`, `.active_workspace`, `.clients`, `.monitors`, `.active_window` | `hyprland.dispatch` | S | hand (UnixStream + serde_json) | 1 |
 
-Owns: `hyprland.workspaces`, `hyprland.activeworkspace`, `hyprland.clients`, `hyprland.monitors`, `hyprland.activewindow`, `hyprland.dispatch`
+Owns: `hyprland.workspaces`, `hyprland.active_workspace`, `hyprland.clients`, `hyprland.monitors`, `hyprland.active_window`, `hyprland.dispatch`
 
 ## Model routing
 
@@ -53,9 +53,9 @@ Owns: `hyprland.workspaces`, `hyprland.activeworkspace`, `hyprland.clients`, `hy
 - Snapshots only: publish whole state, and only when it changed.
 - No backend: keep the process alive. Publish `available: false` where the payload has that field; otherwise publish the empty snapshot and log once. Do not add fields to the frozen v1 payloads.
 - No wakeups at idle: react to signals, do not poll.
-- Do not unit-test the glue. Anything worth testing goes in the pure file.
+- Do not unit-test the D-Bus, Wayland or PipeWire calls themselves. Put the logic the acceptance criteria test in plain functions.
 - Do not add `hyprland.focus`: the docs leave "drop or implement" open.
-- The request client is reused by W3 game mode; keep it public inside the crate.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w1-04-hyprland-service` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

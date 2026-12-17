@@ -47,6 +47,7 @@ Owns: `shell.monitors`
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-21-monitors-channel` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

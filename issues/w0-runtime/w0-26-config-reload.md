@@ -23,7 +23,7 @@ Port from:
 
 ## Objective
 
-Re-read all layers on SIGHUP or `splinter ctl reload` and apply only what changed.
+Re-read all layers on SIGHUP or `splinter-shell ctl reload` and apply only what changed.
 
 Files:
 
@@ -44,6 +44,7 @@ Owns: `config.error`
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-26-config-reload` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

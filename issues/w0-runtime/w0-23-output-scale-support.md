@@ -43,6 +43,7 @@ Files:
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-23-output-scale-support` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

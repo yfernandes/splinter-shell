@@ -36,6 +36,7 @@ Files:
 ## Constraints
 
 - Done by Yago; an agent may prepare it.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w3-35-archive-zig-shell-and-blitz-spike` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

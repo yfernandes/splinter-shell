@@ -21,10 +21,11 @@ Port from:
 
 ## Objective
 
-Port the Python example plugin and use it as an end-to-end test.
+Write a minimal shell-script plugin and a Python one over stdin and stdout, and use them as end-to-end tests.
 
 Files:
 
+- `examples/plugins/hello/hello.sh`
 - `examples/plugins/hello/hello.py`
 - `crates/splinter/tests/plugin_hello.rs`
 
@@ -40,11 +41,12 @@ Files:
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w2-11-hello-plugin-example` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
-- [ ] Uses `SPLINTER_SOCKET` and only the Python standard library
-- [ ] The test starts it through the supervisor and receives `ext.hello.greeting`
+- [ ] `hello.sh` publishes an event in about 10 lines; `hello.py` also answers a command, with only the standard library
+- [ ] The test starts each through the supervisor and receives `ext.hello.greeting`
 - [ ] `cargo test -p splinter --test plugin_hello` passes
 
 ## References

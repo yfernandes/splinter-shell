@@ -41,10 +41,12 @@ Files:
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-20-surfaces-from-config-on-every-output` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
 - [ ] Layer, anchor, size, exclusive zone, keyboard, input, `visible`, `monitors` and `singleton` follow `docs/config.md`
+- [ ] Surfaces with `enabled = false` are never created; the rest are created by `order`, then name (pure, tested)
 - [ ] The layer namespace uses `app_id`
 - [ ] Which surface goes on which output is a pure, tested function
 - [ ] Unplugging an output drops its surfaces; plugging it back recreates them

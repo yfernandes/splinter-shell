@@ -41,6 +41,7 @@ Files:
 ## Constraints
 
 - The code change lives in the svelte-shell repository; commit it there.
+- To close: claim with `--worktree <absolute path of ../svelte-shell>` and put `w1-25-svelte-shell-bar-on-live-data` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

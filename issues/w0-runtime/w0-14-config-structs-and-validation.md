@@ -43,12 +43,14 @@ Files:
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-14-config-structs-and-validation` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
 - [ ] Every field in the `docs/config.md` example exists, with the same names and defaults
 - [ ] `app_id` accepts only `[a-z0-9-]+`; the zig `validateAppId` tests are ported
-- [ ] Duplicate surface names, unknown anchors, layers and keyboard modes are rejected with a message naming the field
+- [ ] `surfaces` and `plugins` are maps keyed by name, with `enabled` (default true) on both and `order` (default 0) on surfaces
+- [ ] Unknown anchors, layers and keyboard modes are rejected with a message naming the field
 - [ ] Tests deserialize from `serde_json`, so they do not depend on D-01
 - [ ] Presence of a field is kept, so layers can merge by presence
 - [ ] `cargo test -p splinter config::` passes

@@ -13,7 +13,7 @@ closed_at: null
 
 ## Context
 
-After: [W0-16](../w0-runtime/w0-16-manifest-file-loading.md) Manifest file loading; [W0-17](../w0-runtime/w0-17-config-layering-and-merge.md) Config layering and merge; [W0-19](../w0-runtime/w0-19-binary-wiring-and-main-loop.md) Binary wiring and main loop
+After: [W3-34](../w3-parity/w3-34-wave-3-exit-and-memory-gate.md) Wave 3 exit and memory gate (D-07 moved Lua to after wave 3); [W0-16](../w0-runtime/w0-16-manifest-file-loading.md) Manifest file loading; [W0-17](../w0-runtime/w0-17-config-layering-and-merge.md) Config layering and merge; [W0-19](../w0-runtime/w0-19-binary-wiring-and-main-loop.md) Binary wiring and main loop
 
 Port from:
 
@@ -30,6 +30,7 @@ Files:
 
 - `crates/splinter/src/lua/mod.rs`
 - `crates/splinter/src/lua/config.rs`
+- `crates/splinter/src/lua/thread.rs`
 
 ## Model routing
 
@@ -43,9 +44,12 @@ Files:
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w2-06-lua-runtime-and-config-layer` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
+- [ ] The VM is created, used and dropped on its own thread, which exists only when there is a `shell.lua`
+- [ ] Waiting for the config has a time limit; a script that never returns does not stop the shell from starting (tested)
 - [ ] `return {...}` and `config({...})` both work; the last `config()` wins
 - [ ] `os`, `io`, `package` and `debug` are gone, with a test
 - [ ] Errors carry file and line and keep the running config

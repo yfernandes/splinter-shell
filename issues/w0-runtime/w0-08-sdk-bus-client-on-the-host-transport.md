@@ -26,22 +26,23 @@ Copy `IpcClient`, `Store` and the fixtures, and swap the WebKit transport for `_
 
 Files:
 
-- `sdk/src/ipc-client.ts`
-- `sdk/src/fixtures/index.ts`
-- `sdk/test/ipc-client.test.ts`
+- `packages/sdk/src/ipc-client.ts`
+- `packages/sdk/src/fixtures/index.ts`
+- `packages/sdk/test/ipc-client.test.ts`
 
 ## Model routing
 
 - Complexity: c1
 - Suggested agent: Haiku, Gemini Flash or Codex mini
 - Why this rank: a copy with one transport swapped
-- Verify with: `cd sdk && bun run typecheck && bun test`
+- Verify with: `cd packages/sdk && bun run typecheck && bun test`
 - Escalate if: the public API has to change to fit the new transport. If a task listed under "After" is not merged yet, release this one instead of stubbing it
 - Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
 - No `window.webkit` or `__zigShell*` left.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-08-sdk-bus-client-on-the-host-transport` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
@@ -50,7 +51,7 @@ Files:
 - [ ] Public API unchanged: `create`, `ready`, `subscribe`, `command`, `store`, `Store`
 - [ ] Tests use a fake `__busSend`: subscribe, prefix match, reply, error, 5 s timeout, mock fixtures
 - [ ] Fixtures typecheck against the generated types
-- [ ] `cd sdk && bun run typecheck && bun test` passes
+- [ ] `cd packages/sdk && bun run typecheck && bun test` passes
 
 ## References
 

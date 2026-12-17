@@ -15,7 +15,7 @@ closed_at: null
 
 After: [G1-03](../g1-text-input/g1-03-fcitx5-run-and-text-input-decision.md) Fcitx5 run and text input decision; [W0-20](../w0-runtime/w0-20-surfaces-from-config-on-every-output.md) Surfaces from config on every output; [W3-01](../w3-parity/w3-01-schema-for-toplevels-idle-and-auth.md) Schema for toplevels idle and auth; [W3-09](../w3-parity/w3-09-pam-authentication-service.md) PAM authentication service
 
-**Needs info:** the specs do not say how a shell declares its lock surface in `shell.toml`; `[[surfaces]]` only describes layer surfaces.
+**Needs info:** the specs do not say how a shell declares its lock surface in `shell.toml`; `[surfaces.<name>]` only describes layer surfaces.
 
 Port from:
 
@@ -51,6 +51,7 @@ Owns: `session.state`, `session.lock`, `session.unlock`
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w3-10-session-lock` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

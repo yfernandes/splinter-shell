@@ -32,9 +32,9 @@ Spec rows from `docs/services.md`:
 
 | Module | Events | Commands | Wave |
 | --- | --- | --- | --- |
-| surfaces | | `shell.surface.setExclusiveZone`, `.setInputRegion`, `.claimEdge`, `.setKeyboardMode` (new), `.setVisible` (new) | 0–2 |
+| surfaces | | `shell.surface.set_exclusive_zone`, `.set_input_region`, `.claim_edge`, `.set_keyboard_mode` (new), `.set_visible` (new) | 0–2 |
 
-Owns: `shell.surface.setExclusiveZone`, `shell.surface.setInputRegion`, `shell.surface.setKeyboardMode`, `shell.surface.setVisible`
+Owns: `shell.surface.set_exclusive_zone`, `shell.surface.set_input_region`, `shell.surface.set_keyboard_mode`, `shell.surface.set_visible`
 
 ## Model routing
 
@@ -47,7 +47,8 @@ Owns: `shell.surface.setExclusiveZone`, `shell.surface.setInputRegion`, `shell.s
 
 ## Constraints
 
-- `shell.surface.claimEdge` is W2-03.
+- `shell.surface.claim_edge` is W2-03.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-22-surface-control-commands` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

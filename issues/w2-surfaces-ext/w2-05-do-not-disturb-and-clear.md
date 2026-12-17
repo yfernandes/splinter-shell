@@ -33,9 +33,9 @@ Spec rows from `docs/services.md`:
 
 | Module | Events | Commands | Thread | Crate | Wave |
 | --- | --- | --- | --- | --- | --- |
-| notifications, new | `notifications.dnd` | `notifications.setDnd`, `.clear` | S | | 2 |
+| notifications, new | `notifications.dnd` | `notifications.set_dnd`, `.clear` | S | | 2 |
 
-Owns: `notifications.dnd`, `notifications.setDnd`, `notifications.clear`
+Owns: `notifications.dnd`, `notifications.set_dnd`, `notifications.clear`
 
 ## Model routing
 
@@ -51,8 +51,9 @@ Owns: `notifications.dnd`, `notifications.setDnd`, `notifications.clear`
 - Snapshots only: publish whole state, and only when it changed.
 - No backend: keep the process alive. Publish `available: false` where the payload has that field; otherwise publish the empty snapshot and log once. Do not add fields to the frozen v1 payloads.
 - No wakeups at idle: react to signals, do not poll.
-- Do not unit-test the glue. Anything worth testing goes in the pure file.
+- Do not unit-test the D-Bus, Wayland or PipeWire calls themselves. Put the logic the acceptance criteria test in plain functions.
 - The specs do not say whether DND suppresses `notifications.posted`. Keep publishing it and let the shell decide; say so in the module docs.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w2-05-do-not-disturb-and-clear` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

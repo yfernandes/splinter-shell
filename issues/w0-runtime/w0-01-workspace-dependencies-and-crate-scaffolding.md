@@ -40,9 +40,11 @@ Files:
 
 - Leave out `toml` (D-01) and the TypeScript type generator (D-03); their tasks add them.
 - System libraries such as PipeWire headers are prerequisites; report a missing one, do not drop the crate.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-01-workspace-dependencies-and-crate-scaffolding` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
+- [ ] The binary is named `splinter-shell` through `[[bin]]`; the package stays `splinter` (D-05)
 - [ ] Blitz, anyrender, wgpu, rquickjs, SCTK and the other UI crates carry the exact pins from `docs/dependencies.md`
 - [ ] Every other listed crate is pinned to an exact `=x.y.z` that satisfies the listed range, with the listed features
 - [ ] Each crate depends only on what `docs/architecture.md` → Repository layout gives it (`splinter-ipc` gets no I/O crates)

@@ -42,6 +42,7 @@ Files:
 ## Constraints
 
 - No config, bus or CLI code in this crate.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-12-split-the-spike-main-into-surface-modules` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

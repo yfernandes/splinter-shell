@@ -19,7 +19,7 @@ Port from:
 
 ## Objective
 
-Copy the measurement scripts and point them at the `splinter` binary.
+Copy the measurement scripts and point them at the `splinter-shell` binary.
 
 Files:
 
@@ -41,11 +41,12 @@ Files:
 
 - Do not copy the recorded runs.
 - Do not change how PSS is computed.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-30-metrics-scripts` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
 - [ ] `summarize` on the spike run prints the same numbers as the original script
-- [ ] Run commands use `splinter <shell>` instead of the spike flags
+- [ ] Run commands use `splinter-shell <shell>` instead of the spike flags
 - [ ] 20-minute steady run, median of the last 10 minutes, as in the memory gate
 - [ ] The README says how to run the gate
 - [ ] `python3 metrics/scripts/run-memory.py summarize ../blitz-spike/metrics/runs/laptop/bs06-1mon` passes

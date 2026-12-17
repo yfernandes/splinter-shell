@@ -25,8 +25,8 @@ Add the payload types and registrations.
 
 Files:
 
-- `crates/splinter-ipc/src/schema/{apps,fs,image,lyrics,recorder,game_mode,audio_analysis}.rs`
-- `sdk/src/ipc-types.ts` (regenerated)
+- `crates/splinter-ipc/src/schema/{apps,fs,image}.rs`
+- `packages/sdk/src/ipc-types.ts` (regenerated)
 
 ## Model routing
 
@@ -39,7 +39,8 @@ Files:
 
 ## Constraints
 
-- Covers `apps.*`, `fs.*`, `image.*`, `lyrics.*`, `recorder.*`, `gameMode.*`, `audio.bars` and `audio.beat`.
+- Covers `apps.*`, `fs.*` and `image.*`. Lyrics, recorder, game mode, bars and beat left the core (D-13).
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w3-02-schema-for-desktop-and-media-services` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

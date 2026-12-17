@@ -26,7 +26,7 @@ Add the payload types and registrations.
 Files:
 
 - `crates/splinter-ipc/src/schema/{hyprland,audio,system}.rs`
-- `sdk/src/ipc-types.ts` (regenerated)
+- `packages/sdk/src/ipc-types.ts` (regenerated)
 
 ## Model routing
 
@@ -40,10 +40,11 @@ Files:
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w3-03-schema-for-channels-new-in-splinter` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
-- [ ] `audio.streams`, `audio.stream.setVolume`, `audio.stream.setMute`, `hyprland.keyboards`, `hyprland.options`, `system.gpu`, `system.temps`, `system.netUsage` are registered
+- [ ] `audio.streams`, `audio.stream.set_volume`, `audio.stream.set_mute`, `hyprland.keyboards`, `hyprland.options`, `system.gpu`, `system.temps`, `system.net_usage` are registered
 - [ ] Names and units follow the existing channels of the same service
 - [ ] The proposed shapes are written in the issue notes for review before W3-28 to W3-31 use them
 - [ ] Types are regenerated and the SDK typechecks

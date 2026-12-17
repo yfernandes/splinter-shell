@@ -39,12 +39,15 @@ Files:
 ## Constraints
 
 - No polling: await the child.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w2-10-plugin-supervisor` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
-- [ ] `command` is started with `SPLINTER_SOCKET` set, relative to the shell directory
+- [ ] `command` is started relative to the shell directory, registered from its config entry, and exchanges one envelope per line over stdin and stdout (D-09)
+- [ ] A stdout line that is not a valid envelope is logged and ignored; a very long line cannot exhaust memory
+- [ ] A plugin that stops reading stdin does not block the daemon
 - [ ] Backoff of 1 s doubling to 30 s when `restart_on_exit`, tested with paused time
-- [ ] Plugin output goes to the log with the plugin name
+- [ ] stderr goes to the log with the plugin name
 - [ ] Shutdown and reload stop removed plugins, with a kill after a timeout
 - [ ] `cargo test -p splinter plugins::` passes
 

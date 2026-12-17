@@ -21,7 +21,7 @@ Port from:
 
 ## Objective
 
-Port `shell-ctl` as `splinter ctl`.
+Port `shell-ctl` as `splinter-shell ctl`.
 
 Files:
 
@@ -40,6 +40,7 @@ Files:
 ## Constraints
 
 - `ctl reload` is W0-26.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-25-splinter-ctl-get-sub-and-cmd` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

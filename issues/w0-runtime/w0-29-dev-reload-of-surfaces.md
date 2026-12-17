@@ -36,11 +36,13 @@ Files:
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-29-dev-reload-of-surfaces` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
 - [ ] The Wayland surface stays; document, JS context and subscriptions are replaced
 - [ ] A bundle that fails to load keeps the old one and logs the error
+- [ ] The new context gets the cached bus values, including `ui.*`, so an open drawer stays open
 - [ ] An offscreen test reloads twice and checks that old subscriptions are gone
 - [ ] `cargo test -p splinter-ui reload::` passes
 - [ ] Yago has run it on a live session

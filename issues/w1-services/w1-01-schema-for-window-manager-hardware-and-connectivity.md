@@ -27,7 +27,7 @@ Add the payload types and registrations for hyprland, power, brightness, sysstat
 Files:
 
 - `crates/splinter-ipc/src/schema/{hyprland,power,brightness,system,network,bluetooth}.rs`
-- `sdk/src/ipc-types.ts` (regenerated)
+- `packages/sdk/src/ipc-types.ts` (regenerated)
 
 ## Model routing
 
@@ -41,6 +41,7 @@ Files:
 ## Constraints
 
 - Leave out `hyprland.focus` (undecided), `network.connect` and `network.disconnect` (Later in the roadmap).
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w1-01-schema-for-window-manager-hardware-and-connectivity` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

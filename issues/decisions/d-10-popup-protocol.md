@@ -39,6 +39,7 @@ Recommendation from the roadmap: Decided by PORT-02: `xdg_popup` on the layer su
 ## Constraints
 
 - Only Yago closes this. Agents may add options or evidence as notes.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `d-10-popup-protocol` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 

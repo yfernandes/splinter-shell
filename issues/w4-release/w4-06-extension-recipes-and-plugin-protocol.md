@@ -6,7 +6,7 @@ priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w4-release, c2, docs]
+tags: [w4-release, c2, live-session, docs]
 created_at: 2026-12-17
 closed_at: null
 ---
@@ -34,20 +34,22 @@ Files:
 - Complexity: c2
 - Suggested agent: Sonnet, Codex or Gemini Pro
 - Why this rank: recipes have to match the new Lua, ctl and plugin behaviour
-- Verify with: `cargo test -p splinter --test plugin_hello`
+- Verify with: `cargo test -p splinter --test plugin_hello`, then a live-session run by Yago
 - Escalate if: a recipe depends on something Later, such as plugin config. If a task listed under "After" is not merged yet, release this one instead of stubbing it
 - Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w4-06-extension-recipes-and-plugin-protocol` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
-- [ ] `SPLINTER_SOCKET`, `splinter ctl` and `toml()` replace the old names throughout
+- [ ] `SPLINTER_SOCKET`, `splinter-shell ctl` and `toml()` replace the old names throughout
 - [ ] Each recipe was run once, with the result noted in the issue
 - [ ] No mention of WebKit, YAML or `shell-ctl`
 - [ ] `cargo test -p splinter --test plugin_hello` passes
+- [ ] Yago has run it on a live session
 
 ## References
 

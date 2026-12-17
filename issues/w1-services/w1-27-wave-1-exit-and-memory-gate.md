@@ -35,6 +35,7 @@ Files:
 ## Constraints
 
 - Run on a live session by Yago; an agent may prepare the commands.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w1-27-wave-1-exit-and-memory-gate` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
