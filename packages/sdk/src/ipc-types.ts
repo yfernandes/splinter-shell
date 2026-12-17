@@ -1325,7 +1325,7 @@ error?: string | null, };
  */
 export type TrayIcon = { 
 /**
- * Icon source kind (for example `"name"` or `"pixmap"`).
+ * Icon source kind (for example `"named-icon"` or `"pixmap"`).
  */
 kind: string, 
 /**
