@@ -1,11 +1,11 @@
 ---
 id: w1-03-hyprland-parser-and-state
 title: W1-03 Hyprland parser and state
-status: in-progress
+status: open
 priority: P2
-owner: gemini
-owner_type: agent
-agent_id: gemini
+owner: human
+owner_type: human
+agent_id: null
 tags: [w1-services, c1, services]
 created_at: 2026-12-17
 closed_at: null
@@ -92,5 +92,8 @@ Doubts: a workspace created by an event has id 0 and no monitor until the next h
 
 - 2026-12-17T21:55:28.027Z — gemini claimed task
 <!-- docket:event id=claim-2026-12-17T21:55:28.027Z -->
+
+- 2026-12-17T22:01:14.106Z — gemini released task
+<!-- docket:event id=release-2026-12-17T22:01:14.106Z -->
 
 <!-- docket:task-log:end -->

@@ -337,7 +337,7 @@
   lease_until: 2026-12-17T23:55:27.965Z
   released_at: 2026-12-17T21:57:30.199Z
 - task_id: w1-03-hyprland-parser-and-state
-  status: active
+  status: released
   owner: gemini
   owner_type: agent
   agent_id: gemini
@@ -347,7 +347,7 @@
   base_commit: d9d59f5e61007019647bfa3a4b10c678c87008a3
   claimed_at: 2026-12-17T21:55:28.027Z
   lease_until: 2026-12-17T23:55:28.022Z
-  released_at: null
+  released_at: 2026-12-17T22:01:14.106Z
 - task_id: w3-02-schema-for-desktop-and-media-services
   status: released
   owner: gemini
