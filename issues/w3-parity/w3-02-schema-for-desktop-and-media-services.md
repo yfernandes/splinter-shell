@@ -1,11 +1,11 @@
 ---
 id: w3-02-schema-for-desktop-and-media-services
 title: W3-02 Schema for desktop and media services
-status: in-progress
+status: open
 priority: P2
-owner: gemini
-owner_type: agent
-agent_id: gemini
+owner: human
+owner_type: human
+agent_id: null
 tags: [w3-parity, c1, ipc]
 created_at: 2026-12-17
 closed_at: null
@@ -83,5 +83,8 @@ Doubts: apps.list stays a top-level array, as in the reference; fill_mode is a p
 
 - 2026-12-17T21:57:30.312Z — gemini claimed task
 <!-- docket:event id=claim-2026-12-17T21:57:30.312Z -->
+
+- 2026-12-17T22:00:16.800Z — gemini released task
+<!-- docket:event id=release-2026-12-17T22:00:16.800Z -->
 
 <!-- docket:task-log:end -->

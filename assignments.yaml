@@ -349,7 +349,7 @@
   lease_until: 2026-12-17T23:55:28.022Z
   released_at: null
 - task_id: w3-02-schema-for-desktop-and-media-services
-  status: active
+  status: released
   owner: gemini
   owner_type: agent
   agent_id: gemini
@@ -359,4 +359,4 @@
   base_commit: c2f9e8563a8ecd31c6a52a4d796fd0735915e59f
   claimed_at: 2026-12-17T21:57:30.312Z
   lease_until: 2026-12-17T23:57:30.306Z
-  released_at: null
+  released_at: 2026-12-17T22:00:16.800Z
