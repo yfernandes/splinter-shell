@@ -1,14 +1,14 @@
 ---
 id: w0-03-schema-registry-and-shell-channels
 title: W0-03 Schema registry and shell channels
-status: in-progress
+status: done
 priority: P2
 owner: gemini
 owner_type: agent
 agent_id: gemini
 tags: [w0-runtime, c2, ipc]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-17
 ---
 
 ## Context
@@ -68,6 +68,9 @@ Files:
 
 ### Commits
 
+- `d0b1d7b6fae6` feat(w0-03): add the schema registry and shell channels
+<!-- docket:commit hash=d0b1d7b6fae6520b696a9018f428693f60b62de9 -->
+
 ### Implementation Notes
 
 ### History
@@ -83,5 +86,8 @@ Files:
 
 - 2026-12-17T20:35:07.504Z — gemini claimed task
 <!-- docket:event id=claim-2026-12-17T20:35:07.504Z -->
+
+- 2026-12-17 — task closed by gemini
+<!-- docket:event id=close-2026-12-17 -->
 
 <!-- docket:task-log:end -->
