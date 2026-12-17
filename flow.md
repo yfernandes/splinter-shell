@@ -7,8 +7,6 @@ Canonical tracker for planning and execution state.
 ### Planned
 
 ### Active
-- [-] [D-11 Vello GPU support](issues/decisions/d-11-vello-gpu-support.md) (id:d-11-vello-gpu-support) — yago since 2026-12-17
-
 ### Completed
 
 ### Deferred

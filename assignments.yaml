@@ -113,7 +113,7 @@
   lease_until: null
   released_at: 2026-12-17T18:32:00.750Z
 - task_id: d-11-vello-gpu-support
-  status: active
+  status: released
   owner: yago
   owner_type: human
   agent_id: null
@@ -121,4 +121,4 @@
   branch: null
   claimed_at: 2026-12-17T18:32:00.809Z
   lease_until: null
-  released_at: null
+  released_at: 2026-12-17T18:32:00.878Z
