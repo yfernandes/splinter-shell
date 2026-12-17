@@ -13,7 +13,7 @@ closed_at: null
 
 ## Context
 
-After: [G1-01](../g1-text-input/g1-01-port-01-launcher-text-input.md) PORT-01 Launcher text input; [G1-02](../g1-text-input/g1-02-input-method-events-through-text-input-v3.md) Input method events through text-input-v3
+After: [G1-01](../g1-text-input/done/2026-12-17-g1-01-port-01-launcher-text-input.md) PORT-01 Launcher text input; [G1-02](../g1-text-input/g1-02-input-method-events-through-text-input-v3.md) Input method events through text-input-v3
 
 ## Objective
 
@@ -35,6 +35,7 @@ Files:
 ## Constraints
 
 - Run on a live session by Yago; an agent may prepare the commands.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `g1-03-fcitx5-run-and-text-input-decision` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
@@ -44,7 +45,7 @@ Files:
 
 ## References
 
-- `../blitz-spike/tasks/issues/port/port-01-launcher-text-input-and-ime.md`
+- `../blitz-spike/tasks/issues/port/done/2026-12-17-port-01-launcher-text-input-and-ime.md`
 - `docs/roadmap.md` → Gate G1
 
 
