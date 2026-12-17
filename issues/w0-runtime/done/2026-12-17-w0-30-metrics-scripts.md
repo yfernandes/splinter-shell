@@ -1,14 +1,14 @@
 ---
 id: w0-30-metrics-scripts
 title: W0-30 Metrics scripts
-status: in-progress
+status: done
 priority: P2
 owner: gemini
 owner_type: agent
 agent_id: gemini
 tags: [w0-runtime, c1, docs]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-17
 ---
 
 ## Context
@@ -64,6 +64,9 @@ Files:
 
 ### Commits
 
+- `5e995135390f` feat(w0-30): add the memory and wakeup measurement scripts
+<!-- docket:commit hash=5e995135390fc88968611b50b77a9a92df11b89a -->
+
 ### Implementation Notes
 
 ### History
@@ -76,5 +79,8 @@ Files:
 
 - 2026-12-17T20:27:16.359Z — gemini claimed task
 <!-- docket:event id=claim-2026-12-17T20:27:16.359Z -->
+
+- 2026-12-17 — task closed by gemini
+<!-- docket:event id=close-2026-12-17 -->
 
 <!-- docket:task-log:end -->

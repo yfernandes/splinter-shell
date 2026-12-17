@@ -169,7 +169,7 @@
   lease_until: 2026-12-17T22:22:47.830Z
   released_at: 2026-12-17T20:26:51.170Z
 - task_id: w0-30-metrics-scripts
-  status: active
+  status: released
   owner: gemini
   owner_type: agent
   agent_id: gemini
@@ -179,4 +179,4 @@
   base_commit: 8f8dd06c099f6aae1e48e10e38de25cf1edc70ee
   claimed_at: 2026-12-17T20:27:16.359Z
   lease_until: 2026-12-17T22:27:16.354Z
-  released_at: null
+  released_at: 2026-12-17T20:32:58.673Z
