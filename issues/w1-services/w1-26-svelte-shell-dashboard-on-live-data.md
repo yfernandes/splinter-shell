@@ -1,77 +1,60 @@
 ---
 id: w1-26-svelte-shell-dashboard-on-live-data
 title: W1-26 Svelte-shell dashboard on live data
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w1-services]
+tags: [w1-services, c2, live-session, ui]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W1-25](../w1-services/w1-25-svelte-shell-bar-on-live-data.md) Svelte-shell bar on live data; [W1-09](../w1-services/w1-09-mpris-service.md) MPRIS service; [W1-13](../w1-services/w1-13-brightness-service.md) Brightness service; [W1-14](../w1-services/w1-14-system-stats-service.md) System stats service
+
+Port from:
+
+- `../svelte-shell/src/lib/modules/dashboard/`
+
 ## Objective
+
+Run the dashboard drawer on Splinter with live media, performance and system data.
+
+Files:
+
+- `../svelte-shell/shell.toml` (dashboard surface)
+- `../svelte-shell/src/lib/modules/dashboard/`
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: a large module that has never run on Blitz
+- Verify with: `cd ../svelte-shell && bun run check && bun run build`, then a live-session run by Yago
+- Escalate if: a gap would take more than a day to fix in Blitz. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Weather, visualizer, GPU and temperatures stay on fixtures (D-09, wave 3).
+- The code change lives in the svelte-shell repository; commit it there.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] Dash, media and performance tabs render with live data
+- [ ] New Blitz gaps are listed in `sdk/README.md`
+- [ ] Closed, the dashboard causes no polling
+- [ ] `cd ../svelte-shell && bun run check && bun run build` passes
+- [ ] Yago has run it on a live session
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/sdk.md` → What authors give up
+- `docs/roadmap.md` → Wave 1
+
 
 ## Notes
 
@@ -87,5 +70,8 @@ closed_at: null
 
 - 2026-12-17T02:54:01.348Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:01.348Z -->
+
+- 2026-12-17T02:54:01.420Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:54:01.420Z -->
 
 <!-- docket:task-log:end -->
