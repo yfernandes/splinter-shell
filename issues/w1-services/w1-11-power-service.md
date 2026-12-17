@@ -1,77 +1,73 @@
 ---
 id: w1-11-power-service
 title: W1-11 Power service
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w1-services]
+tags: [w1-services, c2, live-session, services]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-18](../w0-runtime/w0-18-services-thread-and-servicectx.md) Services thread and ServiceCtx; [W1-10](../w1-services/w1-10-power-state-mapping.md) Power state mapping
+
+Port from:
+
+- `../zig-shell/src/services/power/service.zig`
+
 ## Objective
+
+Follow UPower and power-profiles-daemon, and set the profile.
+
+Files:
+
+- `crates/splinter-services/src/power/mod.rs`
+- `crates/splinter-services/src/power/proxy.rs`
+- `crates/splinter-services/src/lib.rs` (one `mod` line and registration)
+
+Spec rows from `docs/services.md`:
+
+| Module | Events | Commands | Thread | Crate | Wave |
+| --- | --- | --- | --- | --- | --- |
+| power | `power.battery`, `.profile` | `power.profile.set` | S | hand (UPower, power-profiles-daemon) | 1 |
+
+Owns: `power.battery`, `power.profile`, `power.profile.set`
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: two daemons, each optional
+- Verify with: `cargo build && cargo test -p splinter-services power::`, then a live-session run by Yago
+- Escalate if: property changes do not arrive for the display device. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Snapshots only: publish whole state, and only when it changed.
+- No backend: keep the process alive. Publish `available: false` where the payload has that field; otherwise publish the empty snapshot and log once. Do not add fields to the frozen v1 payloads.
+- No wakeups at idle: react to signals, do not poll.
+- Do not unit-test the glue. Anything worth testing goes in the pure file.
+- Generate proxies with `zbus-xmlgen` from live introspection and commit them; do not write them by hand.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] Battery updates on plug, unplug and percentage change
+- [ ] The display device can change while running
+- [ ] Either daemon can be missing without affecting the other
+- [ ] Setting an unknown profile replies with an error
+- [ ] `cargo build && cargo test -p splinter-services power::` passes
+- [ ] Yago has run it on a live session
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/reference/zig-shell-ipc.md`
+- `docs/services.md` → Module contract
+
 
 ## Notes
 
@@ -87,5 +83,8 @@ closed_at: null
 
 - 2026-12-17T02:53:59.202Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:59.202Z -->
+
+- 2026-12-17T02:53:59.269Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:53:59.269Z -->
 
 <!-- docket:task-log:end -->
