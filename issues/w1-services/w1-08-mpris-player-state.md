@@ -68,6 +68,15 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-17 22:06 UTC — needs-review — gemini
+
+<!-- docket:note id=note-2026-12-17T22:06:16.092Z kind=needs-review -->
+
+Commit 92c0cc6 on easy-tasks. Model: gemini-4-hydrogen-medium, 71 s, retries: 0.
+My changes: two clippy rewrites (let-chains)
+Checked: 9 tests, clippy, fmt; mutation (manual choice not remembered) fails
+Doubts: a manual choice sticks even when another player starts; without one, the first playing player in arrival order wins, so an earlier player that starts takes over from a later one that is playing; zig only chose when nothing was active; a track change without a position keeps counting from the old one, so the service must send the position
+
 ### History
 
 - 2026-12-17T02:53:58.773Z — task created by human
