@@ -1,7 +1,7 @@
 ---
 id: w4-02-npm-package-contents
 title: W4-02 NPM package contents
-status: needs-info
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
@@ -15,37 +15,40 @@ closed_at: null
 
 After: [W0-10](../w0-runtime/w0-10-sdk-svelte-renderer-and-vite-preset.md) SDK Svelte renderer and Vite preset; [W0-31](../w0-runtime/w0-31-minimal-example-shell.md) Minimal example shell; [W4-01](../w4-release/w4-01-version-policy-check.md) Version policy check
 
-Waits on open decision: [D-04](../decisions/d-04-sdk-package-name.md) SDK package name. Stays at `needs-info` until it closes.
+Decided 2026-12-17, see `docs/roadmap.md`: [D-04](../decisions/d-04-sdk-package-name.md) SDK package name.
 
 ## Objective
 
-Make `sdk/` publishable and check what it ships.
+Make every package in `packages/` publishable and check what each ships.
 
 Files:
 
-- `sdk/package.json`
-- `sdk/LICENSE`
-- `sdk/README.md`
+- `packages/sdk/package.json`
+- `packages/sdk/LICENSE`
+- `packages/sdk/README.md`
+- the same three files in `packages/svelte/`
 
 ## Model routing
 
 - Complexity: c1
 - Suggested agent: Haiku, Gemini Flash or Codex mini
 - Why this rank: packaging metadata with a dry run
-- Verify with: `cd sdk && bun run build && npm pack --dry-run`
+- Verify with: `bun run build && npm pack --dry-run --workspaces`
 - Escalate if: the Vite preset cannot resolve its renderer from an installed package. If a task listed under "After" is not merged yet, release this one instead of stubbing it
 - Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
 - Do not publish; that is W4-07.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w4-02-npm-package-contents` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
-- [ ] The four subpath exports ship built JS and type declarations
+- [ ] Every export of both packages ships built JS and type declarations
+- [ ] Installing only `@splinter-shell/sdk` does not pull in Svelte
 - [ ] No tests or fixtures sources beyond `./fixtures`
-- [ ] `examples/minimal` builds against the packed tarball
-- [ ] `cd sdk && bun run build && npm pack --dry-run` passes
+- [ ] `examples/minimal` builds against the packed tarballs
+- [ ] `bun run build && npm pack --dry-run --workspaces` passes
 
 ## References
 
@@ -69,5 +72,8 @@ Files:
 
 - 2026-12-17T02:54:07.246Z — task triaged needs-triage -> needs-info
 <!-- docket:event id=triage-2026-12-17T02:54:07.246Z -->
+
+- 2026-12-17T18:19:32.331Z — task triaged needs-info -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T18:19:32.331Z -->
 
 <!-- docket:task-log:end -->
