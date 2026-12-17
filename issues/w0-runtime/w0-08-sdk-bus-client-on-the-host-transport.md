@@ -1,11 +1,11 @@
 ---
 id: w0-08-sdk-bus-client-on-the-host-transport
 title: W0-08 SDK bus client on the host transport
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: gemini
+owner_type: agent
+agent_id: gemini
 tags: [w0-runtime, c1, sdk, ipc]
 created_at: 2026-12-17
 closed_at: null
@@ -75,5 +75,8 @@ Files:
 
 - 2026-12-17T02:53:54.168Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:53:54.168Z -->
+
+- 2026-12-17T22:00:20.848Z — gemini claimed task
+<!-- docket:event id=claim-2026-12-17T22:00:20.848Z -->
 
 <!-- docket:task-log:end -->
