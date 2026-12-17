@@ -1,7 +1,7 @@
 ---
 id: w0-35-shared-ui-state-channel
 title: W0-35 Shared UI state channel
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -95,5 +95,8 @@ Doubts: the owner of the broker must call UiState::run after Broker::handle, or 
 
 - 2026-12-17T21:52:18.179Z — gemini released task
 <!-- docket:event id=release-2026-12-17T21:52:18.179Z -->
+
+- 2026-12-17T21:52:18.235Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-17T21:52:18.235Z -->
 
 <!-- docket:task-log:end -->
