@@ -1,7 +1,7 @@
 ---
 id: w1-17-bluetooth-state-mapping
 title: W1-17 Bluetooth state mapping
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -90,5 +90,8 @@ Doubts: state is built up from signals instead of re-reading everything on each 
 
 - 2026-12-17T22:11:08.879Z — gemini released task
 <!-- docket:event id=release-2026-12-17T22:11:08.879Z -->
+
+- 2026-12-17T22:11:08.931Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-17T22:11:08.931Z -->
 
 <!-- docket:task-log:end -->
