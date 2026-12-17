@@ -1,7 +1,7 @@
 ---
 id: w0-16-manifest-file-loading
 title: W0-16 Manifest file loading
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -93,5 +93,8 @@ Doubts: relative css, fonts and lua paths in config.toml resolve against its own
 
 - 2026-12-17T21:28:22.820Z — gemini released task
 <!-- docket:event id=release-2026-12-17T21:28:22.820Z -->
+
+- 2026-12-17T21:28:22.873Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-17T21:28:22.873Z -->
 
 <!-- docket:task-log:end -->
