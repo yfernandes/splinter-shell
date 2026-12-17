@@ -3969,6 +3969,8 @@ dependencies = [
 name = "splinter"
 version = "0.1.0"
 dependencies = [
+ "serde",
+ "serde_json",
  "splinter-ipc",
  "splinter-services",
  "splinter-ui",
