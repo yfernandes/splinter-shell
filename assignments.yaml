@@ -1,0 +1,12 @@
+- task_id: g1-01-port-01-launcher-text-input
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/blitz-spike
+  branch: null
+  claim_id: 42671f67-c605-4798-9d73-ab7f6ec20355
+  base_commit: 3154560fd3fafa90350576584dd38d4d0789e8e4
+  claimed_at: 2026-12-17T15:58:06.974Z
+  lease_until: 2026-12-17T23:58:06.964Z
+  released_at: null
