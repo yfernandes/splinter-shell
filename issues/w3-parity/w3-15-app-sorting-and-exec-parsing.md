@@ -1,77 +1,63 @@
 ---
 id: w3-15-app-sorting-and-exec-parsing
 title: W3-15 App sorting and exec parsing
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w3-parity]
+tags: [w3-parity, c1, services]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W3-02](../w3-parity/w3-02-schema-for-desktop-and-media-services.md) Schema for desktop and media services
+
+Pure half of the module; W3-16 wires it up.
+
+Port from:
+
+- `../zig-shell/src/services/apps/service.zig` (`globMatch`, `isFavourite`, `appLessThan`)
+- `../zig-shell/src/services/apps/desktop_entry.zig` (`processExec`)
+
 ## Objective
+
+Port favourite matching, sort order and Exec field codes.
+
+Files:
+
+- `crates/splinter-services/src/apps/sort.rs`
+- `crates/splinter-services/src/apps/exec.rs`
+
+## Model routing
+
+- Complexity: c1
+- Suggested agent: Haiku, Gemini Flash or Codex mini
+- Why this rank: a port of pure zig code with tests
+- Verify with: `cargo test -p splinter-services apps::`
+- Escalate if: the zig logic depends on service state that is not in the named files. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- No I/O, no async, no D-Bus or Wayland types in this file.
+- Return the payload types from `splinter-ipc`; do not define a second copy.
+- Desktop file parsing comes from `freedesktop-desktop-entry`; do not port `parse`.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] The 3 `processExec` tests are ported
+- [ ] New tests cover wildcards and the order: favourites, launch count, name
+- [ ] Favourite patterns are a parameter
+- [ ] `cargo test -p splinter-services apps::` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/reference/zig-shell-ipc.md`
+- `docs/services.md`
+
 
 ## Notes
 
@@ -87,5 +73,8 @@ closed_at: null
 
 - 2026-12-17T02:54:04.901Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:04.901Z -->
+
+- 2026-12-17T02:54:04.958Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:54:04.958Z -->
 
 <!-- docket:task-log:end -->
