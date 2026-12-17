@@ -1,77 +1,61 @@
 ---
 id: w1-20-icon-paths-and-pixmap-files
 title: W1-20 Icon paths and pixmap files
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w1-services]
+tags: [w1-services, c2, services]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-18](../w0-runtime/w0-18-services-thread-and-servicectx.md) Services thread and ServiceCtx
+
+`docs/services.md` sends notification pixmaps to the image cache, which is wave 3. This helper covers the wave 1 need; W3-18 can absorb it.
+
+Port from:
+
+- `../zig-shell/src/services/notifications/types.zig`
+- `../zig-shell/src/services/tray/service.zig` (`parseIconPixmap`)
+
 ## Objective
+
+Shared helper: resolve an icon name to a file, and write a raw pixmap to a PNG in the cache.
+
+Files:
+
+- `crates/splinter-services/src/icons/mod.rs`
+- `crates/splinter-services/src/icons/pixmap.rs`
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: theme lookup rules, shared by three services
+- Verify with: `cargo test -p splinter-services icons::`
+- Escalate if: lookups are too slow to run on the services thread. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] `freedesktop-icons` lookup with a cache; absolute paths pass through
+- [ ] ARGB32 big-endian pixmaps become PNG files named by content hash under `$XDG_CACHE_HOME/<app_id>/`
+- [ ] The byte-order test from `notifications/types.zig` is ported
+- [ ] Tests use a temporary theme and cache directory
+- [ ] `cargo test -p splinter-services icons::` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/services.md` → Desktop integration
+
 
 ## Notes
 
@@ -87,5 +71,8 @@ closed_at: null
 
 - 2026-12-17T02:54:00.484Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:00.484Z -->
+
+- 2026-12-17T02:54:00.558Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:54:00.558Z -->
 
 <!-- docket:task-log:end -->
