@@ -64,6 +64,15 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-17 22:00 UTC — needs-review — gemini
+
+<!-- docket:note id=note-2026-12-17T22:00:16.725Z kind=needs-review -->
+
+Commit f65024c on easy-tasks. Model: gemini-4-hydrogen-medium, 64 s, retries: 0.
+My changes: none
+Checked: 99 tests, clippy, fmt, every shape compared with the reference; mutation (renamed channel) fails
+Doubts: apps.list stays a top-level array, as in the reference; fill_mode is a plain string
+
 ### History
 
 - 2026-12-17T02:54:03.543Z — task created by human
