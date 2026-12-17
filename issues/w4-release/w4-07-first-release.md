@@ -1,77 +1,50 @@
 ---
 id: w4-07-first-release
 title: W4-07 First release
-status: needs-triage
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w4-release]
+tags: [w4-release, human, live-session, docs]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W4-01](../w4-release/w4-01-version-policy-check.md) Version policy check; [W4-02](../w4-release/w4-02-npm-package-contents.md) NPM package contents; [W4-03](../w4-release/w4-03-aur-package.md) AUR package; [W4-04](../w4-release/w4-04-shell-template.md) Shell template; [W4-05](../w4-release/w4-05-first-bar-guide.md) First bar guide; [W4-06](../w4-release/w4-06-extension-recipes-and-plugin-protocol.md) Extension recipes and plugin protocol
+
 ## Objective
+
+Tag and publish the daemon and the SDK.
+
+Files:
+
+- Git tag, npm package, AUR package
+
+## Model routing
+
+- Complexity: human
+- Suggested agent: Yago
+- Why this rank: publishing is public and needs credentials
+- Verify with: manual: install both on a clean machine and run the template
+- Escalate if: not applicable
+- Reviewer: Yago
 
 ## Constraints
 
+- Run on a live session by Yago; an agent may prepare the commands.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] `npm install` and the AUR package give a working template shell
+- [ ] Release notes list the known Blitz gaps
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/roadmap.md` → Wave 4
+
 
 ## Notes
 
@@ -87,5 +60,8 @@ closed_at: null
 
 - 2026-12-17T02:54:07.705Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:07.705Z -->
+
+- 2026-12-17T02:54:07.761Z — task triaged needs-triage -> ready-for-human
+<!-- docket:event id=triage-2026-12-17T02:54:07.761Z -->
 
 <!-- docket:task-log:end -->
