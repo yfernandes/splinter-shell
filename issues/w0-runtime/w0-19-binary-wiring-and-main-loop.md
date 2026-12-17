@@ -1,77 +1,61 @@
 ---
 id: w0-19-binary-wiring-and-main-loop
 title: W0-19 Binary wiring and main loop
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w0-runtime]
+tags: [w0-runtime, c3, live-session, config, ipc]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-12](../w0-runtime/w0-12-split-the-spike-main-into-surface-modules.md) Split the spike main into surface modules; [W0-13](../w0-runtime/w0-13-bus-bridge-in-the-js-host.md) Bus bridge in the JS host; [W0-16](../w0-runtime/w0-16-manifest-file-loading.md) Manifest file loading; [W0-17](../w0-runtime/w0-17-config-layering-and-merge.md) Config layering and merge; [W0-18](../w0-runtime/w0-18-services-thread-and-servicectx.md) Services thread and ServiceCtx
+
 ## Objective
+
+Make `splinter [SHELL]` load the config, start the broker, services thread and UI on one calloop loop, and shut down cleanly.
+
+Files:
+
+- `crates/splinter/src/main.rs`
+- `crates/splinter/src/cli.rs`
+- `crates/splinter/src/run.rs`
+
+Owns: `config.settings`
+
+## Model routing
+
+- Complexity: c3
+- Suggested agent: Opus or Yago
+- Why this rank: startup and shutdown order across threads, JS contexts and Wayland
+- Verify with: `cargo test -p splinter cli::`, then a live-session run by Yago
+- Escalate if: shutdown hangs or needs a forced exit. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: Yago
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] `splinter [SHELL]` resolves the shell through W0-15
+- [ ] A missing bundle or invalid config fails before any Wayland connection, with a clear message
+- [ ] `config.settings` is published at startup
+- [ ] SIGTERM and SIGINT stop services, remove surfaces and exit 0
+- [ ] A JS exception is logged with the surface name and the surface keeps its last frame
+- [ ] `cargo test -p splinter cli::` passes
+- [ ] Yago has run it on a live session
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/architecture.md`
+- `docs/sdk.md` → CLI
+- `docs/config.md` → Reload
+
 
 ## Notes
 
@@ -87,5 +71,8 @@ closed_at: null
 
 - 2026-12-17T02:53:55.657Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:55.657Z -->
+
+- 2026-12-17T02:53:55.723Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:53:55.723Z -->
 
 <!-- docket:task-log:end -->
