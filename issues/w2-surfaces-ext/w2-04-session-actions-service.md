@@ -1,77 +1,74 @@
 ---
 id: w2-04-session-actions-service
 title: W2-04 Session actions service
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w2-surfaces-ext]
+tags: [w2-surfaces-ext, c2, live-session, services]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-18](../w0-runtime/w0-18-services-thread-and-servicectx.md) Services thread and ServiceCtx
+
+Sources:
+
+- New module, no zig source
+- `../zig-shell/docs/service-interface-map.md` → `logindmanager`
+
 ## Objective
+
+Power off, reboot, suspend, hibernate and log out through logind, and report sleep and resume.
+
+Files:
+
+- `crates/splinter-services/src/session/mod.rs`
+- `crates/splinter-services/src/lib.rs` (one `mod` line and registration)
+
+Spec rows from `docs/services.md`:
+
+| Module | Events | Commands | Thread | Crate | Wave |
+| --- | --- | --- | --- | --- | --- |
+| session (new) | `session.sleep` (about to sleep / resumed) | `session.poweroff`, `.reboot`, `.suspend`, `.hibernate`, `.logout` | S | zbus_systemd login1 | 2 |
+
+Owns: `session.sleep`, `session.poweroff`, `session.reboot`, `session.suspend`, `session.hibernate`, `session.logout`
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: the delay inhibitor has to be released and retaken
+- Verify with: `cargo build && cargo test -p splinter-services session::`, then a live-session run by Yago
+- Escalate if: logout does not end the session under the compositor in use. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Snapshots only: publish whole state, and only when it changed.
+- No backend: keep the process alive. Publish `available: false` where the payload has that field; otherwise publish the empty snapshot and log once. Do not add fields to the frozen v1 payloads.
+- No wakeups at idle: react to signals, do not poll.
+- Do not unit-test the glue. Anything worth testing goes in the pure file.
+- Generate proxies with `zbus-xmlgen` from live introspection and commit them; do not write them by hand.
+- Use the `zbus_systemd` login1 proxy.
+- Never call these commands from automated tests.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] Payload types are added to `crates/splinter-ipc/src/schema/session.rs`
+- [ ] `session.sleep` fires before sleep and after resume; a delay inhibitor gives the shell time to react
+- [ ] Denied or unsupported actions reply with the logind error
+- [ ] `cargo build && cargo test -p splinter-services session::` passes
+- [ ] Yago has run it on a live session
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/reference/zig-shell-ipc.md`
+- `docs/services.md` → Module contract
+
 
 ## Notes
 
@@ -87,5 +84,8 @@ closed_at: null
 
 - 2026-12-17T02:54:02.067Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:02.067Z -->
+
+- 2026-12-17T02:54:02.137Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:54:02.137Z -->
 
 <!-- docket:task-log:end -->
