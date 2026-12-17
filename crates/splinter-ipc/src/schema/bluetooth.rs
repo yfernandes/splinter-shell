@@ -206,7 +206,7 @@ mod tests {
                     "icon": "audio-headphones",
                     "connected": true,
                     "paired": true,
-                    "battery": 85.0
+                    "battery": 0.85
                 },
                 {
                     "path": "/org/bluez/hci0/dev_00_11_22_33_44_55",
