@@ -1,11 +1,11 @@
 ---
 id: w0-08-sdk-bus-client-on-the-host-transport
 title: W0-08 SDK bus client on the host transport
-status: in-progress
+status: open
 priority: P2
-owner: gemini
-owner_type: agent
-agent_id: gemini
+owner: human
+owner_type: human
+agent_id: null
 tags: [w0-runtime, c1, sdk, ipc]
 created_at: 2026-12-17
 closed_at: null
@@ -87,5 +87,8 @@ Doubts: differences from zig-shell: every live client gets messages (zig: the la
 
 - 2026-12-17T22:00:20.848Z — gemini claimed task
 <!-- docket:event id=claim-2026-12-17T22:00:20.848Z -->
+
+- 2026-12-17T22:02:33.134Z — gemini released task
+<!-- docket:event id=release-2026-12-17T22:02:33.134Z -->
 
 <!-- docket:task-log:end -->

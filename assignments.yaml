@@ -361,7 +361,7 @@
   lease_until: 2026-12-17T23:57:30.306Z
   released_at: 2026-12-17T22:00:16.800Z
 - task_id: w0-08-sdk-bus-client-on-the-host-transport
-  status: active
+  status: released
   owner: gemini
   owner_type: agent
   agent_id: gemini
@@ -371,7 +371,7 @@
   base_commit: dfde0234f52b3dff9fefbf77deac77229c4899ab
   claimed_at: 2026-12-17T22:00:20.848Z
   lease_until: 2026-12-18T00:00:20.842Z
-  released_at: null
+  released_at: 2026-12-17T22:02:33.134Z
 - task_id: w1-05-audio-volume-and-node-state
   status: active
   owner: gemini
