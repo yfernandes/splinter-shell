@@ -1,5 +1,7 @@
 //! Shell manifest and user config. Spec: `docs/config.md`.
 
+pub mod load;
+pub mod merge;
 pub mod paths;
 mod types;
 mod validate;

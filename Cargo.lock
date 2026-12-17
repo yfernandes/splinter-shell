@@ -3974,6 +3974,7 @@ dependencies = [
  "splinter-ipc",
  "splinter-services",
  "splinter-ui",
+ "toml",
  "tracing",
  "tracing-subscriber",
 ]
