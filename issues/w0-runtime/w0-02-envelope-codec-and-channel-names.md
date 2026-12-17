@@ -1,11 +1,11 @@
 ---
 id: w0-02-envelope-codec-and-channel-names
 title: W0-02 Envelope codec and channel names
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: gemini
+owner_type: agent
+agent_id: gemini
 tags: [w0-runtime, c1, ipc]
 created_at: 2026-12-17
 closed_at: null
@@ -73,5 +73,8 @@ Files:
 
 - 2026-12-17T02:53:24.501Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:53:24.501Z -->
+
+- 2026-12-17T20:22:47.836Z — gemini claimed task
+<!-- docket:event id=claim-2026-12-17T20:22:47.836Z -->
 
 <!-- docket:task-log:end -->
