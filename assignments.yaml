@@ -11,7 +11,7 @@
   lease_until: 2026-12-17T23:58:06.964Z
   released_at: 2026-12-17T16:22:43.937Z
 - task_id: g1-02-input-method-events-through-text-input-v3
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -21,7 +21,7 @@
   base_commit: be4d810757151a5bfac0d6f06352ceda35dd899c
   claimed_at: 2026-12-17T16:42:05.534Z
   lease_until: 2026-12-17T20:42:05.524Z
-  released_at: null
+  released_at: 2026-12-17T19:46:24.987Z
 - task_id: d-01-manifest-format
   status: released
   owner: yago

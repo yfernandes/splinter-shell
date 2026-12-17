@@ -1,14 +1,14 @@
 ---
 id: g1-02-input-method-events-through-text-input-v3
 title: G1-02 Input method events through text-input-v3
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [g1-text-input, c3, live-session, ui]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-17
 ---
 
 ## Context
@@ -76,6 +76,9 @@ Files:
 
 ### Commits
 
+- `1dc714825855` G1-02: support input methods through text-input-v3
+<!-- docket:commit hash=1dc714825855fc262af65c66ff59dc32be37f15a -->
+
 ### Implementation Notes
 
 #### 2026-12-17 16:50 UTC — implementation — claude
@@ -104,5 +107,8 @@ Yago ran --launcher with fcitx5 5.1.25 and Mozc on a live Hyprland 0.57.2 sessio
 
 - 2026-12-17T16:42:05.534Z — claude claimed task
 <!-- docket:event id=claim-2026-12-17T16:42:05.534Z -->
+
+- 2026-12-17 — task closed by claude
+<!-- docket:event id=close-2026-12-17 -->
 
 <!-- docket:task-log:end -->
