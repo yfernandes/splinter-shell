@@ -1,7 +1,7 @@
 ---
 id: w0-04-broker-core
 title: W0-04 Broker core
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -90,5 +90,8 @@ Doubts: a command nobody completes stays pending until its client leaves (the SD
 
 - 2026-12-17T21:32:02.238Z — gemini released task
 <!-- docket:event id=release-2026-12-17T21:32:02.238Z -->
+
+- 2026-12-17T21:32:02.291Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-17T21:32:02.291Z -->
 
 <!-- docket:task-log:end -->
