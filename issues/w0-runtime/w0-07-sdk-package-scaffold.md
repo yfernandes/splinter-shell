@@ -1,11 +1,11 @@
 ---
 id: w0-07-sdk-package-scaffold
 title: W0-07 SDK package scaffold
-status: in-progress
+status: open
 priority: P2
-owner: gemini
-owner_type: agent
-agent_id: gemini
+owner: human
+owner_type: human
+agent_id: null
 tags: [w0-runtime, c1, sdk]
 created_at: 2026-12-17
 closed_at: null
@@ -91,5 +91,8 @@ Doubts: tsc skips test/ folders, because bun:test types need @types/bun (new dep
 
 - 2026-12-17T21:23:32.818Z — gemini claimed task
 <!-- docket:event id=claim-2026-12-17T21:23:32.818Z -->
+
+- 2026-12-17T21:25:12.291Z — gemini released task
+<!-- docket:event id=release-2026-12-17T21:25:12.291Z -->
 
 <!-- docket:task-log:end -->
