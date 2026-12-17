@@ -8,7 +8,7 @@ owner_type: human
 agent_id: null
 tags: [w3-parity, c2, live-session, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-17
 ---
 
 ## Context
@@ -87,5 +87,11 @@ Owns: `lyrics.state`, `lyrics.candidates`, `lyrics.set_offset`, `lyrics.select_c
 
 - 2026-12-17T17:56:31.826Z — task triaged ready-for-agent -> wontfix
 <!-- docket:event id=triage-2026-12-17T17:56:31.826Z -->
+
+- 2026-12-17T18:32:01.239Z — wontfix reason: D-13: not a core feature; shells that want it use a plugin
+<!-- docket:event id=wontfix-2026-12-17T18:32:01.239Z -->
+
+- 2026-12-17 — task closed by human
+<!-- docket:event id=close-2026-12-17 -->
 
 <!-- docket:task-log:end -->
