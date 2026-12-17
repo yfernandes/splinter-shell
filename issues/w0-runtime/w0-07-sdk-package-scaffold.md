@@ -1,77 +1,60 @@
 ---
 id: w0-07-sdk-package-scaffold
 title: W0-07 SDK package scaffold
-status: needs-triage
+status: needs-info
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w0-runtime]
+tags: [w0-runtime, c1, sdk]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+Waits on open decision: [D-04](../decisions/d-04-sdk-package-name.md) SDK package name. Stays at `needs-info` until it closes.
+
+Port from:
+
+- `../zig-shell/sdk/package.json`
+- `../blitz-spike/js/package.json`
+
 ## Objective
+
+Create the npm package with its subpath exports and scripts, before any code lands in it.
+
+Files:
+
+- `sdk/package.json`
+- `sdk/tsconfig.json`
+- `sdk/bun.lock`
+- `sdk/src/index.ts`
+
+## Model routing
+
+- Complexity: c1
+- Suggested agent: Haiku, Gemini Flash or Codex mini
+- Why this rank: mechanical package setup
+- Verify with: `cd sdk && bun install && bun run typecheck`
+- Escalate if: subpath exports do not resolve under both bun and Vite. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] Exports `.`, `./fixtures`, `./dom` and `./svelte`, as in the `docs/sdk.md` table
+- [ ] Scripts `typecheck` and `test` exist and pass on the empty package
+- [ ] Dependency versions match `../svelte-shell/package.json` for svelte, vite and typescript
+- [ ] `cd sdk && bun install && bun run typecheck` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/sdk.md` → TypeScript SDK
+
 
 ## Notes
 
@@ -87,5 +70,8 @@ closed_at: null
 
 - 2026-12-17T02:53:53.958Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:53.958Z -->
+
+- 2026-12-17T02:53:54.026Z — task triaged needs-triage -> needs-info
+<!-- docket:event id=triage-2026-12-17T02:53:54.026Z -->
 
 <!-- docket:task-log:end -->
