@@ -1,11 +1,11 @@
 ---
 id: w0-17-config-layering-and-merge
 title: W0-17 Config layering and merge
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: gemini
+owner_type: agent
+agent_id: gemini
 tags: [w0-runtime, c1, config]
 created_at: 2026-12-17
 closed_at: null
@@ -78,5 +78,8 @@ Files:
 
 - 2026-12-17T18:19:32.239Z — task triaged needs-info -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T18:19:32.239Z -->
+
+- 2026-12-17T21:28:22.933Z — gemini claimed task
+<!-- docket:event id=claim-2026-12-17T21:28:22.933Z -->
 
 <!-- docket:task-log:end -->

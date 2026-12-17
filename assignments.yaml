@@ -264,3 +264,15 @@
   claimed_at: 2026-12-17T21:25:12.395Z
   lease_until: 2026-12-17T23:25:12.390Z
   released_at: null
+- task_id: w0-17-config-layering-and-merge
+  status: active
+  owner: gemini
+  owner_type: agent
+  agent_id: gemini
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/b-config
+  branch: easy-tasks-b-config
+  claim_id: 9b882dd4-6204-4e19-824d-e48d8e2b3ad1
+  base_commit: d54f7399771134281a189c8a7e88e854ffd76fc2
+  claimed_at: 2026-12-17T21:28:22.933Z
+  lease_until: 2026-12-17T23:28:22.926Z
+  released_at: null
