@@ -79,6 +79,11 @@ export function busReceive(json: string): void {
     return;
   }
 
+  if (typeof envelope !== 'object' || envelope === null || typeof envelope.type !== 'string') {
+    console.warn('[ipc] inbound message is not an envelope:', json);
+    return;
+  }
+
   for (const receive of receivers) receive(envelope);
 }
 
@@ -91,6 +96,7 @@ export class IpcClient {
   private readonly _readyPromise: Promise<void>;
   private _markReady: () => void = () => {};
   private _isMock: boolean;
+  private _receiver: ((envelope: IpcEnvelope) => void) | undefined;
 
   private constructor(send: (json: string) => void, isMock: boolean) {
     this._send = send;
@@ -117,7 +123,8 @@ export class IpcClient {
   private static _createLive(): IpcClient {
     const send = (json: string) => globalThis.__busSend(json);
     const client = new IpcClient(send, false);
-    receivers.add((envelope) => client._dispatch(envelope));
+    client._receiver = (envelope) => client._dispatch(envelope);
+    receivers.add(client._receiver);
     client._markReady();
     return client;
   }
@@ -149,28 +156,49 @@ export class IpcClient {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   subscribe(channel: string, cb: (payload: any) => void): () => void {
     const entry: SubEntry = { channel, cb };
-    this._subs.push(entry);
 
     if (this._isMock) {
-      this._dispatchMockFixtures(channel, cb);
+      this._subs.push(entry);
+      this._dispatchMockFixtures(entry);
     } else {
-      liveSubscriptions.set(channel, (liveSubscriptions.get(channel) ?? 0) + 1);
+      // Sent first: if the transport throws, nothing is left registered.
       this._send(JSON.stringify({ v: IPC_VERSION, type: 'subscribe', channel }));
+      this._subs.push(entry);
+      liveSubscriptions.set(channel, (liveSubscriptions.get(channel) ?? 0) + 1);
     }
 
-    return () => {
-      if (!this._subs.includes(entry)) return;
-      this._subs = this._subs.filter((s) => s !== entry);
-      if (this._isMock) return;
-      const remaining = (liveSubscriptions.get(channel) ?? 1) - 1;
-      if (remaining > 0) {
-        liveSubscriptions.set(channel, remaining);
-      } else {
-        liveSubscriptions.delete(channel);
-        this._send(JSON.stringify({ v: IPC_VERSION, type: 'unsubscribe', channel }));
-      }
-    };
+    return () => this._remove(entry);
   }
+
+  /**
+   * Drops every subscription of this client, rejects its pending commands and stops it from
+   * receiving. Use it for a client created per component; the shared `ipc` lives as long as the page.
+   */
+  dispose(): void {
+    for (const entry of [...this._subs]) this._remove(entry);
+    for (const [id, req] of this._inflight) {
+      clearTimeout(req.timer);
+      req.reject(new Error(`[ipc] client disposed (id=${id})`));
+    }
+    this._inflight.clear();
+    if (this._receiver !== undefined) receivers.delete(this._receiver);
+    this._receiver = undefined;
+  }
+
+  private _remove(entry: SubEntry): void {
+    if (!this._subs.includes(entry)) return;
+    this._subs = this._subs.filter((s) => s !== entry);
+    if (this._isMock) return;
+    const { channel } = entry;
+    const remaining = (liveSubscriptions.get(channel) ?? 1) - 1;
+    if (remaining > 0) {
+      liveSubscriptions.set(channel, remaining);
+    } else {
+      liveSubscriptions.delete(channel);
+      this._send(JSON.stringify({ v: IPC_VERSION, type: 'unsubscribe', channel }));
+    }
+  }
+
 
   /**
    * Send a typed command and await the correlated reply.
@@ -245,16 +273,17 @@ export class IpcClient {
     }
   }
 
-  private _dispatchMockFixtures(
-    channel: string,
-    cb: (payload: unknown) => void,
-  ): void {
+  private _dispatchMockFixtures(entry: SubEntry): void {
+    const { channel, cb } = entry;
     import('./fixtures/index.ts')
       .then(({ fixtures }) => {
         for (const [ch, payload] of Object.entries(fixtures)) {
           if (channelMatches(channel, ch)) {
             // Queue after current microtask to match real broker behaviour.
-            queueMicrotask(() => cb(payload));
+            // Not after unsubscribe or dispose.
+            queueMicrotask(() => {
+              if (this._subs.includes(entry)) cb(payload);
+            });
           }
         }
       })

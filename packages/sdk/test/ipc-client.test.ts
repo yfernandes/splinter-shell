@@ -319,10 +319,46 @@ describe("IpcClient live mode", () => {
 		});
 
 		busReceive("{not valid json");
+		busReceive("null");
 
 		expect(received).toEqual([]);
-		expect(warnings.length).toBe(1);
+		expect(warnings.length).toBe(2);
 		off();
+	});
+
+	test("a send that throws leaves no subscription behind", () => {
+		globalThis.__busSend = () => {
+			throw new Error("transport down");
+		};
+		const client = IpcClient.create();
+		const failed: unknown[] = [];
+		expect(() => client.subscribe("system.memory", (p) => failed.push(p))).toThrow("transport down");
+
+		installFakeBus();
+		const off = client.subscribe("system.memory", () => {});
+		busReceive(JSON.stringify({ v: IPC_VERSION, type: "event", channel: "system.memory", payload: {} }));
+		expect(failed).toEqual([]);
+
+		sent.length = 0;
+		off();
+		expect(sent.map((s) => JSON.parse(s).type)).toEqual(["unsubscribe"]);
+	});
+
+	test("dispose unsubscribes, rejects pending commands and stops delivery", async () => {
+		const client = IpcClient.create();
+		const received: unknown[] = [];
+		client.subscribe("system.disk", (p) => received.push(p));
+		const pending = client.command("ui.toggle", { key: "bar" });
+
+		sent.length = 0;
+		client.dispose();
+		expect(sent.map((s) => JSON.parse(s))).toEqual([
+			{ v: IPC_VERSION, type: "unsubscribe", channel: "system.disk" },
+		]);
+		await expect(pending).rejects.toThrow("client disposed");
+
+		busReceive(JSON.stringify({ v: IPC_VERSION, type: "event", channel: "system.disk", payload: {} }));
+		expect(received).toEqual([]);
 	});
 });
 
@@ -340,6 +376,12 @@ describe("IpcClient mock mode", () => {
 		});
 
 		expect(received).toEqual({ volume: 52, muted: false });
+
+		const late: unknown[] = [];
+		const off = client.subscribe("audio.sink.default", (p) => late.push(p));
+		off();
+		await new Promise((resolve) => setTimeout(resolve, 10));
+		expect(late).toEqual([]);
 		await expect(client.command("ui.toggle", { key: "bar" })).rejects.toThrow(
 			'[ipc:mock] no fixture command handler for "ui.toggle"',
 		);
