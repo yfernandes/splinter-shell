@@ -240,8 +240,11 @@ fn covers(pattern: &str, channel: &str) -> bool {
         .is_some_and(is_shell_defined_segment)
 }
 
-fn is_shell_defined_segment(segment: &str) -> bool {
+/// One snake_case segment: starts with a-z, then a-z, 0-9 and single inner underscores.
+pub(crate) fn is_shell_defined_segment(segment: &str) -> bool {
     segment.starts_with(|c: char| c.is_ascii_lowercase())
+        && !segment.ends_with('_')
+        && !segment.contains("__")
         && segment
             .bytes()
             .all(|b| matches!(b, b'a'..=b'z' | b'0'..=b'9' | b'_'))
@@ -365,6 +368,8 @@ mod tests {
             "ui.myKey",
             "ui.my-key",
             "ui._a",
+            "ui.a_",
+            "ui.a__b",
             "ui.2a",
             "uix.a",
         ] {

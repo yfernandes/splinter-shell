@@ -185,14 +185,12 @@ fn validate_key(key: &str) -> Result<(), ErrorPayload> {
         )));
     }
 
-    let mut bytes = key.bytes();
-    let Some(first) = bytes.next() else {
+    if key.is_empty() {
         return Err(invalid_payload("ui state key must not be empty"));
-    };
-    if !first.is_ascii_lowercase() || !bytes.all(|b| matches!(b, b'a'..=b'z' | b'0'..=b'9' | b'_'))
-    {
+    }
+    if !crate::schema::is_shell_defined_segment(key) {
         return Err(invalid_payload(format!(
-            "invalid ui state key '{key}': must start with a-z and contain only a-z, 0-9 or _"
+            "invalid ui state key '{key}': must be snake_case (a-z, 0-9, single inner underscores)"
         )));
     }
 
@@ -479,7 +477,8 @@ mod tests {
         let caller = broker.connect();
 
         let bad_keys = [
-            "", "1abc", "_abc", "MyKey", "myKey", "my-key", "a.b", "a b", "set", "toggle",
+            "", "1abc", "_abc", "MyKey", "myKey", "my-key", "a.b", "a b", "a__b", "a_", "set",
+            "toggle",
         ];
 
         for (i, key) in bad_keys.iter().enumerate() {
