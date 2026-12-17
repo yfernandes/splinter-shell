@@ -1,77 +1,72 @@
 ---
 id: w1-19-bluetooth-commands
 title: W1-19 Bluetooth commands
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w1-services]
+tags: [w1-services, c2, live-session, services]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W1-18](../w1-services/w1-18-bluetooth-state-service.md) Bluetooth state service
+
+Port from:
+
+- `../zig-shell/src/services/bluetooth/service.zig` (`handle*`)
+
 ## Objective
+
+Power, scan, connect, disconnect, pair and remove.
+
+Files:
+
+- `crates/splinter-services/src/bluetooth/commands.rs`
+- `crates/splinter-services/src/lib.rs` (one `mod` line and registration)
+
+Spec rows from `docs/services.md`:
+
+| Module | Events | Commands | Thread | Crate | Wave |
+| --- | --- | --- | --- | --- | --- |
+| bluetooth | `bt.adapters`, `bt.devices` | `bt.setPowered`, `.scan`, `.connect`, `.disconnect`, `.pair`, `.remove` | S | hand (BlueZ ObjectManager) | 1 |
+
+Owns: `bt.setPowered`, `bt.scan`, `bt.connect`, `bt.disconnect`, `bt.pair`, `bt.remove`
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: six small calls with long timeouts
+- Verify with: `cargo build && cargo test -p splinter-services bluetooth::`, then a live-session run by Yago
+- Escalate if: pairing needs a PIN agent: that is Later, reply with an error. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Snapshots only: publish whole state, and only when it changed.
+- No backend: keep the process alive. Publish `available: false` where the payload has that field; otherwise publish the empty snapshot and log once. Do not add fields to the frozen v1 payloads.
+- No wakeups at idle: react to signals, do not poll.
+- Do not unit-test the glue. Anything worth testing goes in the pure file.
+- Generate proxies with `zbus-xmlgen` from live introspection and commit them; do not write them by hand.
+- No pairing agent.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] Slow calls (connect, pair) do not block other commands
+- [ ] BlueZ errors come back in `error`
+- [ ] `bt.remove` finds the adapter when it is not given
+- [ ] `cargo build && cargo test -p splinter-services bluetooth::` passes
+- [ ] Yago has run it on a live session
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/reference/zig-shell-ipc.md`
+- `docs/services.md` → Module contract
+
 
 ## Notes
 
@@ -87,5 +82,8 @@ closed_at: null
 
 - 2026-12-17T02:54:00.341Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:00.341Z -->
+
+- 2026-12-17T02:54:00.412Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:54:00.412Z -->
 
 <!-- docket:task-log:end -->
