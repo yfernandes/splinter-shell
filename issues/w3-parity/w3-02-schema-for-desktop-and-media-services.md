@@ -1,11 +1,11 @@
 ---
 id: w3-02-schema-for-desktop-and-media-services
 title: W3-02 Schema for desktop and media services
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: gemini
+owner_type: agent
+agent_id: gemini
 tags: [w3-parity, c1, ipc]
 created_at: 2026-12-17
 closed_at: null
@@ -71,5 +71,8 @@ Files:
 
 - 2026-12-17T02:54:03.601Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:03.601Z -->
+
+- 2026-12-17T21:57:30.312Z — gemini claimed task
+<!-- docket:event id=claim-2026-12-17T21:57:30.312Z -->
 
 <!-- docket:task-log:end -->
