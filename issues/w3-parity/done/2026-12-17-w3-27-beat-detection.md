@@ -8,7 +8,7 @@ owner_type: human
 agent_id: null
 tags: [w3-parity, c3, live-session, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-17
 ---
 
 ## Context
@@ -90,5 +90,11 @@ Owns: `audio.beat`
 
 - 2026-12-17T17:56:32.091Z — task triaged needs-info -> wontfix
 <!-- docket:event id=triage-2026-12-17T17:56:32.091Z -->
+
+- 2026-12-17T18:32:01.530Z — wontfix reason: D-13: not a core feature; shells that want it use a plugin
+<!-- docket:event id=wontfix-2026-12-17T18:32:01.530Z -->
+
+- 2026-12-17 — task closed by human
+<!-- docket:event id=close-2026-12-17 -->
 
 <!-- docket:task-log:end -->
