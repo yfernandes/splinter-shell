@@ -93,7 +93,7 @@
   lease_until: null
   released_at: 2026-12-17T18:32:00.494Z
 - task_id: d-08-cross-surface-ui-state
-  status: active
+  status: released
   owner: yago
   owner_type: human
   agent_id: null
@@ -101,4 +101,4 @@
   branch: null
   claimed_at: 2026-12-17T18:32:00.552Z
   lease_until: null
-  released_at: null
+  released_at: 2026-12-17T18:32:00.621Z
