@@ -217,7 +217,7 @@
   lease_until: 2026-12-17T23:22:04.535Z
   released_at: null
 - task_id: w0-15-config-paths-and-shell-resolution
-  status: active
+  status: released
   owner: gemini
   owner_type: agent
   agent_id: gemini
@@ -227,7 +227,7 @@
   base_commit: 4b06b9dd66daf8f60bbd493fb6b6b81f769f16ab
   claimed_at: 2026-12-17T21:22:04.602Z
   lease_until: 2026-12-17T23:22:04.596Z
-  released_at: null
+  released_at: 2026-12-17T21:23:57.695Z
 - task_id: w0-07-sdk-package-scaffold
   status: active
   owner: gemini

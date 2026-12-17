@@ -1,11 +1,11 @@
 ---
 id: w0-15-config-paths-and-shell-resolution
 title: W0-15 Config paths and shell resolution
-status: in-progress
+status: open
 priority: P2
-owner: gemini
-owner_type: agent
-agent_id: gemini
+owner: human
+owner_type: human
+agent_id: null
 tags: [w0-runtime, c1, config]
 created_at: 2026-12-17
 closed_at: null
@@ -87,5 +87,8 @@ Doubts: no SHELL argument is left to the CLI task (zig fell back to ./shell). An
 
 - 2026-12-17T21:22:04.602Z — gemini claimed task
 <!-- docket:event id=claim-2026-12-17T21:22:04.602Z -->
+
+- 2026-12-17T21:23:57.695Z — gemini released task
+<!-- docket:event id=release-2026-12-17T21:23:57.695Z -->
 
 <!-- docket:task-log:end -->
