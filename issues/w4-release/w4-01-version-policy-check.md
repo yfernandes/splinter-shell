@@ -1,11 +1,11 @@
 ---
 id: w4-01-version-policy-check
 title: W4-01 Version policy check
-status: in-progress
+status: open
 priority: P2
-owner: gemini
-owner_type: agent
-agent_id: gemini
+owner: human
+owner_type: human
+agent_id: null
 tags: [w4-release, c1, sdk, config]
 created_at: 2026-12-17
 closed_at: null
@@ -76,5 +76,8 @@ Doubts: none. Outside "Files": a Versions section in packages/sdk/README.md, whi
 
 - 2026-12-17T21:29:05.984Z — gemini claimed task
 <!-- docket:event id=claim-2026-12-17T21:29:05.984Z -->
+
+- 2026-12-17T21:34:06.576Z — gemini released task
+<!-- docket:event id=release-2026-12-17T21:34:06.576Z -->
 
 <!-- docket:task-log:end -->
