@@ -1,11 +1,11 @@
 ---
 id: g1-03-fcitx5-run-and-text-input-decision
 title: G1-03 Fcitx5 run and text input decision
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [g1-text-input, human, live-session, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -66,5 +66,8 @@ Files:
 
 - 2026-12-17T02:53:53.197Z — task triaged needs-triage -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T02:53:53.197Z -->
+
+- 2026-12-17T19:51:09.432Z — claude claimed task
+<!-- docket:event id=claim-2026-12-17T19:51:09.432Z -->
 
 <!-- docket:task-log:end -->
