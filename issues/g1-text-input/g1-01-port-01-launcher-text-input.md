@@ -54,7 +54,7 @@ Files:
 - [x] Gaps listed with a rough size for each fix, and upstream issues drafted for review (not filed)
 - [x] Total size of the text input work added to `../blitz-spike/docs/results.md` → How much of Blitz we fix ourselves
 - [x] `cargo test` passes
-- [ ] Yago has run it on a live session
+- [x] Yago has run it on a live session
 
 ## References
 
@@ -77,7 +77,13 @@ Files:
 
 <!-- docket:note id=note-2026-12-17T16:02:59.075Z kind=implementation -->
 
-Code is in blitz-spike, uncommitted and waiting for review. Run `--launcher` for the live check; that is the only open criterion. Headless tests cover typing, caret, selection, filtering, compose and prevented keys (43 pass). Blitz's input is a full parley editor, so most fixes were in our host. Remaining Blitz gaps total about 3 days, or 4-5 with undo, the only one over a day. Gap table: blitz-spike/docs/results.md, Text input. Drafts: blitz-spike/docs/upstream-drafts.md. For G1-02: Blitz has preedit and commit events, but reports the whole field as the cursor area, and only on focus.
+Code is in blitz-spike, uncommitted and waiting for review. Run `--launcher` for the live check; that is the only open criterion. Headless tests cover typing, caret, selection, filtering, compose and prevented keys (44 pass). Blitz's input is a full parley editor, so most fixes were in our host. Remaining Blitz gaps total about 3 days, or 4-5 with undo, the only one over a day. Gap table: blitz-spike/docs/results.md, Text input. Drafts: blitz-spike/docs/upstream-drafts.md. For G1-02: Blitz has preedit and commit events, but reports the whole field as the cursor area, and only on focus.
+
+#### 2026-12-17 16:22 UTC — verification — claude
+
+<!-- docket:note id=note-2026-12-17T16:22:43.874Z kind=verification -->
+
+Yago ran --launcher on a live Hyprland session on 2026-12-17 and reported everything felt great.
 
 ### History
 
