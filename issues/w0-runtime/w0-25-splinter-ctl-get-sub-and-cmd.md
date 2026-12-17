@@ -1,77 +1,58 @@
 ---
 id: w0-25-splinter-ctl-get-sub-and-cmd
 title: W0-25 Splinter ctl get sub and cmd
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w0-runtime]
+tags: [w0-runtime, c2, ipc]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-02](../w0-runtime/w0-02-envelope-codec-and-channel-names.md) Envelope codec and channel names; [W0-15](../w0-runtime/w0-15-config-paths-and-shell-resolution.md) Config paths and shell resolution; [W0-24](../w0-runtime/w0-24-ipc-socket-server.md) IPC socket server
+
+Port from:
+
+- `../zig-shell/src/cli/main.zig`
+
 ## Objective
+
+Port `shell-ctl` as `splinter ctl`.
+
+Files:
+
+- `crates/splinter/src/ctl.rs`
+- `crates/splinter/src/cli.rs`
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: socket discovery and output modes
+- Verify with: `cargo test -p splinter ctl::`
+- Escalate if: `get` cannot tell "no value yet" from "unknown channel". If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- `ctl reload` is W0-26.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] `get`, `sub` and `cmd` behave as in `docs/sdk.md` → CLI, with non-zero exit on error
+- [ ] Socket: `--app-id`, then `$SPLINTER_SOCKET`, then the only socket under `$XDG_RUNTIME_DIR`
+- [ ] Pretty on a TTY, compact with `--json`; `sub` prints one line per event
+- [ ] Tests run against a fake server on a temporary socket
+- [ ] `cargo test -p splinter ctl::` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/sdk.md` → CLI
+
 
 ## Notes
 
@@ -87,5 +68,8 @@ closed_at: null
 
 - 2026-12-17T02:53:56.509Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:56.509Z -->
+
+- 2026-12-17T02:53:56.586Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:53:56.586Z -->
 
 <!-- docket:task-log:end -->
