@@ -45,11 +45,11 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] The 4 tests in `envelope.zig` are ported and pass
-- [ ] Types: `subscribe`, `unsubscribe`, `event`, `command`, `reply`, `error`, `identify`; every zig error code is kept
-- [ ] A trailing `.*` is accepted for subscriptions only
-- [ ] Payloads stay opaque `serde_json::Value`s
-- [ ] `cargo test -p splinter-ipc` passes
+- [x] The 4 tests in `envelope.zig` are ported and pass
+- [x] Types: `subscribe`, `unsubscribe`, `event`, `command`, `reply`, `error`, `identify`; every zig error code is kept
+- [x] A trailing `.*` is accepted for subscriptions only
+- [x] Payloads stay opaque `serde_json::Value`s
+- [x] `cargo test -p splinter-ipc` passes
 
 ## References
 
