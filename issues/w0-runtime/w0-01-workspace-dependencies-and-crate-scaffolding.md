@@ -1,77 +1,57 @@
 ---
 id: w0-01-workspace-dependencies-and-crate-scaffolding
 title: W0-01 Workspace dependencies and crate scaffolding
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w0-runtime]
+tags: [w0-runtime, c1, config]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+Port from:
+
+- `../blitz-spike/Cargo.toml`
+
 ## Objective
+
+Declare the agreed dependencies once, so later tasks only write `dep.workspace = true`.
+
+Files:
+
+- `Cargo.toml` (`[workspace.dependencies]`)
+- `crates/*/Cargo.toml`
+- `Cargo.lock`
+
+## Model routing
+
+- Complexity: c1
+- Suggested agent: Haiku, Gemini Flash or Codex mini
+- Why this rank: exact versions have to resolve together
+- Verify with: `cargo build`
+- Escalate if: a version in `docs/dependencies.md` does not resolve, or two wgpu copies link. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Leave out `toml` (D-01) and the TypeScript type generator (D-03); their tasks add them.
+- System libraries such as PipeWire headers are prerequisites; report a missing one, do not drop the crate.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] Blitz, anyrender, wgpu, rquickjs, SCTK and the other UI crates carry the exact pins from `docs/dependencies.md`
+- [ ] Every other listed crate is pinned to an exact `=x.y.z` that satisfies the listed range, with the listed features
+- [ ] Each crate depends only on what `docs/architecture.md` → Repository layout gives it (`splinter-ipc` gets no I/O crates)
+- [ ] `cargo build` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/dependencies.md`
+
 
 ## Notes
 
@@ -87,5 +67,8 @@ closed_at: null
 
 - 2026-12-17T02:53:53.265Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:53.265Z -->
+
+- 2026-12-17T02:53:53.333Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:53:53.333Z -->
 
 <!-- docket:task-log:end -->
