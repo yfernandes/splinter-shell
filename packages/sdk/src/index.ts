@@ -1,2 +1,3 @@
-// Placeholder for @splinter-shell/sdk (IpcClient, Store, store(), generated channel types).
-export {};
+// Bus client and generated channel types.
+export * from './ipc-client.ts';
+export * from './ipc-types.ts';

@@ -1,8 +1,8 @@
 # sdk
 
-`@splinter-shell/sdk`: the TypeScript package shell authors import. Empty until wave 0.
+`@splinter-shell/sdk`: the TypeScript package shell authors import.
 
-Planned contents (spec: `../../docs/sdk.md`):
+Contents (spec: `../../docs/sdk.md`):
 
 - bus client (`IpcClient`, `Store`, generated channel types, fixtures), from zig-shell `sdk/`
 - DOM host env (timers, `requestAnimationFrame`, element facade), from blitz-spike `js/src/host-env.ts`

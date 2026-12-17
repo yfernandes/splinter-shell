@@ -21,7 +21,7 @@ pub(super) const COMMANDS: &[CommandSpec] = &[
 #[serde(deny_unknown_fields)]
 #[ts(optional_fields = nullable)]
 pub struct TrayIcon {
-    /// Icon source kind (for example `"name"` or `"pixmap"`).
+    /// Icon source kind (for example `"named-icon"` or `"pixmap"`).
     pub kind: String,
     /// Icon name, path, or encoded data.
     pub value: String,
