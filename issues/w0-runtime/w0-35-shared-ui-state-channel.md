@@ -1,77 +1,61 @@
 ---
 id: w0-35-shared-ui-state-channel
 title: W0-35 Shared UI state channel
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w0-runtime]
+tags: [w0-runtime, c1, ipc, ui]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-04](../w0-runtime/w0-04-broker-core.md) Broker core
+
+Accepted as D-08. Each surface has its own JS context, so state such as "is the launcher open" lives on the bus. There is no zig-shell source to port.
+
 ## Objective
+
+Let any bus client store and toggle small shell-defined values under `ui.*`.
+
+Files:
+
+- `crates/splinter-ipc/src/ui_state.rs`
+- `crates/splinter-ipc/src/schema/shell.rs`
+
+Owns: `ui.<key>` events, `ui.set`, `ui.toggle`
+
+## Model routing
+
+- Complexity: c1
+- Suggested agent: Haiku, Gemini Flash or Codex mini
+- Why this rank: small pure logic on top of the broker
+- Verify with: `cargo test -p splinter-ipc ui_state::`
+- Escalate if: the schema registry cannot accept shell-defined channel names under `ui.*`. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+- In memory only: values survive a config reload and a JS context restart, not a daemon restart.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-35-shared-ui-state-channel` in the commit message. Docket does not recognise the short key.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] `ui.set { key, value }` stores any JSON value and publishes it on `ui.<key>`; setting the same value again publishes nothing
+- [ ] `ui.toggle { key }` flips a boolean, treats a missing key as `false`, and fails with `invalid_payload` on any other type
+- [ ] Keys are snake_case; `set` and `toggle` are reserved
+- [ ] A late subscriber gets the current value
+- [ ] Keys and value sizes have a limit, with a clear error
+- [ ] `cargo test -p splinter-ipc ui_state::` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/services.md` → Shell runtime
+- `docs/architecture.md` → Surfaces
 
 ## Notes
 
@@ -87,5 +71,8 @@ closed_at: null
 
 - 2026-12-17T17:32:06.614Z — task created by human
 <!-- docket:event id=create-2026-12-17T17:32:06.614Z -->
+
+- 2026-12-17T17:32:06.758Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T17:32:06.758Z -->
 
 <!-- docket:task-log:end -->
