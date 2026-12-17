@@ -1,0 +1,653 @@
+//! Reads `shell.toml` and `config.toml` into partial config layers.
+
+use super::types::PartialConfig;
+use super::validate::{ConfigError, is_valid_app_id};
+use std::fmt;
+use std::path::{Path, PathBuf};
+
+const TOML_DATETIME_KEY: &str = "$__toml_private_datetime";
+
+/// Error returned when loading or parsing a manifest or user config file.
+#[derive(Debug)]
+pub enum LoadError {
+    /// Failed to read the config file from disk.
+    Io {
+        path: PathBuf,
+        source: std::io::Error,
+    },
+    /// Failed to parse TOML or deserialize into [`PartialConfig`].
+    Parse {
+        path: PathBuf,
+        line: Option<usize>,
+        column: Option<usize>,
+        message: String,
+    },
+    /// Manifest failed identity or entry validation.
+    Config { path: PathBuf, source: ConfigError },
+    /// User config attempted to set a manifest-only identity field.
+    DisallowedField { path: PathBuf, field: &'static str },
+}
+
+impl fmt::Display for LoadError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Io { path, source } => write!(f, "{}: {source}", path.display()),
+            Self::Parse {
+                path,
+                line: Some(line),
+                column: Some(column),
+                message,
+            } => write!(f, "{}:{line}:{column}: {message}", path.display()),
+            Self::Parse { path, message, .. } => write!(f, "{}: {message}", path.display()),
+            Self::Config { path, source } => write!(f, "{}: {source}", path.display()),
+            Self::DisallowedField { path, field } => {
+                write!(f, "{}: user config cannot set `{field}`", path.display())
+            }
+        }
+    }
+}
+
+impl std::error::Error for LoadError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Io { source, .. } => Some(source),
+            Self::Config { source, .. } => Some(source),
+            Self::Parse { .. } | Self::DisallowedField { .. } => None,
+        }
+    }
+}
+
+/// Loads and validates a shell manifest (`shell.toml`) from disk.
+pub fn load_manifest(path: &Path) -> Result<PartialConfig, LoadError> {
+    let source = std::fs::read_to_string(path).map_err(|source| LoadError::Io {
+        path: path.to_path_buf(),
+        source,
+    })?;
+    parse_manifest(&source, path)
+}
+
+/// Loads a user config (`config.toml`) from disk, returning defaults if the file is missing.
+pub fn load_user_config(path: &Path) -> Result<PartialConfig, LoadError> {
+    match std::fs::read_to_string(path) {
+        Ok(source) => parse_user_config(&source, path),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(PartialConfig::default()),
+        Err(source) => Err(LoadError::Io {
+            path: path.to_path_buf(),
+            source,
+        }),
+    }
+}
+
+/// Parses a shell manifest from TOML source text, resolving relative paths against `path`'s directory.
+pub fn parse_manifest(source: &str, path: &Path) -> Result<PartialConfig, LoadError> {
+    let mut partial = parse_toml(source, path)?;
+
+    let Some(app_id) = partial.app_id.as_deref() else {
+        return Err(LoadError::Config {
+            path: path.to_path_buf(),
+            source: ConfigError::MissingAppId,
+        });
+    };
+    if !is_valid_app_id(app_id) {
+        return Err(LoadError::Config {
+            path: path.to_path_buf(),
+            source: ConfigError::InvalidAppId(app_id.to_owned()),
+        });
+    }
+
+    let Some(ui) = partial.ui.as_deref() else {
+        return Err(LoadError::Config {
+            path: path.to_path_buf(),
+            source: ConfigError::MissingUi,
+        });
+    };
+    if ui.is_empty() {
+        return Err(LoadError::Config {
+            path: path.to_path_buf(),
+            source: ConfigError::EmptyUi,
+        });
+    }
+
+    let base_dir = path.parent().unwrap_or_else(|| Path::new(""));
+    partial.ui = partial.ui.map(|p| resolve_relative_path(base_dir, &p));
+    resolve_shared_paths(&mut partial, base_dir);
+
+    Ok(partial)
+}
+
+/// Parses a user config from TOML source text, rejecting identity fields and resolving relative paths.
+pub fn parse_user_config(source: &str, path: &Path) -> Result<PartialConfig, LoadError> {
+    let mut partial = parse_toml(source, path)?;
+
+    for (present, field) in [
+        (partial.app_id.is_some(), "app_id"),
+        (partial.name.is_some(), "name"),
+        (partial.version.is_some(), "version"),
+        (partial.ui.is_some(), "ui"),
+    ] {
+        if present {
+            return Err(LoadError::DisallowedField {
+                path: path.to_path_buf(),
+                field,
+            });
+        }
+    }
+
+    let base_dir = path.parent().unwrap_or_else(|| Path::new(""));
+    resolve_shared_paths(&mut partial, base_dir);
+
+    Ok(partial)
+}
+
+fn parse_toml(source: &str, path: &Path) -> Result<PartialConfig, LoadError> {
+    let mut partial: PartialConfig = toml::from_str(source).map_err(|err| {
+        let (line, column) = match err.span() {
+            Some(span) => {
+                let (l, c) = line_col_from_offset(source, span.start);
+                (Some(l), Some(c))
+            }
+            None => (None, None),
+        };
+        LoadError::Parse {
+            path: path.to_path_buf(),
+            line,
+            column,
+            message: err.message().to_owned(),
+        }
+    })?;
+
+    for value in partial.settings.values_mut() {
+        normalize_toml_datetimes(value);
+    }
+
+    Ok(partial)
+}
+
+fn resolve_shared_paths(partial: &mut PartialConfig, base_dir: &Path) {
+    partial.lua = partial
+        .lua
+        .take()
+        .map(|p| resolve_relative_path(base_dir, &p));
+    if let Some(css) = partial.css.as_mut() {
+        for p in css {
+            *p = resolve_relative_path(base_dir, p);
+        }
+    }
+    if let Some(fonts) = partial.fonts.as_mut() {
+        for p in fonts {
+            *p = resolve_relative_path(base_dir, p);
+        }
+    }
+}
+
+fn resolve_relative_path(base_dir: &Path, raw: &str) -> String {
+    let path = Path::new(raw);
+    if path.is_absolute() {
+        raw.to_owned()
+    } else {
+        base_dir.join(path).to_string_lossy().into_owned()
+    }
+}
+
+fn normalize_toml_datetimes(value: &mut serde_json::Value) {
+    match value {
+        serde_json::Value::Object(map) => {
+            if map.len() == 1
+                && let Some(serde_json::Value::String(dt)) = map.get(TOML_DATETIME_KEY)
+            {
+                *value = serde_json::Value::String(dt.clone());
+                return;
+            }
+            for v in map.values_mut() {
+                normalize_toml_datetimes(v);
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for item in items {
+                normalize_toml_datetimes(item);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn line_col_from_offset(source: &str, byte_offset: usize) -> (usize, usize) {
+    let mut line = 1;
+    let mut col = 1;
+    for (idx, ch) in source.char_indices() {
+        if idx >= byte_offset {
+            break;
+        }
+        if ch == '\n' {
+            line += 1;
+            col = 1;
+        } else {
+            col += 1;
+        }
+    }
+    (line, col)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::{Anchor, InputMode, KeyboardMode, Layer, LogLevel, Renderer};
+
+    struct TempDir {
+        path: PathBuf,
+    }
+
+    impl TempDir {
+        fn new(name: &str) -> Self {
+            let path =
+                std::env::temp_dir().join(format!("splinter-load-{}-{name}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&path);
+            std::fs::create_dir_all(&path).unwrap();
+            Self { path }
+        }
+
+        fn path(&self) -> &Path {
+            &self.path
+        }
+
+        fn write(&self, rel: &str, contents: &str) -> PathBuf {
+            let full = self.path.join(rel);
+            if let Some(parent) = full.parent() {
+                std::fs::create_dir_all(parent).unwrap();
+            }
+            std::fs::write(&full, contents).unwrap();
+            full
+        }
+
+        fn create_dir(&self, rel: &str) -> PathBuf {
+            let full = self.path.join(rel);
+            std::fs::create_dir_all(&full).unwrap();
+            full
+        }
+    }
+
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.path);
+        }
+    }
+
+    #[test]
+    fn docs_manifest_example_loads_and_resolves() {
+        let doc = include_str!("../../../../docs/config.md");
+        let start = doc.find("```toml\n").expect("missing toml fence") + "```toml\n".len();
+        let end = start + doc[start..].find("```").expect("unclosed toml fence");
+        let toml_src = &doc[start..end];
+
+        let manifest_path = Path::new("/shells/caelestia/shell.toml");
+        let partial = parse_manifest(toml_src, manifest_path).unwrap();
+        let cfg = partial.resolve().unwrap();
+
+        assert_eq!(cfg.app_id, "caelestia");
+        assert_eq!(cfg.name.as_deref(), Some("Caelestia"));
+        assert_eq!(cfg.version.as_deref(), Some("0.1.0"));
+        assert_eq!(cfg.ui, "/shells/caelestia/dist/app.js");
+        assert_eq!(cfg.css, vec!["/shells/caelestia/dist/app.css"]);
+        assert_eq!(
+            cfg.fonts,
+            vec!["/shells/caelestia/dist/MaterialSymbolsRounded.ttf"]
+        );
+        assert_eq!(cfg.lua.as_deref(), Some("/shells/caelestia/shell.lua"));
+        assert_eq!(cfg.log_level, LogLevel::Info);
+        assert_eq!(cfg.renderer, Renderer::Cpu);
+
+        let bar = &cfg.surfaces["bar"];
+        assert!(bar.enabled);
+        assert_eq!(bar.order, 0);
+        assert_eq!(bar.layer, Layer::Top);
+        assert_eq!(bar.anchor, vec![Anchor::Left, Anchor::Top, Anchor::Bottom]);
+        assert_eq!(bar.width, 48);
+        assert_eq!(bar.height, 0);
+        assert_eq!(bar.exclusive_zone, 48);
+        assert_eq!(bar.keyboard, KeyboardMode::None);
+        assert_eq!(bar.input, InputMode::Full);
+        assert!(bar.monitors.is_empty());
+        assert!(!bar.singleton);
+        assert!(bar.visible);
+
+        let launcher = &cfg.surfaces["launcher"];
+        assert_eq!(launcher.layer, Layer::Overlay);
+        assert_eq!(launcher.keyboard, KeyboardMode::OnDemand);
+        assert_eq!(launcher.input, InputMode::None);
+        assert!(!launcher.visible);
+
+        let sysload = &cfg.plugins["sysload"];
+        assert!(sysload.enabled);
+        assert_eq!(sysload.command, vec!["python3", "plugins/sysload.py"]);
+        assert_eq!(sysload.events, vec!["ext.sysload.load"]);
+        assert!(sysload.commands.is_empty());
+        assert_eq!(sysload.subscribe, vec!["hyprland.*"]);
+        assert!(sysload.restart_on_exit);
+
+        assert_eq!(cfg.settings.get("bar_count"), Some(&serde_json::json!(20)));
+        assert_eq!(
+            cfg.settings.get("favourite_apps"),
+            Some(&serde_json::json!(["firefox", "foot"]))
+        );
+    }
+
+    #[test]
+    fn manifest_valid_parses_to_partial_and_config() {
+        let toml = r#"
+app_id = "myshell"
+name = "My Shell"
+version = "1.0.0"
+ui = "dist/app.js"
+log_level = "warn"
+"#;
+        let partial = parse_manifest(toml, Path::new("/fake/shells/myshell/shell.toml")).unwrap();
+        assert_eq!(partial.app_id.as_deref(), Some("myshell"));
+        assert_eq!(partial.name.as_deref(), Some("My Shell"));
+        assert_eq!(partial.version.as_deref(), Some("1.0.0"));
+        assert_eq!(partial.lua, None);
+        assert_eq!(
+            partial.ui.as_deref(),
+            Some("/fake/shells/myshell/dist/app.js")
+        );
+        assert_eq!(partial.log_level, Some(LogLevel::Warn));
+
+        let cfg = partial.resolve().unwrap();
+        assert_eq!(cfg.ui, "/fake/shells/myshell/dist/app.js");
+        assert_eq!(cfg.log_level, LogLevel::Warn);
+        assert!(cfg.surfaces.is_empty());
+    }
+
+    #[test]
+    fn manifest_missing_app_id_returns_missing_app_id() {
+        let err = parse_manifest("ui = \"dist/app.js\"\n", Path::new("/fake/dir/shell.toml"))
+            .unwrap_err();
+        assert!(matches!(
+            err,
+            LoadError::Config {
+                source: ConfigError::MissingAppId,
+                ..
+            }
+        ));
+        assert!(err.to_string().starts_with("/fake/dir/shell.toml:"));
+    }
+
+    #[test]
+    fn manifest_missing_or_empty_ui_returns_config_error() {
+        let missing = parse_manifest("app_id = \"myshell\"\n", Path::new("/fake/dir/shell.toml"))
+            .unwrap_err();
+        assert!(matches!(
+            missing,
+            LoadError::Config {
+                source: ConfigError::MissingUi,
+                ..
+            }
+        ));
+        assert!(missing.to_string().starts_with("/fake/dir/shell.toml:"));
+
+        let empty = parse_manifest(
+            "app_id = \"myshell\"\nui = \"\"\n",
+            Path::new("/fake/dir/shell.toml"),
+        )
+        .unwrap_err();
+        assert!(matches!(
+            empty,
+            LoadError::Config {
+                source: ConfigError::EmptyUi,
+                ..
+            }
+        ));
+        assert!(empty.to_string().starts_with("/fake/dir/shell.toml:"));
+    }
+
+    #[test]
+    fn manifest_invalid_or_empty_app_id_returns_invalid_app_id() {
+        for bad in ["My_Shell", "", "MyShell"] {
+            let src = format!("app_id = \"{bad}\"\nui = \"app.js\"\n");
+            let err = parse_manifest(&src, Path::new("/fake/dir/shell.toml")).unwrap_err();
+            assert!(
+                matches!(
+                    &err,
+                    LoadError::Config {
+                        source: ConfigError::InvalidAppId(id),
+                        ..
+                    } if id == bad
+                ),
+                "unexpected error for {bad:?}: {err}"
+            );
+            assert!(err.to_string().starts_with("/fake/dir/shell.toml:"));
+        }
+    }
+
+    #[test]
+    fn manifest_app_id_allows_digits_and_hyphens() {
+        let p = parse_manifest(
+            "app_id = \"my-shell-2\"\nui = \"app.js\"\n",
+            Path::new("/dir/shell.toml"),
+        )
+        .unwrap();
+        assert_eq!(p.app_id.as_deref(), Some("my-shell-2"));
+    }
+
+    #[test]
+    fn manifest_relative_and_absolute_paths() {
+        let toml = r#"
+app_id = "bar"
+ui = "ui/app.js"
+lua = "config.lua"
+css = ["styles/a.css", "/etc/bar/global.css"]
+fonts = ["fonts/icon.ttf", "/usr/share/fonts/mono.ttf"]
+"#;
+        let p = parse_manifest(toml, Path::new("/home/user/shells/bar/shell.toml")).unwrap();
+        assert_eq!(p.ui.as_deref(), Some("/home/user/shells/bar/ui/app.js"));
+        assert_eq!(p.lua.as_deref(), Some("/home/user/shells/bar/config.lua"));
+        assert_eq!(
+            p.css,
+            Some(vec![
+                "/home/user/shells/bar/styles/a.css".to_owned(),
+                "/etc/bar/global.css".to_owned(),
+            ])
+        );
+        assert_eq!(
+            p.fonts,
+            Some(vec![
+                "/home/user/shells/bar/fonts/icon.ttf".to_owned(),
+                "/usr/share/fonts/mono.ttf".to_owned(),
+            ])
+        );
+
+        let abs_toml = r#"
+app_id = "bar"
+ui = "/opt/bar/app.js"
+lua = "/opt/bar/shell.lua"
+"#;
+        let p_abs = parse_manifest(abs_toml, Path::new("/some/dir/shell.toml")).unwrap();
+        assert_eq!(p_abs.ui.as_deref(), Some("/opt/bar/app.js"));
+        assert_eq!(p_abs.lua.as_deref(), Some("/opt/bar/shell.lua"));
+    }
+
+    #[test]
+    fn manifest_does_not_apply_defaults_or_validate_surfaces_plugins() {
+        let toml = r#"
+app_id = "minimal"
+ui = "app.js"
+
+[surfaces.bar]
+width = 0
+height = 0
+
+[plugins.sysload]
+command = ["python3", "plugins/sysload.py"]
+"#;
+        let p = parse_manifest(toml, Path::new("/shells/minimal/shell.toml")).unwrap();
+        assert_eq!(p.log_level, None);
+        assert_eq!(p.renderer, None);
+        assert_eq!(p.css, None);
+        assert_eq!(p.fonts, None);
+        assert_eq!(
+            p.plugins["sysload"].command,
+            Some(vec!["python3".to_owned(), "plugins/sysload.py".to_owned()])
+        );
+    }
+
+    #[test]
+    fn user_config_missing_file_returns_default() {
+        let tmp = TempDir::new("missing-user-cfg");
+        let missing = tmp.path().join("config.toml");
+        let cfg = load_user_config(&missing).unwrap();
+        assert_eq!(cfg, PartialConfig::default());
+    }
+
+    #[test]
+    fn missing_manifest_and_unreadable_files_error_with_path() {
+        let tmp = TempDir::new("io-errors");
+        let missing_manifest = tmp.path().join("shell.toml");
+        let err = load_manifest(&missing_manifest).unwrap_err();
+        assert!(matches!(err, LoadError::Io { .. }));
+        assert!(
+            err.to_string()
+                .starts_with(&missing_manifest.display().to_string())
+        );
+
+        let dir_as_file = tmp.create_dir("a-dir");
+        let manifest_dir_err = load_manifest(&dir_as_file).unwrap_err();
+        assert!(matches!(manifest_dir_err, LoadError::Io { .. }));
+        assert!(
+            manifest_dir_err
+                .to_string()
+                .starts_with(&dir_as_file.display().to_string())
+        );
+
+        let user_dir_err = load_user_config(&dir_as_file).unwrap_err();
+        assert!(matches!(user_dir_err, LoadError::Io { .. }));
+        assert!(
+            user_dir_err
+                .to_string()
+                .starts_with(&dir_as_file.display().to_string())
+        );
+    }
+
+    #[test]
+    fn user_config_loads_from_disk_and_resolves_relative_paths() {
+        let tmp = TempDir::new("user-cfg-disk");
+        let cfg_path = tmp.write(
+            "caelestia/config.toml",
+            r#"
+lua = "custom.lua"
+css = ["extra.css", "/abs/theme.css"]
+fonts = ["my.ttf"]
+
+[plugins.helper]
+command = ["bin/helper", "--flag"]
+"#,
+        );
+        let p = load_user_config(&cfg_path).unwrap();
+        let dir = cfg_path.parent().unwrap();
+        assert_eq!(
+            p.lua,
+            Some(dir.join("custom.lua").to_string_lossy().into_owned())
+        );
+        assert_eq!(
+            p.css,
+            Some(vec![
+                dir.join("extra.css").to_string_lossy().into_owned(),
+                "/abs/theme.css".to_owned(),
+            ])
+        );
+        assert_eq!(
+            p.fonts,
+            Some(vec![dir.join("my.ttf").to_string_lossy().into_owned()])
+        );
+        assert_eq!(
+            p.plugins["helper"].command,
+            Some(vec!["bin/helper".to_owned(), "--flag".to_owned()])
+        );
+    }
+
+    #[test]
+    fn user_config_rejects_identity_fields_by_name() {
+        let path = Path::new("/home/alice/.config/caelestia/config.toml");
+        for (field, snippet) in [
+            ("app_id", "app_id = \"other\"\n"),
+            ("name", "name = \"Other\"\n"),
+            ("version", "version = \"2.0.0\"\n"),
+            ("ui", "ui = \"other.js\"\n"),
+        ] {
+            let err = parse_user_config(snippet, path).unwrap_err();
+            let msg = err.to_string();
+            assert!(
+                msg.starts_with("/home/alice/.config/caelestia/config.toml:"),
+                "msg: {msg}"
+            );
+            assert!(msg.contains(field), "msg: {msg}");
+        }
+    }
+
+    #[test]
+    fn parse_errors_include_path_line_and_char_column() {
+        let path = Path::new("/tmp/test/config.toml");
+
+        let malformed = "log_level = \"info\"\nbad_key = [\n";
+        let err = parse_user_config(malformed, path).unwrap_err();
+        let msg = err.to_string();
+        assert!(msg.starts_with("/tmp/test/config.toml:2:12:"), "msg: {msg}");
+
+        // Multi-byte UTF-8 characters before the syntax error: column must count chars, not bytes.
+        let utf8 = "name = \"café☕\" = \n";
+        let err = parse_manifest(utf8, path).unwrap_err();
+        let msg = err.to_string();
+        assert!(msg.starts_with("/tmp/test/config.toml:1:16:"), "msg: {msg}");
+    }
+
+    #[test]
+    fn unknown_enum_and_unknown_key_report_line() {
+        let path = Path::new("/etc/shell/config.toml");
+
+        let bad_enum = "\n\n[surfaces.bar]\nwidth = 48\nlayer = \"middle\"\n";
+        let err = parse_user_config(bad_enum, path).unwrap_err();
+        let msg = err.to_string();
+        assert!(msg.starts_with("/etc/shell/config.toml:5:"), "msg: {msg}");
+        assert!(msg.contains("layer"), "msg: {msg}");
+        assert!(msg.contains("middle"), "msg: {msg}");
+
+        let bad_key = "[surfaces.bar]\nwidth = 48\nnonsense = true\n";
+        let err = parse_user_config(bad_key, path).unwrap_err();
+        let msg = err.to_string();
+        assert!(msg.starts_with("/etc/shell/config.toml:3:"), "msg: {msg}");
+        assert!(msg.contains("nonsense"), "msg: {msg}");
+    }
+
+    #[test]
+    fn settings_toml_datetimes_become_plain_strings() {
+        let toml = r#"
+[settings]
+created = 2026-12-17
+timestamp = 2026-12-17T18:24:53Z
+alarm = 08:30:00
+dates = [2026-01-01, { when = 2026-06-15 }]
+
+[settings.nested]
+updated = 2026-12-18T09:00:00-03:00
+"#;
+        let p = parse_user_config(toml, Path::new("/tmp/config.toml")).unwrap();
+        assert_eq!(
+            p.settings.get("created"),
+            Some(&serde_json::json!("2026-12-17"))
+        );
+        assert_eq!(
+            p.settings.get("timestamp"),
+            Some(&serde_json::json!("2026-12-17T18:24:53Z"))
+        );
+        assert_eq!(
+            p.settings.get("alarm"),
+            Some(&serde_json::json!("08:30:00"))
+        );
+        assert_eq!(
+            p.settings.get("dates"),
+            Some(&serde_json::json!(["2026-01-01", { "when": "2026-06-15" }]))
+        );
+        assert_eq!(
+            p.settings.get("nested"),
+            Some(&serde_json::json!({ "updated": "2026-12-18T09:00:00-03:00" }))
+        );
+    }
+}
