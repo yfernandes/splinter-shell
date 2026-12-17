@@ -49,16 +49,16 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] Text input accepts typing, backspace, cursor movement and selection
-- [ ] Typing filters the fixture results
-- [ ] Gaps listed with a rough size for each fix, and upstream issues drafted for review (not filed)
-- [ ] Total size of the text input work added to `../blitz-spike/docs/results.md` → How much of Blitz we fix ourselves
-- [ ] `cargo test` passes
+- [x] Text input accepts typing, backspace, cursor movement and selection
+- [x] Typing filters the fixture results
+- [x] Gaps listed with a rough size for each fix, and upstream issues drafted for review (not filed)
+- [x] Total size of the text input work added to `../blitz-spike/docs/results.md` → How much of Blitz we fix ourselves
+- [x] `cargo test` passes
 - [ ] Yago has run it on a live session
 
 ## References
 
-- `../blitz-spike/tasks/issues/port/port-01-launcher-text-input-and-ime.md`
+- `../blitz-spike/tasks/issues/port/done/2026-12-17-port-01-launcher-text-input-and-ime.md`
 - `../blitz-spike/docs/results.md` → Open risks
 - `../blitz-spike/docs/spec.md` → Risks
 
@@ -72,6 +72,12 @@ Files:
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-17 16:02 UTC — implementation — claude
+
+<!-- docket:note id=note-2026-12-17T16:02:59.075Z kind=implementation -->
+
+Code is in blitz-spike, uncommitted and waiting for review. Run `--launcher` for the live check; that is the only open criterion. Headless tests cover typing, caret, selection, filtering, compose and prevented keys (43 pass). Blitz's input is a full parley editor, so most fixes were in our host. Remaining Blitz gaps total about 3 days, or 4-5 with undo, the only one over a day. Gap table: blitz-spike/docs/results.md, Text input. Drafts: blitz-spike/docs/upstream-drafts.md. For G1-02: Blitz has preedit and commit events, but reports the whole field as the cursor area, and only on focus.
 
 ### History
 
