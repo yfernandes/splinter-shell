@@ -1,14 +1,14 @@
 ---
 id: d-04-sdk-package-name
 title: D-04 SDK package name
-status: in-progress
+status: done
 priority: P2
 owner: yago
 owner_type: human
 agent_id: null
 tags: [decisions, human, sdk]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-17
 ---
 
 ## Context
@@ -58,6 +58,9 @@ Recommendation from the roadmap: `@splinter/sdk`, one package with subpaths.
 
 ### Commits
 
+- `d0dbe09e55f1` docs: add the Splinter specs, decisions and workspace scaffold
+<!-- docket:commit hash=d0dbe09e55f1d66e0686d25807ef9061535e8afd -->
+
 ### Implementation Notes
 
 ### History
@@ -70,5 +73,8 @@ Recommendation from the roadmap: `@splinter/sdk`, one package with subpaths.
 
 - 2026-12-17T18:32:00.047Z — yago claimed task
 <!-- docket:event id=claim-2026-12-17T18:32:00.047Z -->
+
+- 2026-12-17 — task closed by yago
+<!-- docket:event id=close-2026-12-17 -->
 
 <!-- docket:task-log:end -->

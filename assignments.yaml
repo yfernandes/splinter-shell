@@ -53,7 +53,7 @@
   lease_until: null
   released_at: 2026-12-17T18:31:59.986Z
 - task_id: d-04-sdk-package-name
-  status: active
+  status: released
   owner: yago
   owner_type: human
   agent_id: null
@@ -61,4 +61,4 @@
   branch: null
   claimed_at: 2026-12-17T18:32:00.047Z
   lease_until: null
-  released_at: null
+  released_at: 2026-12-17T18:32:00.112Z
