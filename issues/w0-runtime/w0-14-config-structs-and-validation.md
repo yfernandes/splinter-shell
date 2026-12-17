@@ -86,6 +86,15 @@ docs/config.md still has to say this; docs were off limits for this run.
 
 Needed outside "Files", done by the orchestrator in a prep commit: serde and serde_json (already workspace dependencies) in crates/splinter/Cargo.toml, and `mod config;` in crates/splinter/src/main.rs.
 
+#### 2026-12-17 21:21 UTC — needs-review — gemini
+
+<!-- docket:note id=note-2026-12-17T21:21:38.339Z kind=needs-review -->
+
+Commit 3022b10 on easy-tasks. Model: gemini-4-hydrogen-medium, about 1 minute, 0 retries.
+My fixes: removed an unused Default impl that repeated the surface defaults.
+Checked: whole diff, 8 tests, clippy, fmt. Removing the field-name prefix makes the enum test fail.
+Doubts: unknown keys are rejected everywhere but [settings] (docs are silent). docs/config.md does not state the surface defaults yet.
+
 ### History
 
 - 2026-12-17T02:53:54.940Z — task created by human
