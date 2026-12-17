@@ -254,6 +254,18 @@ impl Broker {
             return Err(bad_request("unknown client"));
         }
 
+        // Not queued as an error envelope: it would carry the id of the command still running.
+        if let Some(id) = msg.id.as_deref()
+            && self
+                .pending
+                .values()
+                .any(|req| req.client == client && req.envelope_id == id)
+        {
+            return Err(bad_request(format!(
+                "correlation id '{id}' is already in use"
+            )));
+        }
+
         if let Err(err) = msg.validate() {
             return self.finish_error(client, msg.id, msg.channel, envelope_error_payload(err));
         }
@@ -312,17 +324,6 @@ impl Broker {
                 bad_request("missing required channel"),
             );
         };
-
-        // Not queued as an error envelope: it would carry the id of the command still running.
-        if self
-            .pending
-            .values()
-            .any(|req| req.client == client && req.envelope_id == envelope_id)
-        {
-            return Err(bad_request(format!(
-                "correlation id '{envelope_id}' is already in use"
-            )));
-        }
 
         if let Err(err) = schema::validate_command(&channel, &msg.payload) {
             return self.finish_error(client, Some(envelope_id), Some(channel), err.into());
@@ -932,6 +933,16 @@ mod tests {
         assert!(
             rx.try_recv().is_err(),
             "the second handler call must not run"
+        );
+        assert_eq!(drain_checked(&mut broker), None);
+
+        // Any other message with that id is refused too, before it can queue an error.
+        let sub =
+            Envelope::parse_str(r#"{"v":1,"type":"subscribe","id":"a","channel":"shell.unknown"}"#)
+                .unwrap();
+        assert_eq!(
+            broker.handle(client, sub).unwrap_err().code,
+            ErrorCode::BadRequest
         );
         assert_eq!(drain_checked(&mut broker), None);
 
