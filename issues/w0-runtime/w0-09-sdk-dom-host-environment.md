@@ -66,6 +66,15 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-17 21:29 UTC — needs-review — gemini
+
+<!-- docket:note id=note-2026-12-17T21:29:05.801Z kind=needs-review -->
+
+Commit 3dfdfd6 on easy-tasks. Model: gemini-4-hydrogen-medium, 71 s, 0 retries. My fixes: none.
+Checked: diff against blitz-spike (only comments changed), 9 tests, typecheck. Not skipping a cleared timer makes its test fail.
+Outside "Files": src/dom/index.ts re-exports the module for the ./dom subpath.
+Doubts: a 0 ms interval first fires after 0 ms and only then every 1 ms; kept from the source. The element facade in docs/sdk.md is not part of this issue.
+
 ### History
 
 - 2026-12-17T02:53:54.241Z — task created by human
