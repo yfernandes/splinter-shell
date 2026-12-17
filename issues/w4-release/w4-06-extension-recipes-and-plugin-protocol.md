@@ -1,77 +1,58 @@
 ---
 id: w4-06-extension-recipes-and-plugin-protocol
 title: W4-06 Extension recipes and plugin protocol
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w4-release]
+tags: [w4-release, c2, docs]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W2-08](../w2-surfaces-ext/w2-08-lua-command.md) Lua command; [W2-11](../w2-surfaces-ext/w2-11-hello-plugin-example.md) Hello plugin example
+
+Port from:
+
+- `../zig-shell/docs/extension-recipes.md`
+- `../zig-shell/docs/plugin-protocol.md`
+
 ## Objective
+
+Port the extension recipes and the plugin protocol page.
+
+Files:
+
+- `docs/guide/extension-recipes.md`
+- `docs/guide/plugin-protocol.md`
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: recipes have to match the new Lua, ctl and plugin behaviour
+- Verify with: `cargo test -p splinter --test plugin_hello`
+- Escalate if: a recipe depends on something Later, such as plugin config. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] `SPLINTER_SOCKET`, `splinter ctl` and `toml()` replace the old names throughout
+- [ ] Each recipe was run once, with the result noted in the issue
+- [ ] No mention of WebKit, YAML or `shell-ctl`
+- [ ] `cargo test -p splinter --test plugin_hello` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/services.md` → Plugins
+
 
 ## Notes
 
@@ -87,5 +68,8 @@ closed_at: null
 
 - 2026-12-17T02:54:07.599Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:07.599Z -->
+
+- 2026-12-17T02:54:07.654Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:54:07.654Z -->
 
 <!-- docket:task-log:end -->
