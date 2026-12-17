@@ -1,77 +1,56 @@
 ---
 id: w4-02-npm-package-contents
 title: W4-02 NPM package contents
-status: needs-triage
+status: needs-info
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w4-release]
+tags: [w4-release, c1, sdk]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-10](../w0-runtime/w0-10-sdk-svelte-renderer-and-vite-preset.md) SDK Svelte renderer and Vite preset; [W0-31](../w0-runtime/w0-31-minimal-example-shell.md) Minimal example shell; [W4-01](../w4-release/w4-01-version-policy-check.md) Version policy check
+
+Waits on open decision: [D-04](../decisions/d-04-sdk-package-name.md) SDK package name. Stays at `needs-info` until it closes.
+
 ## Objective
+
+Make `sdk/` publishable and check what it ships.
+
+Files:
+
+- `sdk/package.json`
+- `sdk/LICENSE`
+- `sdk/README.md`
+
+## Model routing
+
+- Complexity: c1
+- Suggested agent: Haiku, Gemini Flash or Codex mini
+- Why this rank: packaging metadata with a dry run
+- Verify with: `cd sdk && bun run build && npm pack --dry-run`
+- Escalate if: the Vite preset cannot resolve its renderer from an installed package. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Do not publish; that is W4-07.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] The four subpath exports ship built JS and type declarations
+- [ ] No tests or fixtures sources beyond `./fixtures`
+- [ ] `examples/minimal` builds against the packed tarball
+- [ ] `cd sdk && bun run build && npm pack --dry-run` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/sdk.md` → TypeScript SDK
+
 
 ## Notes
 
@@ -87,5 +66,8 @@ closed_at: null
 
 - 2026-12-17T02:54:07.189Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:07.189Z -->
+
+- 2026-12-17T02:54:07.246Z — task triaged needs-triage -> needs-info
+<!-- docket:event id=triage-2026-12-17T02:54:07.246Z -->
 
 <!-- docket:task-log:end -->
