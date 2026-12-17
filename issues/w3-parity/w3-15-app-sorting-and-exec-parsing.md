@@ -1,7 +1,7 @@
 ---
 id: w3-15-app-sorting-and-exec-parsing
 title: W3-15 App sorting and exec parsing
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -92,5 +92,8 @@ Doubts: Exec is unescaped to one string as in zig; quoting and splitting into ar
 
 - 2026-12-17T22:11:09.376Z — gemini released task
 <!-- docket:event id=release-2026-12-17T22:11:09.376Z -->
+
+- 2026-12-17T22:11:09.427Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-17T22:11:09.427Z -->
 
 <!-- docket:task-log:end -->
