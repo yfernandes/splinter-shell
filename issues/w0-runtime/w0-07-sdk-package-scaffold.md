@@ -1,7 +1,7 @@
 ---
 id: w0-07-sdk-package-scaffold
 title: W0-07 SDK package scaffold
-status: needs-info
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
@@ -13,7 +13,7 @@ closed_at: null
 
 ## Context
 
-Waits on open decision: [D-04](../decisions/d-04-sdk-package-name.md) SDK package name. Stays at `needs-info` until it closes.
+Decided 2026-12-17, see `docs/roadmap.md`: [D-04](../decisions/d-04-sdk-package-name.md) SDK package name.
 
 Port from:
 
@@ -22,34 +22,37 @@ Port from:
 
 ## Objective
 
-Create the npm package with its subpath exports and scripts, before any code lands in it.
+Create the bun workspace with `@splinter-shell/sdk` and `@splinter-shell/svelte`, their exports and scripts, before any code lands in them (D-04).
 
 Files:
 
-- `sdk/package.json`
-- `sdk/tsconfig.json`
-- `sdk/bun.lock`
-- `sdk/src/index.ts`
+- `packages/sdk/package.json`
+- `packages/sdk/tsconfig.json`
+- `packages/svelte/package.json`, `tsconfig.json` and `src/index.ts`
+- `package.json` (private workspace root) and `bun.lock`
+- `packages/sdk/src/index.ts`
 
 ## Model routing
 
 - Complexity: c1
 - Suggested agent: Haiku, Gemini Flash or Codex mini
 - Why this rank: mechanical package setup
-- Verify with: `cd sdk && bun install && bun run typecheck`
+- Verify with: `bun install && bun run typecheck`
 - Escalate if: subpath exports do not resolve under both bun and Vite. If a task listed under "After" is not merged yet, release this one instead of stubbing it
 - Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-07-sdk-package-scaffold` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
-- [ ] Exports `.`, `./fixtures`, `./dom` and `./svelte`, as in the `docs/sdk.md` table
-- [ ] Scripts `typecheck` and `test` exist and pass on the empty package
+- [ ] `@splinter-shell/sdk` exports `.`, `./fixtures` and `./dom`, and has no UI framework dependency
+- [ ] `@splinter-shell/svelte` exports `.` and `./vite`, with `@splinter-shell/sdk` and `svelte` as peer dependencies
+- [ ] Scripts `typecheck` and `test` exist in each package and at the root, where they cover both, and pass in both empty packages
 - [ ] Dependency versions match `../svelte-shell/package.json` for svelte, vite and typescript
-- [ ] `cd sdk && bun install && bun run typecheck` passes
+- [ ] `bun install && bun run typecheck` passes
 
 ## References
 
@@ -73,5 +76,8 @@ Files:
 
 - 2026-12-17T02:53:54.026Z — task triaged needs-triage -> needs-info
 <!-- docket:event id=triage-2026-12-17T02:53:54.026Z -->
+
+- 2026-12-17T18:19:32.145Z — task triaged needs-info -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T18:19:32.145Z -->
 
 <!-- docket:task-log:end -->
