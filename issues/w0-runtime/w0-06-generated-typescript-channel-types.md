@@ -70,6 +70,16 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-17 21:50 UTC — needs-review — gemini
+
+<!-- docket:note id=note-2026-12-17T21:50:06.050Z kind=needs-review -->
+
+Commits 01dad20 (worker) and 7220987 (fixes) on easy-tasks. Model: gemini-4-carbon-medium, 832 s, no retry.
+My changes: indentation of the generated envelopes, ts-rs feature no-serde-warnings, and the fixes below. Cargo.toml, lib.rs and .cargo/config.toml were prepared by me in an earlier commit.
+Codex review of 01dad20, five findings. Fixed: envelope channel and payload are now correlated; `prefix.*` subscriptions are allowed by the types; an error envelope may name an unknown channel. Fixed differently: the error payload is still written by hand, with a test that pins the Rust shape. Not done: two instantiations of one generic payload type are refused as a duplicate name; the schema has no generic payloads and the error is loud. 7220987 itself has not been reviewed by Codex.
+Checked: 41 tests, clippy, fmt; bigint mutation fails its test; strict tsc on the generated file with good and bad envelopes; build-release with a fake cargo (passes on exit code 7), no real release build run.
+Doubt: ts-rs is a normal dependency of splinter-ipc, so the daemon links the generator.
+
 ### History
 
 - 2026-12-17T02:53:53.820Z — task created by human
