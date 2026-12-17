@@ -4,6 +4,9 @@
 //! Spec: `docs/sdk.md` → CLI, `docs/config.md`.
 
 fn main() {
-    eprintln!("splinter {}: not implemented yet", env!("CARGO_PKG_VERSION"));
+    eprintln!(
+        "splinter {}: not implemented yet",
+        env!("CARGO_PKG_VERSION")
+    );
     std::process::exit(1);
 }
