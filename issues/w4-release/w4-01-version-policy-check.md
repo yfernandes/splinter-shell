@@ -1,7 +1,7 @@
 ---
 id: w4-01-version-policy-check
 title: W4-01 Version policy check
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -79,5 +79,8 @@ Doubts: none. Outside "Files": a Versions section in packages/sdk/README.md, whi
 
 - 2026-12-17T21:34:06.576Z — gemini released task
 <!-- docket:event id=release-2026-12-17T21:34:06.576Z -->
+
+- 2026-12-17T21:34:06.628Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-17T21:34:06.628Z -->
 
 <!-- docket:task-log:end -->
