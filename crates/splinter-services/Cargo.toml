@@ -4,4 +4,31 @@ version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
+# No Blitz, wgpu, SCTK or rquickjs here. D-Bus and PipeWire live here, not in splinter-ui.
 [dependencies]
+calloop.workspace = true
+fast_image_resize.workspace = true
+freedesktop-desktop-entry.workspace = true
+freedesktop-icons.workspace = true
+greetd_ipc.workspace = true
+image.workspace = true
+inotify.workspace = true
+libwayshot.workspace = true
+pam-client.workspace = true
+pipewire.workspace = true
+procfs.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+system-tray.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+wayland-protocols.workspace = true
+wayland-protocols-wlr.workspace = true
+zbus.workspace = true
+zbus_polkit.workspace = true
+zbus_systemd.workspace = true
+
+# Only turns on a feature for pam-sys; see the workspace Cargo.toml.
+[build-dependencies]
+bindgen-pam-sys.workspace = true

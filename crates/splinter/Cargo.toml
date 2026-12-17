@@ -4,7 +4,13 @@ version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
+[[bin]]
+name = "splinter-shell"
+path = "src/main.rs"
+
 [dependencies]
 splinter-ipc = { path = "../splinter-ipc" }
 splinter-ui = { path = "../splinter-ui" }
 splinter-services = { path = "../splinter-services" }
+tracing.workspace = true
+tracing-subscriber.workspace = true

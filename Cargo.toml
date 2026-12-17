@@ -10,6 +10,61 @@ publish = false
 # Pin exact versions (`=x.y.z`) for Blitz, its renderers and wgpu, as blitz-spike does.
 # Crate picks and versions: docs/dependencies.md.
 [workspace.dependencies]
+# UI (splinter-ui). Pins as in blitz-spike; bump together.
+anyrender = "=0.16.0"
+anyrender_vello = "=0.17.0"
+anyrender_vello_cpu = { version = "=0.20.0", features = ["softbuffer_window_renderer"] }
+blitz-dom = "=0.3.0-beta.7"
+blitz-paint = "=0.3.0-beta.7"
+blitz-traits = "=0.3.0-beta.7"
+# Same versions blitz-traits and SCTK resolve, so their types line up.
+cursor-icon = "=1.2.0"
+fontique = "=0.14.0"
+kurbo = "=0.13.1"
+keyboard-types = "=0.8.3"
+# Not in docs/dependencies.md; carried over from blitz-spike.
+raw-window-handle = "=0.6.2"
+rquickjs = "=0.15.0"
+smithay-client-toolkit = { version = "=0.21.1", features = ["system"] }
+# Must match the wgpu major/minor anyrender_vello 0.17 builds against, or two wgpu copies link.
+wgpu = "=30.0.2"
+# Main loop in the UI, and the channel services use to reach it. The version SCTK 0.21.1 resolves.
+calloop = "=0.14.5"
+
+# Services (splinter-services).
+# Services thread: one tokio current-thread runtime. zbus 6 is the D-Bus base.
+tokio = { version = "=1.54.2", default-features = false, features = ["rt", "net", "sync", "time", "process", "macros"] }
+zbus = { version = "=6.7.0", default-features = false, features = ["tokio"] }
+zbus_polkit = "=7.1.0"
+zbus_systemd = { version = "=0.26201.0", features = ["login1"] }
+# Still on zbus 5 upstream, so a second zbus copy is expected until it bumps.
+system-tray = "=0.8.9"
+wayland-protocols = { version = "=0.32.13", features = ["client", "staging", "unstable"] }
+wayland-protocols-wlr = { version = "=0.3.12", features = ["client"] }
+libwayshot = "=0.10.0"
+pipewire = "=0.10.1"
+pam-client = "=0.5.0"
+# Not used directly. pam-sys builds with bindgen 0.69 without `runtime`, while pipewire's bindgen
+# 0.72 turns on `runtime` in the clang-sys they share, so pam-sys panics with "libclang is not
+# loaded". This turns it on for 0.69 too. Drop it when pam-sys moves to a newer bindgen.
+bindgen-pam-sys = { package = "bindgen", version = "=0.69.5", default-features = false, features = ["runtime"] }
+greetd_ipc = { version = "=0.10.3", features = ["tokio-codec"] }
+freedesktop-desktop-entry = "=0.8.4"
+freedesktop-icons = "=0.4.0"
+rusqlite = { version = "=0.44.0", features = ["bundled"] }
+image = "=0.25.10"
+fast_image_resize = "=6.2.0"
+inotify = "=0.11.5"
+procfs = "=0.18.0"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+
+# Config and Lua (binary). Declared only; not used by any crate yet (Lua moved after wave 3).
+mlua = { version = "=0.12.3", features = ["lua54", "vendored", "async", "serialize"] }
+
+# Logging.
+tracing = "=0.1.45"
+tracing-subscriber = "=0.3.24"
 
 [profile.release]
 lto = "thin"
