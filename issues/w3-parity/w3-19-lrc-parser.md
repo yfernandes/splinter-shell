@@ -1,7 +1,7 @@
 ---
 id: w3-19-lrc-parser
 title: W3-19 LRC parser
-status: ready-for-agent
+status: wontfix
 priority: P2
 owner: human
 owner_type: human
@@ -42,6 +42,7 @@ Files:
 
 - No I/O, no async, no D-Bus or Wayland types in this file.
 - Return the payload types from `splinter-ipc`; do not define a second copy.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w3-19-lrc-parser` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
@@ -72,5 +73,8 @@ Files:
 
 - 2026-12-17T02:54:05.376Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:05.376Z -->
+
+- 2026-12-17T17:56:31.669Z — task triaged ready-for-agent -> wontfix
+<!-- docket:event id=triage-2026-12-17T17:56:31.669Z -->
 
 <!-- docket:task-log:end -->
