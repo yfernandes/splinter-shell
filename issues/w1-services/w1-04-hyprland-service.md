@@ -1,77 +1,77 @@
 ---
 id: w1-04-hyprland-service
 title: W1-04 Hyprland service
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w1-services]
+tags: [w1-services, c2, live-session, services]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-18](../w0-runtime/w0-18-services-thread-and-servicectx.md) Services thread and ServiceCtx; [W1-03](../w1-services/w1-03-hyprland-parser-and-state.md) Hyprland parser and state
+
+Port from:
+
+- `../zig-shell/src/services/hyprland/socket.zig`
+- `../zig-shell/src/services/hyprland/service.zig`
+- `../zig-shell/docs/hyprland-compat.md`
+
 ## Objective
+
+Connect both Hyprland sockets, hydrate, follow events and handle dispatch.
+
+Files:
+
+- `crates/splinter-services/src/hyprland/mod.rs`
+- `crates/splinter-services/src/hyprland/socket.rs`
+- `crates/splinter-services/src/lib.rs` (one `mod` line and registration)
+
+Spec rows from `docs/services.md`:
+
+| Module | Events | Commands | Thread | Crate | Wave |
+| --- | --- | --- | --- | --- | --- |
+| hyprland | `hyprland.workspaces`, `.activeworkspace`, `.clients`, `.monitors`, `.activewindow` | `hyprland.dispatch` | S | hand (UnixStream + serde_json) | 1 |
+
+Owns: `hyprland.workspaces`, `hyprland.activeworkspace`, `hyprland.clients`, `hyprland.monitors`, `hyprland.activewindow`, `hyprland.dispatch`
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: two sockets, reconnect and rehydration
+- Verify with: `cargo build && cargo test -p splinter-services hyprland::`, then a live-session run by Yago
+- Escalate if: events arrive that cannot be applied without re-querying. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Snapshots only: publish whole state, and only when it changed.
+- No backend: keep the process alive. Publish `available: false` where the payload has that field; otherwise publish the empty snapshot and log once. Do not add fields to the frozen v1 payloads.
+- No wakeups at idle: react to signals, do not poll.
+- Do not unit-test the glue. Anything worth testing goes in the pure file.
+- Do not add `hyprland.focus`: the docs leave "drop or implement" open.
+- The request client is reused by W3 game mode; keep it public inside the crate.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] Initial state is published without waiting for an event
+- [ ] Reconnects with backoff and rehydrates after Hyprland restarts
+- [ ] `hyprland.dispatch` passes the string through raw; `ok` reflects Hyprland's answer
+- [ ] Socket path: `$XDG_RUNTIME_DIR/hypr/<sig>/`, then `/tmp/hypr/<sig>/`
+- [ ] Tests use a fake socket for a split line and a disconnect
+- [ ] `cargo build && cargo test -p splinter-services hyprland::` passes
+- [ ] Yago has run it on a live session
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/reference/zig-shell-ipc.md`
+- `docs/services.md` → Module contract
+
 
 ## Notes
 
@@ -87,5 +87,8 @@ closed_at: null
 
 - 2026-12-17T02:53:58.339Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:58.339Z -->
+
+- 2026-12-17T02:53:58.416Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:53:58.416Z -->
 
 <!-- docket:task-log:end -->
