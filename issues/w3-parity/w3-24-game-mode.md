@@ -1,7 +1,7 @@
 ---
 id: w3-24-game-mode
 title: W3-24 Game mode
-status: ready-for-agent
+status: wontfix
 priority: P2
 owner: human
 owner_type: human
@@ -33,9 +33,9 @@ Spec rows from `docs/services.md`:
 
 | Module | Events | Commands | Thread | Crate | Wave |
 | --- | --- | --- | --- | --- | --- |
-| gameMode | `gameMode.state` | `gameMode.enable`, `.disable`, `.toggle` | S | hand (Hyprland keywords + Feral GameMode proxy) | 3 |
+| game_mode | `game_mode.state` | `game_mode.enable`, `.disable`, `.toggle` | S | hand (Hyprland keywords + Feral GameMode proxy) | 3 |
 
-Owns: `gameMode.state`, `gameMode.enable`, `gameMode.disable`, `gameMode.toggle`
+Owns: `game_mode.state`, `game_mode.enable`, `game_mode.disable`, `game_mode.toggle`
 
 ## Model routing
 
@@ -51,8 +51,9 @@ Owns: `gameMode.state`, `gameMode.enable`, `gameMode.disable`, `gameMode.toggle`
 - Snapshots only: publish whole state, and only when it changed.
 - No backend: keep the process alive. Publish `available: false` where the payload has that field; otherwise publish the empty snapshot and log once. Do not add fields to the frozen v1 payloads.
 - No wakeups at idle: react to signals, do not poll.
-- Do not unit-test the glue. Anything worth testing goes in the pure file.
+- Do not unit-test the D-Bus, Wayland or PipeWire calls themselves. Put the logic the acceptance criteria test in plain functions.
 - Generate proxies with `zbus-xmlgen` from live introspection and commit them; do not write them by hand.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w3-24-game-mode` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
@@ -86,5 +87,8 @@ Owns: `gameMode.state`, `gameMode.enable`, `gameMode.disable`, `gameMode.toggle`
 
 - 2026-12-17T02:54:05.894Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:05.894Z -->
+
+- 2026-12-17T17:56:31.933Z — task triaged ready-for-agent -> wontfix
+<!-- docket:event id=triage-2026-12-17T17:56:31.933Z -->
 
 <!-- docket:task-log:end -->
