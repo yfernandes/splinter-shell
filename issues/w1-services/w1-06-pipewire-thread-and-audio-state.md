@@ -1,77 +1,74 @@
 ---
 id: w1-06-pipewire-thread-and-audio-state
 title: W1-06 PipeWire thread and audio state
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w1-services]
+tags: [w1-services, c3, live-session, services]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-18](../w0-runtime/w0-18-services-thread-and-servicectx.md) Services thread and ServiceCtx; [W1-05](../w1-services/w1-05-audio-volume-and-node-state.md) Audio volume and node state
+
+Port from:
+
+- `../zig-shell/src/services/audio/pipewire.c`
+- `../zig-shell/src/services/audio/pipewire.h`
+- `../zig-shell/src/services/audio/service.zig`
+
 ## Objective
+
+Run the PipeWire main loop on its own thread and publish sinks, sources and defaults.
+
+Files:
+
+- `crates/splinter-services/src/audio/mod.rs`
+- `crates/splinter-services/src/audio/pipewire.rs`
+- `crates/splinter-services/src/lib.rs` (one `mod` line and registration)
+
+Spec rows from `docs/services.md`:
+
+| Module | Events | Commands | Thread | Crate | Wave |
+| --- | --- | --- | --- | --- | --- |
+| audio | `audio.sinks`, `.sources`, `.default`, `.sink.default` | `audio.setVolume`, `.setMute`, `.setDefault` | P | pipewire | 1 |
+
+Owns: `audio.sinks`, `audio.sources`, `audio.default`, `audio.sink.default`
+
+## Model routing
+
+- Complexity: c3
+- Suggested agent: Opus or Yago
+- Why this rank: a third event loop, with object lifetimes and SPA pods
+- Verify with: `cargo build && cargo test -p splinter-services audio::`, then a live-session run by Yago
+- Escalate if: a listener has to outlive its proxy in a way the crate does not allow. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: Yago
 
 ## Constraints
 
+- Snapshots only: publish whole state, and only when it changed.
+- No backend: keep the process alive. Publish `available: false` where the payload has that field; otherwise publish the empty snapshot and log once. Do not add fields to the frozen v1 payloads.
+- No wakeups at idle: react to signals, do not poll.
+- Do not unit-test the glue. Anything worth testing goes in the pure file.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] Nodes, volumes, mutes and defaults follow changes made in another mixer
+- [ ] Commands reach the thread over `pipewire::channel`
+- [ ] Survives a PipeWire restart
+- [ ] The thread stops cleanly on shutdown
+- [ ] `cargo build && cargo test -p splinter-services audio::` passes
+- [ ] Yago has run it on a live session
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/reference/zig-shell-ipc.md`
+- `docs/services.md` → Module contract
+
 
 ## Notes
 
@@ -87,5 +84,8 @@ closed_at: null
 
 - 2026-12-17T02:53:24.566Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:24.566Z -->
+
+- 2026-12-17T02:53:24.627Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:53:24.627Z -->
 
 <!-- docket:task-log:end -->
