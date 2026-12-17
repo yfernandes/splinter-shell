@@ -1,11 +1,11 @@
 ---
 id: w0-30-metrics-scripts
 title: W0-30 Metrics scripts
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: gemini
+owner_type: agent
+agent_id: gemini
 tags: [w0-runtime, c1, docs]
 created_at: 2026-12-17
 closed_at: null
@@ -73,5 +73,8 @@ Files:
 
 - 2026-12-17T02:53:57.283Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:53:57.283Z -->
+
+- 2026-12-17T20:27:16.359Z — gemini claimed task
+<!-- docket:event id=claim-2026-12-17T20:27:16.359Z -->
 
 <!-- docket:task-log:end -->

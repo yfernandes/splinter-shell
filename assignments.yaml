@@ -168,3 +168,15 @@
   claimed_at: 2026-12-17T20:22:47.836Z
   lease_until: 2026-12-17T22:22:47.830Z
   released_at: 2026-12-17T20:26:51.170Z
+- task_id: w0-30-metrics-scripts
+  status: active
+  owner: gemini
+  owner_type: agent
+  agent_id: gemini
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter
+  branch: null
+  claim_id: 110aa5ce-868e-41fd-9ee9-98f514b7e420
+  base_commit: 8f8dd06c099f6aae1e48e10e38de25cf1edc70ee
+  claimed_at: 2026-12-17T20:27:16.359Z
+  lease_until: 2026-12-17T22:27:16.354Z
+  released_at: null
