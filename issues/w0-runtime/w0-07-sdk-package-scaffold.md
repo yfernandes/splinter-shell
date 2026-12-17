@@ -69,6 +69,15 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-17 21:25 UTC — needs-review — gemini
+
+<!-- docket:note id=note-2026-12-17T21:25:12.215Z kind=needs-review -->
+
+Commit b049db1 on easy-tasks. Model: gemini-4-hydrogen-medium, 43 s, 0 retries. My fixes: none.
+Checked: all files, frozen install, typecheck, test, and a probe importing all five entry points under bun and a Vite build.
+Outside "Files": placeholder src/fixtures/index.ts, src/dom/index.ts and svelte src/vite.ts, so the exports resolve.
+Doubts: tsc skips test/ folders, because bun:test types need @types/bun (new dependency).
+
 ### History
 
 - 2026-12-17T02:53:53.958Z — task created by human
