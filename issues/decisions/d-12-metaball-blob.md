@@ -1,9 +1,9 @@
 ---
 id: d-12-metaball-blob
 title: D-12 Metaball blob
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
+owner: yago
 owner_type: human
 agent_id: null
 tags: [decisions, human, ui]
@@ -63,5 +63,8 @@ Recommendation from the roadmap: Custom Vello paint, after wave 1; drop if it co
 
 - 2026-12-17T02:54:08.903Z — task triaged needs-triage -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T02:54:08.903Z -->
+
+- 2026-12-17T18:32:00.937Z — yago claimed task
+<!-- docket:event id=claim-2026-12-17T18:32:00.937Z -->
 
 <!-- docket:task-log:end -->
