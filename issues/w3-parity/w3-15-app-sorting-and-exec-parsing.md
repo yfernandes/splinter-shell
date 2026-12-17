@@ -70,6 +70,15 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-17 22:11 UTC — needs-review — gemini
+
+<!-- docket:note id=note-2026-12-17T22:11:09.295Z kind=needs-review -->
+
+Commit 39aede7 on easy-tasks. Model: gemini-4-hydrogen-medium, 45 s, retries: 0.
+My changes: none
+Checked: 11 tests, clippy, fmt; mutations (no id tiebreak, wrong literal percent) fail
+Doubts: Exec is unescaped to one string as in zig; quoting and splitting into arguments is for the launch task, which must not pass it to a shell unexamined
+
 ### History
 
 - 2026-12-17T02:54:04.901Z — task created by human
