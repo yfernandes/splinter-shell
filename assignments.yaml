@@ -62,3 +62,13 @@
   claimed_at: 2026-12-17T18:32:00.047Z
   lease_until: null
   released_at: 2026-12-17T18:32:00.112Z
+- task_id: d-05-github-repository-names
+  status: active
+  owner: yago
+  owner_type: human
+  agent_id: null
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter
+  branch: null
+  claimed_at: 2026-12-17T18:32:00.170Z
+  lease_until: null
+  released_at: null

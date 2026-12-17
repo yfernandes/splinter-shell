@@ -1,9 +1,9 @@
 ---
 id: d-05-github-repository-names
 title: D-05 GitHub repository names
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
+owner: yago
 owner_type: human
 agent_id: null
 tags: [decisions, human, docs]
@@ -66,5 +66,8 @@ Recommendation from the roadmap: Rename the zig repo to `zig-shell`, push this o
 
 - 2026-12-17T02:54:08.171Z — task triaged needs-triage -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T02:54:08.171Z -->
+
+- 2026-12-17T18:32:00.170Z — yago claimed task
+<!-- docket:event id=claim-2026-12-17T18:32:00.170Z -->
 
 <!-- docket:task-log:end -->
