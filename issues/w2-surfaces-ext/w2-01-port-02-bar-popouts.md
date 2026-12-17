@@ -1,77 +1,64 @@
 ---
 id: w2-01-port-02-bar-popouts
 title: W2-01 PORT-02 Bar popouts
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w2-surfaces-ext]
+tags: [w2-surfaces-ext, c3, live-session, ui]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [G1-03](../g1-text-input/g1-03-fcitx5-run-and-text-input-decision.md) Fcitx5 run and text input decision; [W1-25](../w1-services/w1-25-svelte-shell-bar-on-live-data.md) Svelte-shell bar on live data
+
+Copied from blitz-spike PORT-02. Its result decides D-10.
+
+Port from:
+
+- `../svelte-shell/src/lib/modules/bar/popouts/`
+- `../blitz-spike/docs/port-log.md`
+
 ## Objective
+
+Port the bar popouts and find out which popup protocol works: `xdg_popup` on the layer surface, or a layer surface.
+
+Files:
+
+- `../svelte-shell/src/lib/modules/bar/popouts/`
+- `crates/splinter-ui/src/popup.rs` (prototype)
+- `../blitz-spike/docs/port-log.md` (porting changes)
+
+## Model routing
+
+- Complexity: c3
+- Suggested agent: Opus or Yago
+- Why this rank: popup grabs, clipping and stacking are untested in Blitz
+- Verify with: `cd ../svelte-shell && bun run check && bun run build`, then a live-session run by Yago
+- Escalate if: clipping needs a Blitz fix over a day. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: Yago
 
 ## Constraints
 
+- Log changes in `../blitz-spike/docs/port-log.md`.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] At least one popout opens from the bar and positions correctly
+- [ ] Clipping and stacking (`overflow`, `z-index`) work, or the gaps are recorded
+- [ ] Port-log totals updated
+- [ ] Both protocols tried, with a short comparison written into D-10
+- [ ] `cd ../svelte-shell && bun run check && bun run build` passes
+- [ ] Yago has run it on a live session
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `../blitz-spike/tasks/issues/port/port-02-bar-popouts.md`
+- `docs/architecture.md` → Surfaces
+
 
 ## Notes
 
@@ -87,5 +74,8 @@ closed_at: null
 
 - 2026-12-17T02:54:01.634Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:01.634Z -->
+
+- 2026-12-17T02:54:01.712Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:54:01.712Z -->
 
 <!-- docket:task-log:end -->
