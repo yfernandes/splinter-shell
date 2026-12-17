@@ -7,8 +7,6 @@ Canonical tracker for planning and execution state.
 ### Planned
 
 ### Active
-- [-] [D-07 Lua command form](issues/decisions/d-07-lua-command-form.md) (id:d-07-lua-command-form) — yago since 2026-12-17
-
 ### Completed
 
 ### Deferred
