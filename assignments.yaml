@@ -253,7 +253,7 @@
   lease_until: 2026-12-17T23:24:31.918Z
   released_at: 2026-12-17T21:28:22.820Z
 - task_id: w0-09-sdk-dom-host-environment
-  status: active
+  status: released
   owner: gemini
   owner_type: agent
   agent_id: gemini
@@ -263,7 +263,7 @@
   base_commit: 8863d02a5b260a3aa63a4039dec956b149d542f8
   claimed_at: 2026-12-17T21:25:12.395Z
   lease_until: 2026-12-17T23:25:12.390Z
-  released_at: null
+  released_at: 2026-12-17T21:29:05.881Z
 - task_id: w0-17-config-layering-and-merge
   status: active
   owner: gemini

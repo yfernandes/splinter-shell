@@ -1,11 +1,11 @@
 ---
 id: w0-09-sdk-dom-host-environment
 title: W0-09 SDK DOM host environment
-status: in-progress
+status: open
 priority: P2
-owner: gemini
-owner_type: agent
-agent_id: gemini
+owner: human
+owner_type: human
+agent_id: null
 tags: [w0-runtime, c1, sdk, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -85,5 +85,8 @@ Doubts: a 0 ms interval first fires after 0 ms and only then every 1 ms; kept fr
 
 - 2026-12-17T21:25:12.395Z — gemini claimed task
 <!-- docket:event id=claim-2026-12-17T21:25:12.395Z -->
+
+- 2026-12-17T21:29:05.881Z — gemini released task
+<!-- docket:event id=release-2026-12-17T21:29:05.881Z -->
 
 <!-- docket:task-log:end -->
