@@ -1,77 +1,59 @@
 ---
 id: w0-30-metrics-scripts
 title: W0-30 Metrics scripts
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w0-runtime]
+tags: [w0-runtime, c1, docs]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+Port from:
+
+- `../blitz-spike/metrics/scripts/`
+
 ## Objective
+
+Copy the measurement scripts and point them at the `splinter` binary.
+
+Files:
+
+- `metrics/scripts/collect-metrics.py`
+- `metrics/scripts/run-memory.py`
+- `metrics/scripts/measure-wakeups.py`
+- `metrics/README.md`
+
+## Model routing
+
+- Complexity: c1
+- Suggested agent: Haiku, Gemini Flash or Codex mini
+- Why this rank: a copy with renamed commands
+- Verify with: `python3 metrics/scripts/run-memory.py summarize ../blitz-spike/metrics/runs/laptop/bs06-1mon`
+- Escalate if: the first-frame or process matching no longer works. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Do not copy the recorded runs.
+- Do not change how PSS is computed.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] `summarize` on the spike run prints the same numbers as the original script
+- [ ] Run commands use `splinter <shell>` instead of the spike flags
+- [ ] 20-minute steady run, median of the last 10 minutes, as in the memory gate
+- [ ] The README says how to run the gate
+- [ ] `python3 metrics/scripts/run-memory.py summarize ../blitz-spike/metrics/runs/laptop/bs06-1mon` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/roadmap.md` → Memory gate
+
 
 ## Notes
 
@@ -87,5 +69,8 @@ closed_at: null
 
 - 2026-12-17T02:53:57.213Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:57.213Z -->
+
+- 2026-12-17T02:53:57.283Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:53:57.283Z -->
 
 <!-- docket:task-log:end -->
