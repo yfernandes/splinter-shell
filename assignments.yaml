@@ -373,7 +373,7 @@
   lease_until: 2026-12-18T00:00:20.842Z
   released_at: 2026-12-17T22:02:33.134Z
 - task_id: w1-05-audio-volume-and-node-state
-  status: active
+  status: released
   owner: gemini
   owner_type: agent
   agent_id: gemini
@@ -383,7 +383,7 @@
   base_commit: 27b4f8eca9600d28987de9d5953fe1198664fed1
   claimed_at: 2026-12-17T22:01:14.369Z
   lease_until: 2026-12-18T00:01:14.362Z
-  released_at: null
+  released_at: 2026-12-17T22:06:15.917Z
 - task_id: w1-08-mpris-player-state
   status: active
   owner: gemini

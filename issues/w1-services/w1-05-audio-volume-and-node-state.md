@@ -1,11 +1,11 @@
 ---
 id: w1-05-audio-volume-and-node-state
 title: W1-05 Audio volume and node state
-status: in-progress
+status: open
 priority: P2
-owner: gemini
-owner_type: agent
-agent_id: gemini
+owner: human
+owner_type: human
+agent_id: null
 tags: [w1-services, c1, services]
 created_at: 2026-12-17
 closed_at: null
@@ -88,5 +88,8 @@ Doubts: audio.sink.default has no zig source: it's the default sink's volume as 
 
 - 2026-12-17T22:01:14.369Z — gemini claimed task
 <!-- docket:event id=claim-2026-12-17T22:01:14.369Z -->
+
+- 2026-12-17T22:06:15.917Z — gemini released task
+<!-- docket:event id=release-2026-12-17T22:06:15.917Z -->
 
 <!-- docket:task-log:end -->
