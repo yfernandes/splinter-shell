@@ -1,77 +1,62 @@
 ---
 id: w2-06-lua-runtime-and-config-layer
 title: W2-06 Lua runtime and config layer
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w2-surfaces-ext]
+tags: [w2-surfaces-ext, c2, config]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-16](../w0-runtime/w0-16-manifest-file-loading.md) Manifest file loading; [W0-17](../w0-runtime/w0-17-config-layering-and-merge.md) Config layering and merge; [W0-19](../w0-runtime/w0-19-binary-wiring-and-main-loop.md) Binary wiring and main loop
+
+Port from:
+
+- `../zig-shell/src/core/lua/vm.zig`
+- `../zig-shell/src/core/lua/config_extract.zig`
+- `../zig-shell/src/core/lua/lua.zig`
+- `../zig-shell/docs/lua-config.md`
+
 ## Objective
+
+Run `shell.lua` in a sandboxed VM and take config from it as the last layer.
+
+Files:
+
+- `crates/splinter/src/lua/mod.rs`
+- `crates/splinter/src/lua/config.rs`
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: errors need file and line, and config has to pass the normal validation
+- Verify with: `cargo test -p splinter lua::`
+- Escalate if: serde conversion loses which fields were present. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] `return {...}` and `config({...})` both work; the last `config()` wins
+- [ ] `os`, `io`, `package` and `debug` are gone, with a test
+- [ ] Errors carry file and line and keep the running config
+- [ ] `toml(path)` loads through the W0-16 loader
+- [ ] `cargo test -p splinter lua::` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/sdk.md` → Lua
+- `docs/config.md` → Layering
+
 
 ## Notes
 
@@ -87,5 +72,8 @@ closed_at: null
 
 - 2026-12-17T02:54:02.349Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:02.349Z -->
+
+- 2026-12-17T02:54:02.416Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:54:02.416Z -->
 
 <!-- docket:task-log:end -->
