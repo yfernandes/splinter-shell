@@ -1,77 +1,49 @@
 ---
 id: d-12-metaball-blob
 title: D-12 Metaball blob
-status: needs-triage
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [decisions]
+tags: [decisions, human, ui]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+Open decision 12 in `docs/roadmap.md`. Cosmetic; nothing waits on this. The work is listed as Later.
+
+No task waits on this.
+
 ## Objective
+
+Decide: Metaball blob.
+
+Recommendation from the roadmap: Custom Vello paint, after wave 1; drop if it costs more than a few days.
+
+## Model routing
+
+- Complexity: human
+- Suggested agent: Yago
+- Why this rank: a decision only Yago can make
+- Verify with: `docs/roadmap.md` records the decision
+- Escalate if: not applicable
+- Reviewer: Yago
 
 ## Constraints
 
+- Only Yago closes this. Agents may add options or evidence as notes.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] The decision is recorded in `docs/roadmap.md` and in the specs listed below
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/migration.md`
+
 
 ## Notes
 
@@ -87,5 +59,8 @@ closed_at: null
 
 - 2026-12-17T02:54:08.848Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:08.848Z -->
+
+- 2026-12-17T02:54:08.903Z — task triaged needs-triage -> ready-for-human
+<!-- docket:event id=triage-2026-12-17T02:54:08.903Z -->
 
 <!-- docket:task-log:end -->
