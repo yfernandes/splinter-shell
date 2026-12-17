@@ -301,7 +301,7 @@
   lease_until: 2026-12-17T23:32:02.342Z
   released_at: 2026-12-17T21:50:06.140Z
 - task_id: w0-35-shared-ui-state-channel
-  status: active
+  status: released
   owner: gemini
   owner_type: agent
   agent_id: gemini
@@ -311,4 +311,4 @@
   base_commit: ab1a08118cc9aefce24c6fb5357ca7e52e5cd5ce
   claimed_at: 2026-12-17T21:50:23.647Z
   lease_until: 2026-12-17T23:50:23.640Z
-  released_at: null
+  released_at: 2026-12-17T21:52:18.179Z

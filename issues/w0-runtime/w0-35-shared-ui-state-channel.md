@@ -1,11 +1,11 @@
 ---
 id: w0-35-shared-ui-state-channel
 title: W0-35 Shared UI state channel
-status: in-progress
+status: open
 priority: P2
-owner: gemini
-owner_type: agent
-agent_id: gemini
+owner: human
+owner_type: human
+agent_id: null
 tags: [w0-runtime, c1, ipc, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -92,5 +92,8 @@ Doubts: the owner of the broker must call UiState::run after Broker::handle, or 
 
 - 2026-12-17T21:50:23.647Z — gemini claimed task
 <!-- docket:event id=claim-2026-12-17T21:50:23.647Z -->
+
+- 2026-12-17T21:52:18.179Z — gemini released task
+<!-- docket:event id=release-2026-12-17T21:52:18.179Z -->
 
 <!-- docket:task-log:end -->
