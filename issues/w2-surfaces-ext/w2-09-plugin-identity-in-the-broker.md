@@ -1,77 +1,60 @@
 ---
 id: w2-09-plugin-identity-in-the-broker
 title: W2-09 Plugin identity in the broker
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w2-surfaces-ext]
+tags: [w2-surfaces-ext, c2, ipc]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-04](../w0-runtime/w0-04-broker-core.md) Broker core; [W0-24](../w0-runtime/w0-24-ipc-socket-server.md) IPC socket server
+
+Port from:
+
+- `../zig-shell/src/core/ipc/broker.zig` (`identifyPlugin`, `onPluginDisconnected`)
+- `../zig-shell/src/core/ipc/broker_tests.zig`
+- `../zig-shell/docs/plugin-protocol.md`
+
 ## Objective
+
+Port the `identify` handshake and the `ext.*` namespace rules.
+
+Files:
+
+- `crates/splinter-ipc/src/broker.rs`
+- `crates/splinter-ipc/src/plugin.rs`
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: commands now route to a remote client and back
+- Verify with: `cargo test -p splinter-ipc plugin::`
+- Escalate if: the command path assumes in-process handlers. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] The 4 plugin tests from `broker_tests.zig` are ported: identify success, `ext.*` publish, disconnect cleanup, wrong namespace
+- [ ] Commands reach the owning plugin and its reply goes back to the caller
+- [ ] A plugin that disconnects with a command in flight causes an error reply
+- [ ] Duplicate names and a newer `min_core_version` are refused
+- [ ] `cargo test -p splinter-ipc plugin::` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/services.md` → Plugins
+
 
 ## Notes
 
@@ -87,5 +70,8 @@ closed_at: null
 
 - 2026-12-17T02:54:02.779Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:02.779Z -->
+
+- 2026-12-17T02:54:02.848Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:54:02.848Z -->
 
 <!-- docket:task-log:end -->
