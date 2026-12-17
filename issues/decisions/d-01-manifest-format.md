@@ -1,9 +1,9 @@
 ---
 id: d-01-manifest-format
 title: D-01 Manifest format
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
+owner: yago
 owner_type: human
 agent_id: null
 tags: [decisions, human, config]
@@ -67,5 +67,8 @@ Recommendation from the roadmap: TOML. `serde_yaml` is deprecated; `toml` is alr
 
 - 2026-12-17T02:54:07.861Z — task triaged needs-triage -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T02:54:07.861Z -->
+
+- 2026-12-17T18:31:59.656Z — yago claimed task
+<!-- docket:event id=claim-2026-12-17T18:31:59.656Z -->
 
 <!-- docket:task-log:end -->
