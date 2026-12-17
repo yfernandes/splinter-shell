@@ -1,77 +1,62 @@
 ---
 id: w0-14-config-structs-and-validation
 title: W0-14 Config structs and validation
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w0-runtime]
+tags: [w0-runtime, c1, config]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-01](../w0-runtime/w0-01-workspace-dependencies-and-crate-scaffolding.md) Workspace dependencies and crate scaffolding
+
+Port from:
+
+- `../zig-shell/src/core/config/config.zig`
+- `../zig-shell/src/core/config/manifest.zig`
+- `../zig-shell/src/core/config/tests.zig`
+
 ## Objective
+
+Define the serde structs for the manifest and config, with defaults and validation, independent of the file format.
+
+Files:
+
+- `crates/splinter/src/config/mod.rs`
+- `crates/splinter/src/config/types.rs`
+- `crates/splinter/src/config/validate.rs`
+
+## Model routing
+
+- Complexity: c1
+- Suggested agent: Haiku, Gemini Flash or Codex mini
+- Why this rank: the spec lists every field
+- Verify with: `cargo test -p splinter config::`
+- Escalate if: a field in `docs/config.md` has no clear type or default. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] Every field in the `docs/config.md` example exists, with the same names and defaults
+- [ ] `app_id` accepts only `[a-z0-9-]+`; the zig `validateAppId` tests are ported
+- [ ] Duplicate surface names, unknown anchors, layers and keyboard modes are rejected with a message naming the field
+- [ ] Tests deserialize from `serde_json`, so they do not depend on D-01
+- [ ] Presence of a field is kept, so layers can merge by presence
+- [ ] `cargo test -p splinter config::` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/config.md` → shell.toml
+
 
 ## Notes
 
@@ -87,5 +72,8 @@ closed_at: null
 
 - 2026-12-17T02:53:54.940Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:54.940Z -->
+
+- 2026-12-17T02:53:55.014Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:53:55.014Z -->
 
 <!-- docket:task-log:end -->
