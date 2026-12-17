@@ -1,77 +1,71 @@
 ---
 id: w3-10-session-lock
 title: W3-10 Session lock
-status: needs-triage
+status: needs-info
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w3-parity]
+tags: [w3-parity, c3, live-session, ui, services]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [G1-03](../g1-text-input/g1-03-fcitx5-run-and-text-input-decision.md) Fcitx5 run and text input decision; [W0-20](../w0-runtime/w0-20-surfaces-from-config-on-every-output.md) Surfaces from config on every output; [W3-01](../w3-parity/w3-01-schema-for-toplevels-idle-and-auth.md) Schema for toplevels idle and auth; [W3-09](../w3-parity/w3-09-pam-authentication-service.md) PAM authentication service
+
+**Needs info:** the specs do not say how a shell declares its lock surface in `shell.toml`; `[[surfaces]]` only describes layer surfaces.
+
+Port from:
+
+- `../zig-shell/src/services/session_lock/session_lock.c`
+- `../zig-shell/src/services/session_lock/service.zig`
+
 ## Objective
+
+Lock the session with ext-session-lock and render one Blitz surface per output.
+
+Files:
+
+- `crates/splinter-ui/src/lock.rs`
+- `crates/splinter-ui/src/surface.rs`
+
+Spec rows from `docs/services.md`:
+
+| Module | Events | Commands | Thread | Crate | Wave |
+| --- | --- | --- | --- | --- | --- |
+| session lock | `session.state` | `session.lock`, `.unlock` | M | SCTK session_lock | 3 |
+
+Owns: `session.state`, `session.lock`, `session.unlock`
+
+## Model routing
+
+- Complexity: c3
+- Suggested agent: Opus or Yago
+- Why this rank: a security boundary: a crash or missed output must not expose the session
+- Verify with: `cargo build && cargo test -p splinter-ui lock::`, then a live-session run by Yago
+- Escalate if: unlocking can happen on any path without a successful `auth.result`. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: Yago
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] `session.unlock` is refused unless `auth.result { ok: true }` arrived for this lock's conversation
+- [ ] A monitor plugged in while locked gets a lock surface
+- [ ] If the process dies, the compositor keeps the session locked
+- [ ] The unlock rule is a pure, tested function
+- [ ] `cargo build && cargo test -p splinter-ui lock::` passes
+- [ ] Yago has run it on a live session
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/services.md` → Auth and session
+- `docs/architecture.md` → Surfaces
+
 
 ## Notes
 
@@ -87,5 +81,8 @@ closed_at: null
 
 - 2026-12-17T02:54:04.383Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:04.383Z -->
+
+- 2026-12-17T02:54:04.436Z — task triaged needs-triage -> needs-info
+<!-- docket:event id=triage-2026-12-17T02:54:04.436Z -->
 
 <!-- docket:task-log:end -->
