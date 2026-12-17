@@ -1,11 +1,11 @@
 ---
 id: w1-15-network-state-mapping
 title: W1-15 Network state mapping
-status: in-progress
+status: open
 priority: P2
-owner: gemini
-owner_type: agent
-agent_id: gemini
+owner: human
+owner_type: human
+agent_id: null
 tags: [w1-services, c1, services]
 created_at: 2026-12-17
 closed_at: null
@@ -87,5 +87,8 @@ Doubts: network.state is not mapped here (it isn't in the zig functions the issu
 
 - 2026-12-17T22:06:19.571Z — gemini claimed task
 <!-- docket:event id=claim-2026-12-17T22:06:19.571Z -->
+
+- 2026-12-17T22:11:08.624Z — gemini released task
+<!-- docket:event id=release-2026-12-17T22:11:08.624Z -->
 
 <!-- docket:task-log:end -->

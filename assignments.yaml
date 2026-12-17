@@ -421,7 +421,7 @@
   lease_until: 2026-12-18T00:04:32.063Z
   released_at: 2026-12-17T22:06:16.677Z
 - task_id: w1-15-network-state-mapping
-  status: active
+  status: released
   owner: gemini
   owner_type: agent
   agent_id: gemini
@@ -431,7 +431,7 @@
   base_commit: 78aa75f82c15acc2632b01d0066dc6e408e6023e
   claimed_at: 2026-12-17T22:06:19.571Z
   lease_until: 2026-12-18T00:06:19.565Z
-  released_at: null
+  released_at: 2026-12-17T22:11:08.624Z
 - task_id: w1-17-bluetooth-state-mapping
   status: active
   owner: gemini
