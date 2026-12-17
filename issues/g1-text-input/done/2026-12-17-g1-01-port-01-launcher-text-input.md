@@ -1,14 +1,14 @@
 ---
 id: g1-01-port-01-launcher-text-input
 title: G1-01 PORT-01 Launcher text input
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [g1-text-input, c3, live-session, ui]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-17
 ---
 
 ## Context
@@ -71,6 +71,9 @@ Files:
 
 ### Commits
 
+- `f8fe5b92dcb8` G1-01: type in the launcher and list the text input gaps
+<!-- docket:commit hash=f8fe5b92dcb8d744e560645c1e73bd98ed300865 -->
+
 ### Implementation Notes
 
 #### 2026-12-17 16:02 UTC — implementation — claude
@@ -95,5 +98,8 @@ Yago ran --launcher on a live Hyprland session on 2026-12-17 and reported everyt
 
 - 2026-12-17T15:58:06.974Z — claude claimed task
 <!-- docket:event id=claim-2026-12-17T15:58:06.974Z -->
+
+- 2026-12-17 — task closed by claude
+<!-- docket:event id=close-2026-12-17 -->
 
 <!-- docket:task-log:end -->
