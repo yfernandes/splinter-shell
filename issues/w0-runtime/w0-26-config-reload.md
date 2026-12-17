@@ -1,77 +1,63 @@
 ---
 id: w0-26-config-reload
 title: W0-26 Config reload
-status: needs-triage
+status: needs-info
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w0-runtime]
+tags: [w0-runtime, c3, live-session, config, ui]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-17](../w0-runtime/w0-17-config-layering-and-merge.md) Config layering and merge; [W0-19](../w0-runtime/w0-19-binary-wiring-and-main-loop.md) Binary wiring and main loop; [W0-20](../w0-runtime/w0-20-surfaces-from-config-on-every-output.md) Surfaces from config on every output; [W0-25](../w0-runtime/w0-25-splinter-ctl-get-sub-and-cmd.md) Splinter ctl get sub and cmd
+
+**Needs info:** the specs do not say how `ctl reload` reaches the daemon (a bus command and its name, or a signal).
+
+Port from:
+
+- `../zig-shell/docs/shell-manifest.md`
+
 ## Objective
+
+Re-read all layers on SIGHUP or `splinter ctl reload` and apply only what changed.
+
+Files:
+
+- `crates/splinter/src/reload.rs`
+- `crates/splinter/src/ctl.rs`
+
+Owns: `config.error`
+
+## Model routing
+
+- Complexity: c3
+- Suggested agent: Opus or Yago
+- Why this rank: running surfaces have to be matched to changed config without restarting the rest
+- Verify with: `cargo test -p splinter reload::`, then a live-session run by Yago
+- Escalate if: an unchanged surface loses its state. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: Yago
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] The diff (settings, surfaces, plugins) is pure and tested
+- [ ] `[settings]` changes publish `config.settings`
+- [ ] Only changed surfaces are recreated
+- [ ] Invalid config keeps the running one, logs, and publishes `config.error`
+- [ ] `cargo test -p splinter reload::` passes
+- [ ] Yago has run it on a live session
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/config.md` → Reload
+
 
 ## Notes
 
@@ -87,5 +73,8 @@ closed_at: null
 
 - 2026-12-17T02:53:56.653Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:56.653Z -->
+
+- 2026-12-17T02:53:56.726Z — task triaged needs-triage -> needs-info
+<!-- docket:event id=triage-2026-12-17T02:53:56.726Z -->
 
 <!-- docket:task-log:end -->
