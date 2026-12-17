@@ -65,6 +65,15 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-17 21:55 UTC — needs-review — gemini
+
+<!-- docket:note id=note-2026-12-17T21:55:27.786Z kind=needs-review -->
+
+Commit 88e2872 on easy-tasks. Model: gemini-4-hydrogen-medium, 102 s, retries: 0.
+My changes: doc comments only: units (0 to 1, 0 to 100) and what active means
+Checked: 76 tests, clippy, fmt, every shape compared with schema.zig and the reference; mutation (unknown fields allowed) fails its test
+Doubts: The log of the run that wrote the files is lost: I edited my run helper while it was running, so the worker ran twice and the second run, which only read and tested, overwrote the log. Denials and .git access in the first run can't be checked. Required fields have no test each: making one optional is not noticed
+
 ### History
 
 - 2026-12-17T02:53:57.918Z — task created by human
