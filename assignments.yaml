@@ -288,3 +288,15 @@
   claimed_at: 2026-12-17T21:29:05.984Z
   lease_until: 2026-12-17T23:29:05.979Z
   released_at: null
+- task_id: w0-06-generated-typescript-channel-types
+  status: active
+  owner: gemini
+  owner_type: agent
+  agent_id: gemini
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/a-bus
+  branch: easy-tasks-a-bus
+  claim_id: 73d61750-e63d-4fdc-bc5a-b7f678f50e0e
+  base_commit: 2347f9ce6837cda3d145fbae31c8cd34c4213308
+  claimed_at: 2026-12-17T21:32:02.349Z
+  lease_until: 2026-12-17T23:32:02.342Z
+  released_at: null
