@@ -58,6 +58,14 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-17 21:34 UTC — needs-review — gemini
+
+<!-- docket:note id=note-2026-12-17T21:34:06.463Z kind=needs-review -->
+
+Commit ec3afe2 on easy-tasks. Model: gemini-4-hydrogen-medium, 38 s, 0 retries. My fixes: none.
+Checked: whole diff, 5 tests, clippy, fmt. Changing one package version makes the test fail.
+Doubts: none. Outside "Files": a Versions section in packages/sdk/README.md, which the criteria ask for.
+
 ### History
 
 - 2026-12-17T02:54:07.084Z — task created by human
