@@ -1,77 +1,66 @@
 ---
 id: w0-21-monitors-channel
 title: W0-21 Monitors channel
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w0-runtime]
+tags: [w0-runtime, c2, live-session, ui, ipc]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-03](../w0-runtime/w0-03-schema-registry-and-shell-channels.md) Schema registry and shell channels; [W0-19](../w0-runtime/w0-19-binary-wiring-and-main-loop.md) Binary wiring and main loop; [W0-20](../w0-runtime/w0-20-surfaces-from-config-on-every-output.md) Surfaces from config on every output
+
+Port from:
+
+- `../zig-shell/src/core/output/manager.zig` (`buildMonitorPayload`)
+
 ## Objective
+
+Publish the connected outputs.
+
+Files:
+
+- `crates/splinter-ui/src/outputs.rs`
+
+Spec rows from `docs/services.md`:
+
+| Module | Events | Commands | Wave |
+| --- | --- | --- | --- |
+| outputs | `shell.monitors` | | 0 |
+
+Owns: `shell.monitors`
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: SCTK output info arrives in several events
+- Verify with: `cargo test -p splinter-ui outputs::`, then a live-session run by Yago
+- Escalate if: connector names are missing on some compositor. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] Publishes at startup and on every output change
+- [ ] Payload matches the reference: id, connector, position, size, scale
+- [ ] Building the payload from output records is pure and tested
+- [ ] Seen live with two monitors, one unplugged and replugged
+- [ ] `cargo test -p splinter-ui outputs::` passes
+- [ ] Yago has run it on a live session
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/reference/zig-shell-ipc.md`
+
 
 ## Notes
 
@@ -87,5 +76,8 @@ closed_at: null
 
 - 2026-12-17T02:53:55.938Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:55.938Z -->
+
+- 2026-12-17T02:53:56.007Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:53:56.007Z -->
 
 <!-- docket:task-log:end -->
