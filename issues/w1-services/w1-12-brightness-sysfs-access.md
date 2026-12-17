@@ -68,6 +68,15 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-17 22:06 UTC — needs-review — gemini
+
+<!-- docket:note id=note-2026-12-17T22:06:16.598Z kind=needs-review -->
+
+Commit 238944b on easy-tasks. Model: gemini-4-hydrogen-medium, 58 s, retries: 0.
+My changes: none
+Checked: 7 tests on a temporary sysfs tree, clippy, fmt; mutation (reverse order) fails
+Doubts: a raw value above max is clamped to 1 (zig returns an error); writing is left out because it goes through logind
+
 ### History
 
 - 2026-12-17T02:53:59.341Z — task created by human
