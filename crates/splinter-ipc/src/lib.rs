@@ -2,3 +2,8 @@
 //!
 //! Pure: no I/O, no Wayland, no tokio. The socket server and the JS and Lua bindings sit on
 //! top of it. Spec: `docs/architecture.md` → The bus.
+
+pub mod channel;
+pub mod envelope;
+
+pub use envelope::{Envelope, Error, ErrorCode, ErrorPayload, MessageType, VERSION};
