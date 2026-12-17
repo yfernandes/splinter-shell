@@ -1,7 +1,7 @@
 ---
 id: w1-21-notification-store
 title: W1-21 Notification store
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -90,5 +90,8 @@ Doubts: no 64 notification limit (the store has no limit at all); invoking an ac
 
 - 2026-12-17T22:11:09.126Z — gemini released task
 <!-- docket:event id=release-2026-12-17T22:11:09.126Z -->
+
+- 2026-12-17T22:11:09.177Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-17T22:11:09.177Z -->
 
 <!-- docket:task-log:end -->
