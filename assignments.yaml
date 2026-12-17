@@ -145,7 +145,7 @@
   lease_until: 2026-12-17T20:21:09.426Z
   released_at: 2026-12-17T19:51:09.545Z
 - task_id: w0-01-workspace-dependencies-and-crate-scaffolding
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -155,4 +155,4 @@
   base_commit: d0dbe09e55f1d66e0686d25807ef9061535e8afd
   claimed_at: 2026-12-17T19:57:29.177Z
   lease_until: 2026-12-17T21:57:29.171Z
-  released_at: null
+  released_at: 2026-12-17T20:18:01.381Z

@@ -1,14 +1,14 @@
 ---
 id: w0-01-workspace-dependencies-and-crate-scaffolding
 title: W0-01 Workspace dependencies and crate scaffolding
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c1, config]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-17
 ---
 
 ## Context
@@ -63,6 +63,9 @@ Files:
 
 ### Commits
 
+- `a8b850a01eef` build(w0-01): declare the workspace dependencies
+<!-- docket:commit hash=a8b850a01eef6e71e42c02f502083f162e55cd83 -->
+
 ### Implementation Notes
 
 ### History
@@ -75,5 +78,8 @@ Files:
 
 - 2026-12-17T19:57:29.177Z — claude claimed task
 <!-- docket:event id=claim-2026-12-17T19:57:29.177Z -->
+
+- 2026-12-17 — task closed by claude
+<!-- docket:event id=close-2026-12-17 -->
 
 <!-- docket:task-log:end -->
