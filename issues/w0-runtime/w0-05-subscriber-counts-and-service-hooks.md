@@ -1,77 +1,54 @@
 ---
 id: w0-05-subscriber-counts-and-service-hooks
 title: W0-05 Subscriber counts and service hooks
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w0-runtime]
+tags: [w0-runtime, c2, ipc]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-04](../w0-runtime/w0-04-broker-core.md) Broker core
+
 ## Objective
+
+Tell a service when its first subscriber arrives and its last one leaves, so polling services only run while watched.
+
+Files:
+
+- `crates/splinter-ipc/src/broker.rs`
+- `crates/splinter-ipc/src/interest.rs`
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: no source to port, and prefix subscriptions make the counting subtle
+- Verify with: `cargo test -p splinter-ipc interest::`
+- Escalate if: counts need to know about service internals. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] Subscribing to `system.*` counts for every `system.` channel
+- [ ] First and last transitions fire exactly once, including when a client disconnects without unsubscribing
+- [ ] Duplicate subscriptions from one client do not double-count
+- [ ] `cargo test -p splinter-ipc interest::` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/architecture.md` → Process and threads
+- `docs/services.md` → Module contract
+
 
 ## Notes
 
@@ -87,5 +64,8 @@ closed_at: null
 
 - 2026-12-17T02:53:53.680Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:53.680Z -->
+
+- 2026-12-17T02:53:53.751Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:53:53.751Z -->
 
 <!-- docket:task-log:end -->
