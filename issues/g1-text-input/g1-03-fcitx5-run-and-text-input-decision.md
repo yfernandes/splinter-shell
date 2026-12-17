@@ -1,77 +1,52 @@
 ---
 id: g1-03-fcitx5-run-and-text-input-decision
 title: G1-03 Fcitx5 run and text input decision
-status: needs-triage
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [g1-text-input]
+tags: [g1-text-input, human, live-session, ui]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [G1-01](../g1-text-input/g1-01-port-01-launcher-text-input.md) PORT-01 Launcher text input; [G1-02](../g1-text-input/g1-02-input-method-events-through-text-input-v3.md) Input method events through text-input-v3
+
 ## Objective
+
+Test IME on a live session and choose what happens to each gap over a day: patch Blitz, wait for upstream, or GPUI.
+
+Files:
+
+- `../blitz-spike/docs/results.md` (results and the decision)
+
+## Model routing
+
+- Complexity: human
+- Suggested agent: Yago
+- Why this rank: needs fcitx5, a live compositor and a go/no-go decision
+- Verify with: manual: fcitx5 with a compose sequence and one CJK input method
+- Escalate if: not applicable
+- Reviewer: Yago
 
 ## Constraints
 
+- Run on a live session by Yago; an agent may prepare the commands.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] IME (for example fcitx5 with a compose or CJK input) tested and the result recorded
+- [ ] Total size of the text input and IME work added to `docs/results.md` → How much of Blitz we fix ourselves
+- [ ] If any fix is over about a day, Yago has chosen between patching, waiting for upstream and GPUI
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `../blitz-spike/tasks/issues/port/port-01-launcher-text-input-and-ime.md`
+- `docs/roadmap.md` → Gate G1
+
 
 ## Notes
 
@@ -87,5 +62,8 @@ closed_at: null
 
 - 2026-12-17T02:53:53.128Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:53.128Z -->
+
+- 2026-12-17T02:53:53.197Z — task triaged needs-triage -> ready-for-human
+<!-- docket:event id=triage-2026-12-17T02:53:53.197Z -->
 
 <!-- docket:task-log:end -->
