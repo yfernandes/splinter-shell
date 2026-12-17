@@ -1,9 +1,9 @@
 ---
 id: d-11-vello-gpu-support
 title: D-11 Vello GPU support
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
+owner: yago
 owner_type: human
 agent_id: null
 tags: [decisions, human, ui]
@@ -63,5 +63,8 @@ Recommendation from the roadmap: Stay CPU-only until someone fixes the per-surfa
 
 - 2026-12-17T02:54:08.800Z — task triaged needs-triage -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T02:54:08.800Z -->
+
+- 2026-12-17T18:32:00.809Z — yago claimed task
+<!-- docket:event id=claim-2026-12-17T18:32:00.809Z -->
 
 <!-- docket:task-log:end -->

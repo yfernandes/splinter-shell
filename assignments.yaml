@@ -112,3 +112,13 @@
   claimed_at: 2026-12-17T18:32:00.680Z
   lease_until: null
   released_at: 2026-12-17T18:32:00.750Z
+- task_id: d-11-vello-gpu-support
+  status: active
+  owner: yago
+  owner_type: human
+  agent_id: null
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter
+  branch: null
+  claimed_at: 2026-12-17T18:32:00.809Z
+  lease_until: null
+  released_at: null
