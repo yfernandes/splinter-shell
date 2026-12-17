@@ -29,7 +29,7 @@ A shell loads from `shell.toml` and runs on live `shell.monitors`.
 
 In delivery order. `needs-info` tasks name what they wait for. `./task next` does not check dependencies: an agent has to check "After" in the issue before claiming.
 
-- [ ] [W0-01](w0-01-workspace-dependencies-and-crate-scaffolding.md) Workspace dependencies and crate scaffolding — `c1`, ready-for-agent
+- [x] [W0-01](done/2026-12-17-w0-01-workspace-dependencies-and-crate-scaffolding.md) Workspace dependencies and crate scaffolding — `c1`, done
 - [ ] [W0-02](w0-02-envelope-codec-and-channel-names.md) Envelope codec and channel names — `c1`, ready-for-agent
 - [ ] [W0-03](w0-03-schema-registry-and-shell-channels.md) Schema registry and shell channels — `c2`, ready-for-agent
 - [ ] [W0-04](w0-04-broker-core.md) Broker core — `c2`, ready-for-agent

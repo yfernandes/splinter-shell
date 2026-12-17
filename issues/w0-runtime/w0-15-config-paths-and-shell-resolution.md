@@ -13,7 +13,7 @@ closed_at: null
 
 ## Context
 
-After: [W0-01](../w0-runtime/w0-01-workspace-dependencies-and-crate-scaffolding.md) Workspace dependencies and crate scaffolding
+After: [W0-01](../w0-runtime/done/2026-12-17-w0-01-workspace-dependencies-and-crate-scaffolding.md) Workspace dependencies and crate scaffolding
 
 Port from:
 
