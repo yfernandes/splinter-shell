@@ -71,6 +71,36 @@ where
     T::deserialize(deserializer).map_err(|e| serde::de::Error::custom(format!("{field}: {e}")))
 }
 
+/// Named tables (`[surfaces.bar]`, `[plugins.x]`). Each entry must be a table: serde's derive
+/// would also accept a positional array such as `bar = [false]`.
+fn de_named_tables<'de, D, T>(deserializer: D) -> Result<BTreeMap<String, T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    struct TableOnly<T>(T);
+
+    impl<'de, T: Deserialize<'de>> Deserialize<'de> for TableOnly<T> {
+        fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+            struct Visitor<T>(std::marker::PhantomData<T>);
+            impl<'de, T: Deserialize<'de>> serde::de::Visitor<'de> for Visitor<T> {
+                type Value = T;
+                fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                    f.write_str("a table")
+                }
+                fn visit_map<A: serde::de::MapAccess<'de>>(self, map: A) -> Result<T, A::Error> {
+                    T::deserialize(serde::de::value::MapAccessDeserializer::new(map))
+                }
+            }
+            d.deserialize_map(Visitor(std::marker::PhantomData))
+                .map(TableOnly)
+        }
+    }
+
+    let tables = BTreeMap::<String, TableOnly<T>>::deserialize(deserializer)?;
+    Ok(tables.into_iter().map(|(k, v)| (k, v.0)).collect())
+}
+
 fn de_log_level<'de, D: Deserializer<'de>>(d: D) -> Result<Option<LogLevel>, D::Error> {
     de_with_field(d, "log_level")
 }
@@ -110,7 +140,9 @@ pub struct PartialConfig {
     pub log_level: Option<LogLevel>,
     #[serde(deserialize_with = "de_renderer")]
     pub renderer: Option<Renderer>,
+    #[serde(deserialize_with = "de_named_tables")]
     pub surfaces: BTreeMap<String, PartialSurface>,
+    #[serde(deserialize_with = "de_named_tables")]
     pub plugins: BTreeMap<String, PartialPlugin>,
     pub settings: serde_json::Map<String, serde_json::Value>,
 }
@@ -197,6 +229,23 @@ pub struct Plugin {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn named_tables_reject_positional_arrays() {
+        for json in [
+            r#"{"surfaces":{"bar":[false]}}"#,
+            r#"{"plugins":{"sysload":[false]}}"#,
+        ] {
+            let err = serde_json::from_str::<PartialConfig>(json).unwrap_err();
+            assert!(
+                err.to_string().contains("expected a table"),
+                "{json}: {err}"
+            );
+        }
+        let ok: PartialConfig =
+            serde_json::from_str(r#"{"surfaces":{"bar":{"enabled":false}}}"#).unwrap();
+        assert_eq!(ok.surfaces["bar"].enabled, Some(false));
+    }
 
     #[test]
     fn presence_distinguishes_default_from_absent() {
