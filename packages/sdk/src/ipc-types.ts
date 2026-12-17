@@ -188,12 +188,44 @@ visible: boolean,
  */
 monitor?: string | null, };
 
+/**
+ * Arguments for `ui.set`.
+ */
+export type UiSetArgs = { 
+/**
+ * State key under `ui.<key>`.
+ */
+key: string, 
+/**
+ * JSON value to store and publish (`null` is accepted).
+ */
+value: unknown, };
+
+/**
+ * Arguments for `ui.toggle`.
+ */
+export type UiToggleArgs = { 
+/**
+ * Boolean state key under `ui.<key>`.
+ */
+key: string, };
+
+/**
+ * Reply for `ui.toggle`.
+ */
+export type UiToggleReply = { 
+/**
+ * New boolean value after toggling.
+ */
+value: boolean, };
+
 export const IPC_VERSION = 1 as const;
 
 export type EventPayloads = {
   'config.error': ConfigError;
   'config.settings': ConfigSettings;
   'shell.monitors': MonitorList;
+  [key: `ui.${string}`]: unknown;
 };
 
 export type CommandArgs = {
@@ -202,6 +234,8 @@ export type CommandArgs = {
   'shell.surface.set_input_region': SetInputRegionArgs;
   'shell.surface.set_keyboard_mode': SetKeyboardModeArgs;
   'shell.surface.set_visible': SetVisibleArgs;
+  'ui.set': UiSetArgs;
+  'ui.toggle': UiToggleArgs;
 };
 
 export type CommandReplies = {
@@ -210,6 +244,8 @@ export type CommandReplies = {
   'shell.surface.set_input_region': OkReply;
   'shell.surface.set_keyboard_mode': OkReply;
   'shell.surface.set_visible': OkReply;
+  'ui.set': OkReply;
+  'ui.toggle': UiToggleReply;
 };
 
 export type EventChannel = keyof EventPayloads;

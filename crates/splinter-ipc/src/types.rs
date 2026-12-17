@@ -437,9 +437,10 @@ fn push_channel_map(out: &mut String, name: &str, entries: &BTreeMap<&str, Strin
     }
     out.push_str(" = {\n");
     for (channel, ts_type) in entries {
-        out.push_str("  '");
-        out.push_str(channel);
-        out.push_str("': ");
+        match channel.strip_suffix('*') {
+            Some(prefix) => out.push_str(&format!("  [key: `{prefix}${{string}}`]: ")),
+            None => out.push_str(&format!("  '{channel}': ")),
+        }
         out.push_str(ts_type);
         out.push_str(";\n");
     }
@@ -547,7 +548,10 @@ mod tests {
         let generated = typescript().unwrap();
 
         let event_keys = extract_map_keys(&generated, "EventPayloads");
-        let mut expected_events: Vec<&str> = schema::events().map(|spec| spec.channel).collect();
+        let mut expected_events: Vec<&str> = schema::events()
+            .map(|spec| spec.channel)
+            .filter(|channel| !channel.ends_with(".*"))
+            .collect();
         expected_events.sort_unstable();
         assert_eq!(event_keys, expected_events);
 
@@ -575,6 +579,16 @@ mod tests {
             typescript()
                 .unwrap()
                 .contains("payload: { code: ErrorCode; message: string };")
+        );
+    }
+
+    #[test]
+    fn shell_defined_names_become_an_index_signature() {
+        let specs = [event::<Value>("ui.*")];
+        let generated = render(&specs, &[]).unwrap();
+        assert!(
+            generated.contains("  [key: `ui.${string}`]: unknown;"),
+            "{generated}"
         );
     }
 
