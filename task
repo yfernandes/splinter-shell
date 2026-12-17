@@ -1,0 +1,2822 @@
+#!/usr/bin/env bun
+// @bun
+
+// src/commands.ts
+import {
+  existsSync as existsSync4,
+  mkdirSync as mkdirSync2,
+  readdirSync as readdirSync2,
+  readFileSync as readFileSync4,
+  realpathSync,
+  renameSync as renameSync2,
+  statSync as statSync2,
+  writeFileSync as writeFileSync2
+} from "fs";
+import { basename as basename3, join as join4 } from "path";
+import { createInterface } from "readline";
+var {$: $2 } = globalThis.Bun;
+
+// src/config.ts
+import { existsSync, readFileSync } from "fs";
+import { join } from "path";
+
+// src/protocol.ts
+var PROTOCOL_VERSION = 1;
+var EXIT_CODES = {
+  success: 0,
+  domain: 1,
+  usage: 2,
+  operational: 3
+};
+
+class ProtocolError extends Error {
+  code;
+  exitClass;
+  details;
+  constructor(code, message, exitClass, details) {
+    super(message);
+    this.code = code;
+    this.exitClass = exitClass;
+    this.details = details;
+    this.name = "ProtocolError";
+  }
+}
+
+class ConfigValidationError extends Error {
+  constructor(message, options) {
+    super(message, options);
+    this.name = "ConfigValidationError";
+  }
+}
+var jsonMode = false;
+function isJsonMode() {
+  return jsonMode;
+}
+function usageError(message, code = "INVALID_USAGE", details) {
+  throw new ProtocolError(code, message, "usage", details);
+}
+function domainError(message, code = "DOMAIN_ERROR", details) {
+  throw new ProtocolError(code, message, "domain", details);
+}
+function operationalError(message, code = "OPERATIONAL_ERROR", details) {
+  throw new ProtocolError(code, message, "operational", details);
+}
+function messageFor(value) {
+  return value instanceof Error ? value.message : String(value);
+}
+function classify(error) {
+  if (error instanceof ProtocolError)
+    return error;
+  const message = messageFor(error);
+  if (error instanceof ConfigValidationError)
+    return new ProtocolError("CONFIG_INVALID", message, "domain");
+  return new ProtocolError("OPERATIONAL_ERROR", message, "operational");
+}
+function line(value) {
+  return typeof value === "string" ? value : String(value);
+}
+async function runCommand(command, json, action) {
+  if (!json) {
+    try {
+      await action();
+      return EXIT_CODES.success;
+    } catch (error) {
+      const failure = classify(error);
+      console.error(failure.message);
+      return EXIT_CODES[failure.exitClass];
+    }
+  }
+  jsonMode = true;
+  const warnings = [];
+  const originalLog = console.log;
+  const originalWarn = console.warn;
+  const originalError = console.error;
+  const originalStdoutWrite = process.stdout.write.bind(process.stdout);
+  const originalStderrWrite = process.stderr.write.bind(process.stderr);
+  console.log = () => {};
+  console.warn = (...values) => warnings.push(values.map(line).join(" "));
+  console.error = (...values) => warnings.push(values.map(line).join(" "));
+  process.stdout.write = () => true;
+  process.stderr.write = (chunk) => {
+    const text = typeof chunk === "string" ? chunk : new TextDecoder().decode(chunk);
+    warnings.push(...text.split(`
+`).filter(Boolean));
+    return true;
+  };
+  let document;
+  let exitCode = EXIT_CODES.success;
+  try {
+    const data = await action();
+    document = {
+      protocol_version: PROTOCOL_VERSION,
+      ok: true,
+      command,
+      data: data ?? {},
+      warnings
+    };
+  } catch (error) {
+    const failure = classify(error);
+    exitCode = EXIT_CODES[failure.exitClass];
+    document = {
+      protocol_version: PROTOCOL_VERSION,
+      ok: false,
+      command,
+      error: {
+        code: failure.code,
+        message: failure.message,
+        ...failure.details ? { details: failure.details } : {}
+      },
+      ...warnings.length > 0 ? { warnings } : {}
+    };
+  } finally {
+    console.log = originalLog;
+    console.warn = originalWarn;
+    console.error = originalError;
+    process.stdout.write = originalStdoutWrite;
+    process.stderr.write = originalStderrWrite;
+    jsonMode = false;
+  }
+  originalStdoutWrite(`${JSON.stringify(document, null, 2)}
+`);
+  return exitCode;
+}
+
+// src/runtime.ts
+import { basename, dirname } from "path";
+var ROOT = basename(import.meta.dir) === "src" ? dirname(import.meta.dir) : import.meta.dir;
+
+// src/config.ts
+var DEFAULT_CONFIG = {
+  version: 1,
+  installation: { directory: "tasks", branch: "tasks" },
+  completion: {
+    acceptanceCriteria: "off",
+    relatedCommits: "off",
+    cleanWorktree: "off",
+    requireActiveAssignment: "off",
+    allowOverride: true,
+    allowSelfHostedCommitEvidence: false
+  }
+};
+function configPath() {
+  return process.env.DOCKET_CONFIG || join(ROOT, "docket.json");
+}
+function object(value, name) {
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    throw new ConfigValidationError(`${name} must be an object`);
+  return value;
+}
+function policy(value, name) {
+  if (value !== "off" && value !== "agents" && value !== "all")
+    throw new ConfigValidationError(`${name} must be one of: off, agents, all`);
+  return value;
+}
+function readFileConfig(path = configPath()) {
+  if (!existsSync(path))
+    return {};
+  let parsed;
+  try {
+    parsed = JSON.parse(readFileSync(path, "utf-8"));
+  } catch (error) {
+    throw new ConfigValidationError(`Invalid docket.json at ${path}: ${error instanceof Error ? error.message : error}`, { cause: error });
+  }
+  const root = object(parsed, "docket.json");
+  for (const key of Object.keys(root)) {
+    if (!new Set(["version", "installation", "completion"]).has(key))
+      throw new ConfigValidationError(`docket.json contains unknown key '${key}'`);
+  }
+  if (root.version !== 1)
+    throw new ConfigValidationError("docket.json version must be 1");
+  const result = { version: 1 };
+  if (root.installation !== undefined) {
+    const installation = object(root.installation, "installation");
+    for (const key of Object.keys(installation)) {
+      if (key !== "directory" && key !== "branch")
+        throw new ConfigValidationError(`installation contains unknown key '${key}'`);
+    }
+    if (installation.directory !== undefined && typeof installation.directory !== "string")
+      throw new ConfigValidationError("installation.directory must be a string");
+    if (installation.branch !== undefined && typeof installation.branch !== "string")
+      throw new ConfigValidationError("installation.branch must be a string");
+    result.installation = installation;
+  }
+  if (root.completion !== undefined) {
+    const completion = object(root.completion, "completion");
+    for (const key of Object.keys(completion)) {
+      if (!new Set([
+        "acceptanceCriteria",
+        "relatedCommits",
+        "cleanWorktree",
+        "requireActiveAssignment",
+        "allowOverride",
+        "allowSelfHostedCommitEvidence"
+      ]).has(key))
+        throw new ConfigValidationError(`completion contains unknown key '${key}'`);
+    }
+    const policies = [
+      "acceptanceCriteria",
+      "relatedCommits",
+      "cleanWorktree",
+      "requireActiveAssignment"
+    ];
+    for (const key of policies)
+      if (completion[key] !== undefined)
+        policy(completion[key], `completion.${key}`);
+    if (completion.allowOverride !== undefined && typeof completion.allowOverride !== "boolean")
+      throw new ConfigValidationError("completion.allowOverride must be a boolean");
+    if (completion.allowSelfHostedCommitEvidence !== undefined && typeof completion.allowSelfHostedCommitEvidence !== "boolean")
+      throw new ConfigValidationError("completion.allowSelfHostedCommitEvidence must be a boolean");
+    result.completion = completion;
+  }
+  return result;
+}
+function effectiveConfig(overrides = {}) {
+  const file = readFileConfig();
+  return {
+    version: 1,
+    installation: {
+      directory: overrides.directory ?? process.env.DOCKET_DIR ?? file.installation?.directory ?? DEFAULT_CONFIG.installation.directory,
+      branch: overrides.branch ?? process.env.DOCKET_BRANCH ?? file.installation?.branch ?? DEFAULT_CONFIG.installation.branch
+    },
+    completion: { ...DEFAULT_CONFIG.completion, ...file.completion }
+  };
+}
+function policyApplies(policy2, assignment) {
+  return policy2 === "all" || policy2 === "agents" && assignment?.owner_type === "agent";
+}
+
+// src/fixtures.ts
+import { existsSync as existsSync2, readFileSync as readFileSync2 } from "fs";
+import { join as join2 } from "path";
+var NAME = /^[a-z][a-z0-9-]*$/;
+function invalid(fixture, message) {
+  throw new Error(`Fixture '${fixture}' is invalid: ${message}`);
+}
+function fixturePath(id) {
+  if (!NAME.test(id))
+    throw new Error(`Fixture id '${id}' must use lowercase letters, digits, and hyphens, starting with a letter.`);
+  return join2(ROOT, "fixtures", `${id}.json`);
+}
+function loadFixture(id) {
+  const path = fixturePath(id);
+  if (!existsSync2(path))
+    throw new Error(`Fixture '${id}' was not found at fixtures/${id}.json.`);
+  let value;
+  try {
+    value = JSON.parse(readFileSync2(path, "utf-8"));
+  } catch (error) {
+    throw new Error(`Fixture '${id}' could not be parsed as JSON: ${error.message}`);
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    invalid(id, "the root must be a JSON object.");
+  const record = value;
+  if (record.id !== id)
+    invalid(id, `id must equal '${id}'.`);
+  if (record.description !== undefined && typeof record.description !== "string")
+    invalid(id, "description must be a string when provided.");
+  if (!Array.isArray(record.roles) || record.roles.length === 0)
+    invalid(id, "roles must be a non-empty array.");
+  const names = new Set;
+  const roles = record.roles.map((value2, index) => {
+    if (!value2 || typeof value2 !== "object" || Array.isArray(value2))
+      invalid(id, `roles[${index}] must be an object.`);
+    const role = value2;
+    if (typeof role.role !== "string" || !NAME.test(role.role))
+      invalid(id, `roles[${index}].role must use lowercase letters, digits, and hyphens, starting with a letter.`);
+    if (names.has(role.role))
+      invalid(id, `role '${role.role}' is duplicated.`);
+    names.add(role.role);
+    if (!Number.isInteger(role.slots) || role.slots <= 0)
+      invalid(id, `roles[${index}].slots must be a positive integer.`);
+    if (typeof role.exclusive !== "boolean")
+      invalid(id, `roles[${index}].exclusive must be true or false.`);
+    return {
+      role: role.role,
+      slots: role.slots,
+      exclusive: role.exclusive
+    };
+  });
+  return {
+    id,
+    ...typeof record.description === "string" ? { description: record.description } : {},
+    roles
+  };
+}
+function fixtureForTask(data) {
+  const selected = data.fixture;
+  if (selected === undefined || selected === null || selected === "")
+    return null;
+  if (typeof selected !== "string")
+    throw new Error("Task fixture must be a fixture id string.");
+  return loadFixture(selected);
+}
+function slotsForFixture(fixture) {
+  return fixture.roles.flatMap((role) => Array.from({ length: role.slots }, (_, index) => ({
+    role: role.role,
+    slot: `${role.role}-${index + 1}`,
+    exclusive: role.exclusive
+  })));
+}
+function roleForFixture(fixture, roleName) {
+  return fixture.roles.find((role) => role.role === roleName) ?? null;
+}
+
+// src/frontmatter.ts
+function parseFrontmatter(content) {
+  const lines = content.split(`
+`);
+  if (lines[0] !== "---")
+    return { data: {}, body: content };
+  const endIdx = lines.indexOf("---", 1);
+  if (endIdx === -1)
+    return { data: {}, body: content };
+  const data = {};
+  const yamlLines = lines.slice(1, endIdx);
+  let i = 0;
+  while (i < yamlLines.length) {
+    const line2 = yamlLines[i];
+    const m = line2.match(/^([\w_-]+)\s*:\s*(.*)/);
+    if (!m) {
+      i++;
+      continue;
+    }
+    const [, key, rawVal] = m;
+    const val = rawVal.trim();
+    if (val === "") {
+      const items = [];
+      i++;
+      while (i < yamlLines.length && /^[ \t]/.test(yamlLines[i])) {
+        const item = yamlLines[i].replace(/^\s*-\s*/, "").trim();
+        if (item)
+          items.push(item);
+        i++;
+      }
+      data[key] = items;
+      continue;
+    }
+    if (val === "null")
+      data[key] = null;
+    else if (val.startsWith("[")) {
+      const inner = val.slice(1, val.lastIndexOf("]"));
+      data[key] = inner.split(",").map((s) => s.trim()).filter(Boolean);
+    } else {
+      data[key] = val;
+    }
+    i++;
+  }
+  return { data, body: lines.slice(endIdx + 1).join(`
+`) };
+}
+function serializeFrontmatter(data) {
+  const lines = ["---"];
+  for (const [key, value] of Object.entries(data)) {
+    if (Array.isArray(value))
+      lines.push(`${key}: [${value.join(", ")}]`);
+    else if (value === null)
+      lines.push(`${key}: null`);
+    else
+      lines.push(`${key}: ${value}`);
+  }
+  lines.push("---");
+  return lines.join(`
+`);
+}
+
+// src/repository.ts
+import {
+  existsSync as existsSync3,
+  mkdirSync,
+  readdirSync,
+  readFileSync as readFileSync3,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from "fs";
+import { basename as basename2, isAbsolute, join as join3, relative } from "path";
+var {$ } = globalThis.Bun;
+var ASSIGNMENTS_PATH = join3(ROOT, "assignments.yaml");
+var TAKE_LOCK_PATH = join3(ROOT, ".docket-take.lock");
+var TAKE_LOCK_METADATA_PATH = join3(TAKE_LOCK_PATH, "owner.json");
+var TAKE_LOCK_STALE_MS = 5 * 60000;
+function readTakeLockMetadata() {
+  try {
+    return JSON.parse(readFileSync3(TAKE_LOCK_METADATA_PATH, "utf-8"));
+  } catch {
+    return null;
+  }
+}
+function takeLockAgeMs(metadata) {
+  const createdAt = metadata ? new Date(metadata.created_at).getTime() : NaN;
+  if (Number.isFinite(createdAt))
+    return Math.max(0, Date.now() - createdAt);
+  return Math.max(0, Date.now() - statSync(TAKE_LOCK_PATH).mtimeMs);
+}
+function processIsAlive(pid) {
+  if (!pid || !Number.isInteger(pid) || pid <= 0)
+    return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error.code === "EPERM";
+  }
+}
+function takeLockDetails(metadata, ageMs) {
+  return {
+    path: relPath(TAKE_LOCK_PATH),
+    owner: metadata?.agent ?? "unknown",
+    pid: metadata?.pid ?? null,
+    age_ms: Math.floor(ageMs)
+  };
+}
+function takeLockMessage(metadata, ageMs) {
+  const owner = metadata ? `${metadata.agent} (pid ${metadata.pid})` : "an unknown process";
+  return `Task acquisition is locked by ${owner}; lock age is ${Math.ceil(ageMs / 1000)}s at ${relPath(TAKE_LOCK_PATH)}. Wait for it to finish, or inspect the lock if it is abandoned.`;
+}
+function newTakeLockMetadata(agent) {
+  return {
+    pid: process.pid,
+    agent,
+    created_at: new Date().toISOString(),
+    token: crypto.randomUUID()
+  };
+}
+function writeTakeLockMetadata(metadata) {
+  writeFileSync(TAKE_LOCK_METADATA_PATH, `${JSON.stringify(metadata)}
+`);
+}
+function createTakeLock(agent) {
+  mkdirSync(TAKE_LOCK_PATH);
+  const metadata = newTakeLockMetadata(agent);
+  try {
+    writeTakeLockMetadata(metadata);
+    return metadata;
+  } catch (error) {
+    rmSync(TAKE_LOCK_PATH, { recursive: true, force: true });
+    throw error;
+  }
+}
+function acquireTakeLock(agent) {
+  try {
+    return createTakeLock(agent);
+  } catch (error) {
+    if (error.code !== "EEXIST")
+      throw error;
+  }
+  const metadata = readTakeLockMetadata();
+  let ageMs;
+  try {
+    ageMs = takeLockAgeMs(metadata);
+  } catch (error) {
+    if (error.code === "ENOENT") {
+      return acquireTakeLock(agent);
+    }
+    throw error;
+  }
+  if (ageMs < TAKE_LOCK_STALE_MS || processIsAlive(metadata?.pid)) {
+    operationalError(takeLockMessage(metadata, ageMs), "TAKE_LOCK_HELD", takeLockDetails(metadata, ageMs));
+  }
+  const stalePath = join3(ROOT, `.docket-take.lock.stale-${process.pid}-${crypto.randomUUID()}`);
+  try {
+    renameSync(TAKE_LOCK_PATH, stalePath);
+  } catch (error) {
+    if (error.code === "ENOENT") {
+      return acquireTakeLock(agent);
+    }
+    throw error;
+  }
+  rmSync(stalePath, { recursive: true, force: true });
+  try {
+    const replacement = createTakeLock(agent);
+    console.warn(`Recovered stale task acquisition lock at ${relPath(TAKE_LOCK_PATH)} (owner ${metadata?.agent ?? "unknown"}, age ${Math.ceil(ageMs / 1000)}s).`);
+    return replacement;
+  } catch (error) {
+    if (error.code === "EEXIST") {
+      const current = readTakeLockMetadata();
+      const currentAge = takeLockAgeMs(current);
+      operationalError(takeLockMessage(current, currentAge), "TAKE_LOCK_HELD", takeLockDetails(current, currentAge));
+    }
+    throw error;
+  }
+}
+async function withTakeLock(agent, action) {
+  const lock = acquireTakeLock(agent);
+  try {
+    return await action();
+  } finally {
+    if (readTakeLockMetadata()?.token === lock.token) {
+      rmSync(TAKE_LOCK_PATH, { recursive: true, force: true });
+    }
+  }
+}
+function readAssignments() {
+  if (!existsSync3(ASSIGNMENTS_PATH))
+    return [];
+  return parseAssignmentsYaml(readFileSync3(ASSIGNMENTS_PATH, "utf-8"));
+}
+function parseAssignmentsYaml(content) {
+  const lines = content.split(`
+`);
+  const records = [];
+  let cur = null;
+  for (const line2 of lines) {
+    if (line2.startsWith("- ")) {
+      if (cur)
+        records.push(toAssignment(cur));
+      cur = {};
+      const m = line2.slice(2).match(/^([\w_-]+)\s*:\s*(.*)/);
+      if (m)
+        cur[m[1]] = m[2].trim() === "null" ? null : m[2].trim();
+    } else if (/^ {2}[\w_-]/.test(line2) && cur) {
+      const m = line2.match(/^ {2}([\w_-]+)\s*:\s*(.*)/);
+      if (m)
+        cur[m[1]] = m[2].trim() === "null" ? null : m[2].trim();
+    }
+  }
+  if (cur)
+    records.push(toAssignment(cur));
+  return records;
+}
+function toAssignment(r) {
+  return {
+    task_id: r.task_id ?? "",
+    status: r.status ?? "active",
+    owner: r.owner ?? "",
+    owner_type: r.owner_type ?? "human",
+    agent_id: r.agent_id ?? null,
+    assignment_type: r.assignment_type ?? null,
+    role: r.role ?? null,
+    slot: r.slot ?? null,
+    run_id: r.run_id ?? r.run ?? null,
+    worktree: r.worktree ?? null,
+    branch: r.branch ?? null,
+    claim_id: r.claim_id ?? null,
+    base_commit: r.base_commit ?? null,
+    claimed_at: r.claimed_at ?? new Date().toISOString(),
+    lease_until: r.lease_until ?? null,
+    completed_at: r.completed_at ?? null,
+    released_at: r.released_at ?? null,
+    outcome: r.outcome ?? null,
+    note_id: r.note_id ?? null
+  };
+}
+var ASSIGNMENT_KEYS = [
+  "task_id",
+  "status",
+  "owner",
+  "owner_type",
+  "agent_id",
+  "assignment_type",
+  "role",
+  "slot",
+  "run_id",
+  "worktree",
+  "branch",
+  "claim_id",
+  "base_commit",
+  "claimed_at",
+  "lease_until",
+  "completed_at",
+  "released_at",
+  "outcome",
+  "note_id"
+];
+function serializeAssignments(records) {
+  if (records.length === 0)
+    return "";
+  const v = (x) => x === null ? "null" : String(x);
+  return `${records.map((r) => {
+    const [first, ...rest] = ASSIGNMENT_KEYS;
+    const optional = new Set([
+      "assignment_type",
+      "role",
+      "slot",
+      "run_id",
+      "claim_id",
+      "base_commit",
+      "completed_at",
+      "outcome",
+      "note_id"
+    ]);
+    const keys = rest.filter((key) => !optional.has(key) || r[key]);
+    return `- ${first}: ${v(r[first])}
+` + keys.map((k) => `  ${k}: ${v(r[k])}`).join(`
+`);
+  }).join(`
+`)}
+`;
+}
+function writeAssignments(records) {
+  writeFileSync(ASSIGNMENTS_PATH, serializeAssignments(records));
+}
+function walkIssues() {
+  const issuesDir = join3(ROOT, "issues");
+  const results = [];
+  function walk(dir) {
+    for (const entry of readdirSync(dir)) {
+      if (entry === "templates")
+        continue;
+      const full = join3(dir, entry);
+      if (statSync(full).isDirectory()) {
+        walk(full);
+        continue;
+      }
+      if (entry.endsWith(".md") && entry !== "backlog.md" && entry !== "assignments.md" && !/^\d{4}-\d{2}-\d{2}\.md$/.test(entry))
+        results.push(full);
+    }
+  }
+  if (existsSync3(issuesDir))
+    walk(issuesDir);
+  return results;
+}
+function findIssueFile(taskId) {
+  return walkIssues().find((path) => {
+    const slug = basename2(path, ".md").replace(/^\d{4}-\d{2}-\d{2}-/, "");
+    return slug === taskId;
+  }) ?? null;
+}
+function findIssueFiles(taskId) {
+  return walkIssues().filter((p) => {
+    const slug = basename2(p, ".md").replace(/^\d{4}-\d{2}-\d{2}-/, "");
+    return slug === taskId;
+  }).sort((left, right) => relPath(left).localeCompare(relPath(right)));
+}
+function readIssue(filePath) {
+  const { data, body } = parseFrontmatter(readFileSync3(filePath, "utf-8"));
+  return { data, body };
+}
+function writeIssue(filePath, data, body) {
+  writeFileSync(filePath, serializeFrontmatter(data) + `
+` + body);
+}
+function scopeFromPath(filePath) {
+  return relative(join3(ROOT, "issues"), filePath).split("/")[0];
+}
+function slugFromTitle(title) {
+  return title.toLowerCase().replace(/[^a-z0-9\s-]/g, "").trim().replace(/\s+/g, "-").replace(/-+/g, "-");
+}
+function relPath(absPath) {
+  return relative(ROOT, absPath);
+}
+function gitPath(filePath) {
+  const rel = isAbsolute(filePath) ? relative(ROOT, filePath) : filePath;
+  if (rel === "" || rel.startsWith("..")) {
+    die(`Refusing to stage path outside task root: ${filePath}`);
+  }
+  return rel;
+}
+function snapshotFiles(paths) {
+  const seen = new Set;
+  return paths.filter((path) => {
+    if (seen.has(path))
+      return false;
+    seen.add(path);
+    return true;
+  }).map((path) => ({
+    path,
+    existed: existsSync3(path),
+    content: existsSync3(path) ? readFileSync3(path, "utf-8") : null
+  }));
+}
+function restoreFiles(snapshots) {
+  for (const snapshot of snapshots) {
+    if (snapshot.existed) {
+      writeFileSync(snapshot.path, snapshot.content ?? "");
+    } else if (existsSync3(snapshot.path)) {
+      rmSync(snapshot.path, { force: true });
+    }
+  }
+}
+function today() {
+  return new Date().toISOString().slice(0, 10);
+}
+async function gitAdd(paths) {
+  if (paths.length === 0)
+    return;
+  const relPaths = paths.map(gitPath);
+  await $`git -C ${ROOT} add -f -- ${relPaths}`;
+}
+async function gitAddUpdate(paths) {
+  if (paths.length === 0)
+    return;
+  const relPaths = paths.map(gitPath);
+  await $`git -C ${ROOT} add -u -- ${relPaths}`;
+}
+async function gitCommit(message) {
+  const staged = (await $`git -C ${ROOT} diff --cached --name-only`.text()).trim();
+  if (!staged) {
+    console.warn("No staged task changes; skipping commit.");
+    return false;
+  }
+  const commit = $`git -C ${ROOT} commit -m ${message}`;
+  if (isJsonMode())
+    commit.quiet();
+  await commit;
+  return true;
+}
+async function commitWithRollback(message, touchedPaths, mutate) {
+  const snapshots = snapshotFiles(touchedPaths);
+  try {
+    await mutate();
+    return await gitCommit(message);
+  } catch (error) {
+    restoreFiles(snapshots);
+    try {
+      const relPaths = touchedPaths.map(gitPath);
+      await $`git -C ${ROOT} restore --staged -- ${relPaths}`;
+    } catch {}
+    console.error("Task state was restored after git staging/commit failed.");
+    throw error;
+  }
+}
+var FLOW_PATH = join3(ROOT, "flow.md");
+function readFlow() {
+  return readFileSync3(FLOW_PATH, "utf-8");
+}
+function writeFlow(content) {
+  writeFileSync(FLOW_PATH, content);
+}
+function headerLevel(header) {
+  return (header.match(/^(#+)/) ?? ["", "##"])[1].length;
+}
+function replaceSection(content, header, newBody) {
+  const lines = content.split(`
+`);
+  const level = headerLevel(header);
+  const startIdx = lines.indexOf(header);
+  if (startIdx === -1)
+    return content;
+  let endIdx = lines.length;
+  for (let i = startIdx + 1;i < lines.length; i++) {
+    const m = lines[i].match(/^(#+)/);
+    if (m && m[1].length <= level) {
+      endIdx = i;
+      break;
+    }
+  }
+  const trimmed = newBody.trim();
+  const body = trimmed ? `
+${trimmed}
+
+` : `
+`;
+  return lines.slice(0, startIdx + 1).join(`
+`) + body + lines.slice(endIdx).join(`
+`);
+}
+function extractSection(content, header) {
+  const lines = content.split(`
+`);
+  const level = headerLevel(header);
+  const startIdx = lines.indexOf(header);
+  if (startIdx === -1)
+    return "";
+  let endIdx = lines.length;
+  for (let i = startIdx + 1;i < lines.length; i++) {
+    const m = lines[i].match(/^(#+)/);
+    if (m && m[1].length <= level) {
+      endIdx = i;
+      break;
+    }
+  }
+  return lines.slice(startIdx + 1, endIdx).join(`
+`).trim();
+}
+
+// src/task-log.ts
+var START = "<!-- docket:task-log:start -->";
+var END = "<!-- docket:task-log:end -->";
+var NOTE_MARKERS = [
+  START,
+  END,
+  "<!-- docket:note ",
+  "<!-- docket:event ",
+  "<!-- docket:commit "
+];
+var EMPTY_LOG = `## Task Log
+
+${START}
+
+### Commits
+
+### Implementation Notes
+
+### History
+
+${END}`;
+function markerCount(body, marker) {
+  return body.split(marker).length - 1;
+}
+function attributes(source) {
+  const attrs = {};
+  for (const part of source.trim().split(/\s+/)) {
+    const match = part.match(/^([a-z][a-z0-9_-]*)=([^\s=]+)$/i);
+    if (!match || attrs[match[1]])
+      return null;
+    attrs[match[1]] = match[2];
+  }
+  return attrs;
+}
+function sectionEnd(content, heading) {
+  const start = content.indexOf(heading);
+  if (start === -1)
+    return null;
+  const after = start + heading.length;
+  const nextHeading = heading === "### Commits" ? "### Implementation Notes" : heading === "### Implementation Notes" ? "### History" : null;
+  if (!nextHeading)
+    return content.length;
+  const next = heading === "### Implementation Notes" ? content.lastIndexOf(`
+${nextHeading}`) : content.indexOf(`
+${nextHeading}`, after);
+  return next < after ? content.length : next;
+}
+function insertInSection(content, heading, entry) {
+  const end = sectionEnd(content, heading);
+  if (end === null)
+    return `${content.trimEnd()}
+
+${heading}
+
+${entry}
+`;
+  return `${content.slice(0, end).trimEnd()}
+
+${entry}
+${content.slice(end)}`;
+}
+function parseTaskLog(body) {
+  const starts = markerCount(body, START);
+  const ends = markerCount(body, END);
+  if (starts === 0 && ends === 0)
+    return { log: null, errors: [], authoredBody: body };
+  const errors = [];
+  if (starts !== 1 || ends !== 1)
+    errors.push("Task Log must contain exactly one start and end marker");
+  const start = body.indexOf(START);
+  const end = body.indexOf(END);
+  if (start === -1 || end === -1 || end < start) {
+    errors.push("Task Log markers are out of order");
+    return { log: null, errors, authoredBody: body };
+  }
+  const taskLogHeading = body.slice(0, start).match(/(?:^|\n)## Task Log\s*\n\s*$/);
+  const authoredBody = taskLogHeading ? body.slice(0, taskLogHeading.index).trimEnd() : body.slice(0, start).trimEnd();
+  if (!/^## Task Log\s*$/m.test(body.slice(0, start)))
+    errors.push("Task Log start marker is missing its '## Task Log' heading");
+  if (body.slice(end + END.length).trim())
+    errors.push("Task Log end marker must be at the end of the issue body");
+  const content = body.slice(start + START.length, end);
+  const commits = [];
+  const commitsContent = content.slice(content.indexOf("### Commits") + "### Commits".length, sectionEnd(content, "### Commits") ?? content.length);
+  const commitLines = commitsContent.split(`
+`);
+  for (let index = 0;index < commitLines.length; index++) {
+    const match = commitLines[index].match(/^\s*-\s+`([^`]+)`\s*(.*)$/);
+    if (!match)
+      continue;
+    const displayHash = match[1];
+    const metadata = commitLines[index + 1]?.match(/^<!--\s*docket:commit\s+hash=([^\s>]+)\s*-->$/);
+    if (metadata)
+      index++;
+    commits.push({
+      hash: metadata?.[1] ?? displayHash,
+      subject: match[2].trim(),
+      ...metadata ? { display_hash: displayHash } : {}
+    });
+  }
+  const notes = [];
+  const history = [];
+  for (const match of content.matchAll(/<!--\s*docket:(note|event)\s+([^>]*?)\s*-->/g)) {
+    const attrs = attributes(match[2]);
+    if (!attrs?.id) {
+      errors.push(`Malformed docket:${match[1]} marker`);
+      continue;
+    }
+    if (match[1] === "note")
+      notes.push({ id: attrs.id, attributes: attrs });
+    else {
+      const before = content.slice(0, match.index).trimEnd().split(`
+`);
+      history.push({ id: attrs.id, text: before.at(-1) ?? "" });
+    }
+  }
+  for (const [label, values] of [
+    ["commit hash", commits.map((commit) => commit.hash)],
+    ["note ID", notes.map((note) => note.id)],
+    ["event ID", history.map((event) => event.id)]
+  ]) {
+    if (new Set(values).size !== values.length)
+      errors.push(`Duplicate Task Log ${label}`);
+  }
+  return { log: { commits, notes, history }, errors, authoredBody };
+}
+function parseStructuredTaskLogNotes(body) {
+  const parsed = parseTaskLog(body);
+  if (!parsed.log || parsed.errors.length > 0)
+    return [];
+  const start = body.indexOf(START);
+  const end = body.indexOf(END);
+  const content = body.slice(start + START.length, end);
+  const notesStart = content.indexOf("### Implementation Notes");
+  if (notesStart === -1)
+    return [];
+  const notesEnd = sectionEnd(content, "### Implementation Notes") ?? content.length;
+  const notesContent = content.slice(notesStart, notesEnd);
+  const notes = [];
+  const entry = /^####\s+(.+?)\s+\u2014\s+(.+?)\s+\u2014\s+(.+?)\s*\n+<!--\s*docket:note\s+([^>]*?)\s*-->\s*\n*([\s\S]*?)(?=^####\s+|(?![\s\S]))/gm;
+  for (const match of notesContent.matchAll(entry)) {
+    const attrs = attributes(match[4]);
+    const timestamp = new Date(match[1].replace(" UTC", "Z"));
+    if (!attrs?.id || Number.isNaN(timestamp.valueOf()))
+      continue;
+    notes.push({
+      id: attrs.id,
+      attributes: attrs,
+      timestamp: timestamp.toISOString(),
+      kind: attrs.kind ?? match[2].trim(),
+      author: match[3].trim(),
+      content: match[5].trim()
+    });
+  }
+  return notes;
+}
+function ensureTaskLog(body) {
+  const parsed = parseTaskLog(body);
+  if (parsed.errors.length > 0)
+    throw new Error(parsed.errors.join("; "));
+  if (parsed.log)
+    return body;
+  return `${body.trimEnd()}
+
+${EMPTY_LOG}
+`;
+}
+function appendHistoryEvent(body, event) {
+  const parsed = parseTaskLog(body);
+  if (parsed.errors.length > 0)
+    throw new Error(parsed.errors.join("; "));
+  if (parsed.log?.history.some((existing) => existing.id === event.id))
+    return body;
+  const withLog = ensureTaskLog(body);
+  const end = withLog.indexOf(END);
+  const content = withLog.slice(0, end);
+  const suffix = withLog.slice(end);
+  return `${insertInSection(content, "### History", `${event.text}
+<!-- docket:event id=${event.id} -->`).trimEnd()}
+
+${suffix}`;
+}
+function appendNote(body, note) {
+  if (noteTextContainsTaskLogMarker(note.body))
+    throw new Error("Note text must not contain Docket Task Log markers");
+  const parsed = parseTaskLog(body);
+  if (parsed.errors.length > 0)
+    throw new Error(parsed.errors.join("; "));
+  if (parsed.log?.notes.some((existing) => existing.id === note.id))
+    return body;
+  const withLog = ensureTaskLog(body);
+  const end = withLog.indexOf(END);
+  const attributes2 = [
+    `id=${note.id}`,
+    note.claim ? `claim=${note.claim}` : null,
+    note.run ? `run=${note.run}` : null,
+    `kind=${note.kind}`
+  ].filter(Boolean);
+  const timestamp = new Date(note.timestamp);
+  const headingTimestamp = `${timestamp.toISOString().slice(0, 10)} ${timestamp.toISOString().slice(11, 16)} UTC`;
+  const entry = `#### ${headingTimestamp} \u2014 ${note.kind} \u2014 ${note.author}
+
+<!-- docket:note ${attributes2.join(" ")} -->
+
+${note.body}`;
+  return `${insertInSection(withLog.slice(0, end), "### Implementation Notes", entry).trimEnd()}
+
+${withLog.slice(end)}`;
+}
+function noteTextContainsTaskLogMarker(text) {
+  return NOTE_MARKERS.some((marker) => text.includes(marker));
+}
+function appendCommit(body, commit) {
+  const parsed = parseTaskLog(body);
+  if (parsed.errors.length > 0)
+    throw new Error(parsed.errors.join("; "));
+  if (parsed.log?.commits.some((existing) => existing.hash === commit.hash || commit.hash.startsWith(existing.hash)))
+    return body;
+  const withLog = ensureTaskLog(body);
+  const end = withLog.indexOf(END);
+  const displayHash = commit.display_hash ?? commit.hash.slice(0, 12);
+  const metadata = displayHash === commit.hash ? "" : `
+<!-- docket:commit hash=${commit.hash} -->`;
+  return `${insertInSection(withLog.slice(0, end), "### Commits", `- \`${displayHash}\` ${commit.subject}${metadata}`).trimEnd()}
+
+${withLog.slice(end)}`;
+}
+
+// src/commands.ts
+function die2(msg) {
+  if (msg.startsWith("Usage:"))
+    usageError(msg);
+  if (msg.includes("already claimed"))
+    domainError(msg, "TASK_ALREADY_CLAIMED");
+  if (msg.startsWith("Issue not found"))
+    domainError(msg, "TASK_NOT_FOUND");
+  if (msg.startsWith("No active assignment"))
+    domainError(msg, "NO_ACTIVE_ASSIGNMENT");
+  if (msg.startsWith("Claim '"))
+    domainError(msg, "CLAIM_MISMATCH");
+  if (msg.includes("cannot be claimed"))
+    domainError(msg, "TASK_NOT_CLAIMABLE");
+  if (msg.startsWith("Triage status"))
+    domainError(msg, "INVALID_STATUS");
+  if (msg.startsWith("Template not found"))
+    domainError(msg, "TEMPLATE_NOT_FOUND");
+  if (msg.startsWith("Cannot close") || msg.startsWith("Completion "))
+    domainError(msg, "COMPLETION_BLOCKED");
+  if (msg.startsWith("Unknown backend") || msg.includes("ANTHROPIC_API_KEY"))
+    operationalError(msg, "BACKEND_UNAVAILABLE");
+  if (msg.startsWith("Failed to parse AI response"))
+    operationalError(msg, "INVALID_BACKEND_RESPONSE");
+  domainError(msg);
+}
+function parseFlags(args) {
+  const flags = {};
+  for (let i = 0;i < args.length; i++) {
+    if (args[i].startsWith("--")) {
+      const key = args[i].slice(2);
+      if (i + 1 < args.length && !args[i + 1].startsWith("--")) {
+        flags[key] = args[i + 1];
+        i++;
+      } else {
+        flags[key] = "true";
+      }
+    }
+  }
+  return flags;
+}
+async function cmdConfig(args) {
+  const subcommand = args[0];
+  if (subcommand === "path") {
+    console.log(configPath());
+    return { path: configPath() };
+  }
+  if (subcommand === "validate") {
+    readFileConfig();
+    console.log(`Valid configuration: ${configPath()}`);
+    return { valid: true, path: configPath() };
+  }
+  if (subcommand !== undefined)
+    die2("Usage: task config [path|validate]");
+  const config = effectiveConfig();
+  console.log(JSON.stringify(config, null, 2));
+  return { config };
+}
+function parseTemplateArg(args) {
+  const positional = [];
+  let templateName = "issue";
+  for (let i = 0;i < args.length; i++) {
+    if (args[i] !== "--template") {
+      positional.push(args[i]);
+      continue;
+    }
+    if (i + 1 >= args.length || args[i + 1].startsWith("--")) {
+      die2("Usage: --template <name>");
+    }
+    templateName = args[i + 1];
+    i++;
+  }
+  return { templateName, positional };
+}
+function resolveIssueTemplate(templateName) {
+  const templatePath = join4(ROOT, "issues", "templates", `${templateName}.md`);
+  if (!existsSync4(templatePath)) {
+    die2(`Template not found: ${relPath(templatePath)}`);
+  }
+  return readFileSync4(templatePath, "utf-8");
+}
+async function prompt(question) {
+  return new Promise((resolve) => {
+    const rl = createInterface({
+      input: process.stdin,
+      output: process.stdout
+    });
+    rl.question(question, (answer) => {
+      rl.close();
+      resolve(answer.trim());
+    });
+  });
+}
+async function cmdLint() {
+  let errors = 0;
+  let warnings = 0;
+  const err = (msg) => {
+    process.stderr.write(`ERROR: ${msg}
+`);
+    errors++;
+  };
+  const warn = (msg) => {
+    process.stderr.write(`WARNING: ${msg}
+`);
+    warnings++;
+  };
+  const ok = (msg) => console.log(`OK: ${msg}`);
+  if (!existsSync4(FLOW_PATH)) {
+    err("flow.md missing");
+  } else {
+    const flow = readFlow();
+    const lines = flow.split(`
+`);
+    const SECTIONS = [
+      "## Today",
+      "### Planned",
+      "### Active",
+      "### Completed",
+      "### Deferred",
+      "## Agent Queue",
+      "## Issue Scratchpad",
+      "## Meeting Notes",
+      "## Notes"
+    ];
+    const indices = SECTIONS.map((s) => lines.indexOf(s));
+    for (let i = 0;i < SECTIONS.length; i++) {
+      if (indices[i] === -1)
+        err(`Missing section: ${SECTIONS[i]}`);
+    }
+    if (indices.every((i) => i !== -1)) {
+      let ordered = true;
+      for (let i = 1;i < indices.length; i++) {
+        if (indices[i] <= indices[i - 1]) {
+          ordered = false;
+          break;
+        }
+      }
+      if (ordered)
+        ok("flow.md section order is valid");
+      else
+        err("flow.md sections are out of order");
+    }
+    const taskLines = lines.filter((l) => /^- \[[ x\-*]\]/.test(l));
+    for (const l of taskLines) {
+      if (!/\(id:[a-z0-9][a-z0-9-]*\)/.test(l)) {
+        warn(`Task line missing (id:<slug>): ${l}`);
+      }
+    }
+    const activeSection = extractSection(flow, "### Active");
+    const activeCount = (activeSection.match(/^- \[/gm) ?? []).length;
+    if (activeCount > 5)
+      warn(`Today/Active has ${activeCount} items (recommended \u2264 5)`);
+    else
+      ok(`Today/Active size OK (${activeCount} items)`);
+  }
+  const VALID_STATUSES = new Set([
+    "open",
+    "in-progress",
+    "done",
+    "blocked",
+    "needs-triage",
+    "needs-info",
+    "ready-for-agent",
+    "ready-for-human",
+    "wontfix"
+  ]);
+  const VALID_PRIORITIES = new Set(["P1", "P2", "P3", "P4"]);
+  for (const filePath of walkIssues()) {
+    const rel = relPath(filePath);
+    let data;
+    try {
+      ({ data } = readIssue(filePath));
+    } catch (e) {
+      err(`${rel}: failed to parse \u2014 ${e}`);
+      continue;
+    }
+    for (const f of ["id", "status", "priority", "created_at"]) {
+      if (!data[f])
+        err(`${rel}: missing required field '${f}'`);
+    }
+    if (data.status && !VALID_STATUSES.has(data.status))
+      err(`${rel}: invalid status '${data.status}'`);
+    if (data.priority && !VALID_PRIORITIES.has(data.priority))
+      warn(`${rel}: invalid priority '${data.priority}'`);
+    for (const message of parseTaskLog(readIssue(filePath).body).errors) {
+      err(`${rel}: ${message}`);
+    }
+    try {
+      fixtureForTask(data);
+    } catch (error) {
+      err(`${rel}: ${error.message}`);
+    }
+    const slug = basename3(filePath, ".md").replace(/^\d{4}-\d{2}-\d{2}-/, "");
+    if (data.id && data.id !== slug)
+      err(`${rel}: id '${data.id}' does not match filename slug '${slug}'`);
+  }
+  if (!existsSync4(ASSIGNMENTS_PATH)) {
+    warn("assignments.yaml not found");
+  } else {
+    const assignments = readAssignments();
+    const activePrimaryCounts = new Map;
+    const activeParticipantSlots = new Map;
+    for (const a of assignments) {
+      if (a.status !== "active")
+        continue;
+      if (a.assignment_type === "participant") {
+        if (a.owner_type !== "agent" || !a.role || !a.slot || !a.claim_id || !a.lease_until) {
+          err(`assignments.yaml: participant assignment for '${a.task_id}' must have an agent, role, slot, claim_id, and lease_until`);
+        }
+        const slots = activeParticipantSlots.get(a.task_id) ?? new Set;
+        if (slots.has(a.slot ?? ""))
+          err(`assignments.yaml: duplicate active participant slot '${a.slot}' for task_id '${a.task_id}'`);
+        slots.add(a.slot ?? "");
+        activeParticipantSlots.set(a.task_id, slots);
+      } else {
+        activePrimaryCounts.set(a.task_id, (activePrimaryCounts.get(a.task_id) ?? 0) + 1);
+      }
+    }
+    for (const [id, count] of activePrimaryCounts) {
+      if (count > 1)
+        err(`assignments.yaml: ${count} active primary records for task_id '${id}' (must be unique)`);
+    }
+    for (const a of assignments.filter((a2) => a2.status === "active" && a2.owner_type === "agent")) {
+      if (!a.lease_until)
+        err(`assignments.yaml: agent assignment for '${a.task_id}' missing lease_until`);
+    }
+    ok("assignments.yaml validated");
+  }
+  console.log("");
+  if (errors === 0 && warnings === 0) {
+    console.log("All checks passed.");
+  } else if (errors === 0) {
+    console.log(`Completed with ${warnings} warning(s).`);
+  } else {
+    throw new ProtocolError("VALIDATION_FAILED", `Failed: ${errors} error(s), ${warnings} warning(s).`, "domain", { errors, warnings });
+  }
+  return { errors, warnings };
+}
+async function cmdNew(args) {
+  const { templateName, positional } = parseTemplateArg(args);
+  const scope = positional[0];
+  const titleParts = positional.slice(1);
+  if (!scope || titleParts.length === 0)
+    die2("Usage: task new <scope> <title> [--template <name>]");
+  const title = titleParts.join(" ");
+  const slug = slugFromTitle(title);
+  const scopeDir = join4(ROOT, "issues", scope);
+  if (!existsSync4(scopeDir))
+    mkdirSync2(scopeDir, { recursive: true });
+  const filePath = join4(scopeDir, `${slug}.md`);
+  if (existsSync4(filePath))
+    die2(`Already exists: ${relPath(filePath)}`);
+  const templateContent = resolveIssueTemplate(templateName);
+  const { body: templateBody } = parseFrontmatter(templateContent);
+  const fm = {
+    id: slug,
+    title,
+    status: "needs-triage",
+    priority: "P2",
+    owner: "human",
+    owner_type: "human",
+    agent_id: null,
+    tags: [scope],
+    created_at: today(),
+    closed_at: null
+  };
+  const createdAt = new Date().toISOString();
+  await commitWithRollback(`new(${slug})`, [filePath], async () => {
+    const body = appendHistoryEvent(templateBody, {
+      id: `create-${createdAt}`,
+      text: `- ${createdAt} \u2014 task created by human`
+    });
+    writeFileSync2(filePath, `${serializeFrontmatter(fm)}
+${body}`);
+    await gitAdd([filePath]);
+  });
+  console.log(relPath(filePath));
+  return { task: fm, path: relPath(filePath) };
+}
+async function cmdClaim(args) {
+  const taskId = args[0];
+  if (!taskId)
+    die2("Usage: task claim <task-id> [--owner <name>] [--agent <id>] [--role <role> --slot <slot> [--run <run-id>]] [--worktree <path>] [--branch <branch>] [--lease <minutes>]");
+  const flags = parseFlags(args.slice(1));
+  const agentId = flags.agent ?? null;
+  const owner = flags.owner ?? (agentId ? agentId : "human");
+  const worktree = flags.worktree ?? null;
+  const branch = flags.branch ?? null;
+  const leaseMinutes = flags.lease ? parseInt(flags.lease, 10) : null;
+  const ownerType = agentId ? "agent" : "human";
+  const participant = Boolean(flags.role || flags.slot || flags.run);
+  if (ownerType === "agent" && !leaseMinutes)
+    die2("Agent claims require --lease <minutes>");
+  if (participant && (!agentId || !flags.role || !flags.slot))
+    die2("Participant claims require --agent <id>, --role <role>, --slot <slot>, and --lease <minutes>");
+  for (const [field, value] of [
+    ["role", flags.role],
+    ["slot", flags.slot],
+    ["run", flags.run]
+  ]) {
+    if (value?.match(/[\s=>]/))
+      usageError(`Claim ${field} must not contain whitespace, '=' or '>'.`);
+  }
+  const options = {
+    agentId,
+    owner,
+    ownerType,
+    worktree,
+    branch,
+    leaseMinutes,
+    assignmentType: participant ? "participant" : "primary",
+    role: participant ? flags.role ?? null : null,
+    slot: participant ? flags.slot ?? null : null,
+    runId: participant ? flags.run ?? null : null
+  };
+  const record = participant ? await withTakeLock(agentId, () => claimTask(taskId, options)) : await claimTask(taskId, options);
+  console.log(`Claimed '${taskId}' by '${owner}'`);
+  return { task_id: taskId, assignment: record };
+}
+function isParticipant(assignment) {
+  return assignment.assignment_type === "participant";
+}
+function activePrimaryIndex(assignments, taskId) {
+  return assignments.findIndex((assignment) => assignment.task_id === taskId && assignment.status === "active" && !isParticipant(assignment));
+}
+function activeClaimIndex(assignments, taskId, claimId) {
+  return assignments.findIndex((assignment) => assignment.task_id === taskId && assignment.status === "active" && assignment.claim_id === claimId);
+}
+function expireEligibleClaims(assignments, now) {
+  return assignments.filter((assignment) => assignment.status === "active" && assignment.lease_until && new Date(assignment.lease_until) < now).map((assignment) => {
+    assignment.status = "expired";
+    return { assignment, issuePath: findIssueFile(assignment.task_id) };
+  });
+}
+function writeExpiredClaimIssues(expired, assignments, expiredAt) {
+  for (const { assignment, issuePath } of expired) {
+    if (!issuePath)
+      continue;
+    const { data, body } = readIssue(issuePath);
+    const activePrimary = assignments.find((candidate) => candidate.task_id === assignment.task_id && candidate.status === "active" && !isParticipant(candidate));
+    const hasActiveParticipant = assignments.some((candidate) => candidate.task_id === assignment.task_id && candidate.status === "active" && isParticipant(candidate));
+    if (!activePrimary && !hasActiveParticipant)
+      data.status = "ready-for-agent";
+    else
+      data.status = "in-progress";
+    if (activePrimary) {
+      data.owner = activePrimary.owner;
+      data.owner_type = activePrimary.owner_type;
+      data.agent_id = activePrimary.agent_id;
+    } else {
+      data.owner = "human";
+      data.owner_type = "human";
+      data.agent_id = null;
+    }
+    writeIssue(issuePath, data, appendHistoryEvent(body, {
+      id: `expiry-${assignment.lease_until}`,
+      text: `- ${expiredAt} \u2014 ${assignment.owner} claim expired`
+    }));
+  }
+}
+async function claimTask(taskId, options, assignments = readAssignments(), expired = [], message = `claim(${taskId}): ${options.owner}`) {
+  const issuePath = findIssueFile(taskId);
+  let fixtureId = null;
+  let roleCapacity = null;
+  if (options.assignmentType === "participant") {
+    if (!issuePath)
+      die2(`Issue not found for '${taskId}'`);
+    const fixture = fixtureForTask(readIssue(issuePath).data);
+    if (!fixture)
+      die2(`Task '${taskId}' does not select a crew fixture; participant claims require fixture: <id>.`);
+    const role = roleForFixture(fixture, options.role ?? "");
+    if (!role)
+      die2(`Fixture '${fixture.id}' does not define role '${options.role}'.`);
+    const expectedSlots = slotsForFixture(fixture).filter((slot) => slot.role === role.role).map((slot) => slot.slot);
+    if (!expectedSlots.includes(options.slot ?? ""))
+      die2(`Fixture '${fixture.id}' role '${role.role}' accepts slots: ${expectedSlots.join(", ")}.`);
+    fixtureId = fixture.id;
+    roleCapacity = role.slots;
+  }
+  const conflict = assignments.find((assignment) => {
+    if (assignment.task_id !== taskId || assignment.status !== "active")
+      return false;
+    if (options.assignmentType === "participant")
+      return isParticipant(assignment) && assignment.slot === options.slot;
+    return !isParticipant(assignment);
+  });
+  if (conflict)
+    die2(`Task '${taskId}' already claimed by '${conflict.owner}'`);
+  if (options.assignmentType === "participant") {
+    const activeRoleClaims = assignments.filter((assignment) => assignment.task_id === taskId && assignment.status === "active" && isParticipant(assignment) && assignment.role === options.role);
+    if (activeRoleClaims.length >= roleCapacity)
+      die2(`Fixture '${fixtureId}' role '${options.role}' is at capacity (${roleCapacity} active slot${roleCapacity === 1 ? "" : "s"}).`);
+  }
+  const expiredTaskIds = new Set(expired.map(({ assignment }) => assignment.task_id));
+  if (issuePath) {
+    const { data } = readIssue(issuePath);
+    const claimableStatuses = new Set([
+      "open",
+      "ready-for-agent",
+      "ready-for-human"
+    ]);
+    const hasActiveParticipant = assignments.some((assignment) => assignment.task_id === taskId && assignment.status === "active" && isParticipant(assignment));
+    const hasActivePrimary = activePrimaryIndex(assignments, taskId) !== -1;
+    if (!claimableStatuses.has(data.status) && !expiredTaskIds.has(taskId) && !hasActiveParticipant && !hasActivePrimary) {
+      die2(`Task '${taskId}' has status '${data.status}' and cannot be claimed. Claimable statuses: open, ready-for-agent, ready-for-human`);
+    }
+  }
+  const leaseUntil = options.leaseMinutes ? new Date(Date.now() + options.leaseMinutes * 60000).toISOString() : null;
+  const baseCommit = options.ownerType === "agent" && options.worktree ? await captureBaseCommit(options.worktree) : null;
+  const record = {
+    task_id: taskId,
+    status: "active",
+    owner: options.owner,
+    owner_type: options.ownerType,
+    agent_id: options.agentId,
+    assignment_type: options.assignmentType === "participant" ? "participant" : null,
+    role: options.role,
+    slot: options.slot,
+    run_id: options.runId,
+    worktree: options.worktree,
+    branch: options.branch,
+    claim_id: options.ownerType === "agent" ? crypto.randomUUID() : null,
+    base_commit: baseCommit,
+    claimed_at: new Date().toISOString(),
+    lease_until: leaseUntil,
+    completed_at: null,
+    released_at: null,
+    outcome: null,
+    note_id: null
+  };
+  const changedFiles = [
+    ASSIGNMENTS_PATH,
+    FLOW_PATH,
+    ...expired.map(({ issuePath: path }) => path).filter((path) => path !== null),
+    ...issuePath ? [issuePath] : []
+  ];
+  await commitWithRollback(message, changedFiles, async () => {
+    if (expired.length > 0)
+      writeExpiredClaimIssues(expired, assignments, record.claimed_at);
+    assignments.push(record);
+    writeAssignments(assignments);
+    if (issuePath) {
+      const { data, body } = readIssue(issuePath);
+      data.status = "in-progress";
+      if (options.assignmentType === "primary") {
+        data.owner = options.owner;
+        data.owner_type = options.ownerType;
+        data.agent_id = options.agentId;
+      }
+      writeIssue(issuePath, data, appendHistoryEvent(body, {
+        id: `claim-${record.claimed_at}`,
+        text: options.assignmentType === "participant" ? `- ${record.claimed_at} \u2014 ${options.owner} claimed participant slot '${options.slot}' as ${options.role}${options.runId ? ` (run ${options.runId})` : ""}` : `- ${record.claimed_at} \u2014 ${options.owner} claimed task`
+      }));
+    }
+    await cmdRender();
+    await gitAdd(changedFiles);
+  });
+  return record;
+}
+async function commitExpiredClaims(assignments, expired, message, expiredAt) {
+  if (expired.length === 0)
+    return;
+  const changedFiles = [
+    ASSIGNMENTS_PATH,
+    FLOW_PATH,
+    ...expired.map(({ issuePath }) => issuePath).filter((path) => path !== null)
+  ];
+  await commitWithRollback(message, changedFiles, async () => {
+    writeExpiredClaimIssues(expired, assignments, expiredAt);
+    writeAssignments(assignments);
+    await cmdRender();
+    await gitAdd(changedFiles);
+  });
+}
+function requireClaim(assignment, taskId, claimId) {
+  if (!claimId)
+    return;
+  if (!assignment || assignment.claim_id !== claimId)
+    die2(`Claim '${claimId}' is not the active claim for '${taskId}'`);
+}
+function leaseFromNow(value) {
+  const minutes = value ? Number(value) : NaN;
+  if (!Number.isInteger(minutes) || minutes <= 0)
+    die2("Usage: task renew <task-id> --claim <claim-id> --lease <minutes>");
+  return {
+    minutes,
+    until: new Date(Date.now() + minutes * 60000).toISOString()
+  };
+}
+async function cmdRenew(args) {
+  const taskId = args[0];
+  const flags = parseFlags(args.slice(1));
+  if (!taskId || !flags.claim)
+    die2("Usage: task renew <task-id> --claim <claim-id> --lease <minutes>");
+  const lease = leaseFromNow(flags.lease);
+  const assignments = readAssignments();
+  const idx = activeClaimIndex(assignments, taskId, flags.claim);
+  const assignment = idx === -1 ? undefined : assignments[idx];
+  requireClaim(assignment, taskId, flags.claim);
+  if (assignment?.owner_type !== "agent")
+    die2(`Claim '${flags.claim}' is not the active claim for '${taskId}'`);
+  await commitWithRollback(`renew(${taskId})`, [ASSIGNMENTS_PATH], async () => {
+    assignments[idx].lease_until = lease.until;
+    writeAssignments(assignments);
+    await gitAdd([ASSIGNMENTS_PATH]);
+  });
+  console.log(`Renewed '${taskId}' until ${lease.until}`);
+  return {
+    task_id: taskId,
+    assignment: assignments[idx],
+    lease_minutes: lease.minutes
+  };
+}
+async function cmdTriage(args) {
+  const taskId = args[0];
+  const newStatus = args[1];
+  if (!taskId || !newStatus)
+    die2("Usage: task triage <task-id> <new-status>");
+  const triageStatuses = new Set([
+    "needs-triage",
+    "needs-info",
+    "ready-for-agent",
+    "ready-for-human",
+    "wontfix"
+  ]);
+  if (!triageStatuses.has(newStatus)) {
+    die2("Triage status must be one of: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix");
+  }
+  const issuePath = findIssueFile(taskId);
+  if (!issuePath)
+    die2(`Issue not found for '${taskId}'`);
+  const { data, body } = readIssue(issuePath);
+  const previousStatus = data.status;
+  data.status = newStatus;
+  const triagedAt = new Date().toISOString();
+  await commitWithRollback(`triage(${taskId}): ${previousStatus} -> ${newStatus}`, [issuePath], async () => {
+    writeIssue(issuePath, data, appendHistoryEvent(body, {
+      id: `triage-${triagedAt}`,
+      text: `- ${triagedAt} \u2014 task triaged ${previousStatus} -> ${newStatus}`
+    }));
+    await gitAdd([issuePath]);
+  });
+  console.log(`Triaged '${taskId}' -> '${newStatus}'`);
+  return {
+    task_id: taskId,
+    previous_status: previousStatus,
+    status: newStatus
+  };
+}
+async function cmdRelease(args) {
+  const taskId = args[0];
+  if (!taskId)
+    die2("Usage: task release <task-id> [--reason <note>] [--claim <claim-id>]");
+  const flags = parseFlags(args.slice(1));
+  const assignments = readAssignments();
+  const idx = flags.claim ? activeClaimIndex(assignments, taskId, flags.claim) : activePrimaryIndex(assignments, taskId);
+  if (idx === -1 && flags.claim)
+    requireClaim(undefined, taskId, flags.claim);
+  if (idx === -1)
+    die2(`No active assignment for '${taskId}'`);
+  requireClaim(assignments[idx], taskId, flags.claim);
+  const issuePath = findIssueFile(taskId);
+  const changedFiles = [ASSIGNMENTS_PATH];
+  if (issuePath)
+    changedFiles.push(issuePath);
+  changedFiles.push(FLOW_PATH);
+  await commitWithRollback(`release(${taskId})`, changedFiles, async () => {
+    assignments[idx].status = "released";
+    assignments[idx].released_at = new Date().toISOString();
+    writeAssignments(assignments);
+    if (issuePath) {
+      const { data, body } = readIssue(issuePath);
+      const hasActiveAssignment = assignments.some((assignment) => assignment.task_id === taskId && assignment.status === "active");
+      const hasActivePrimary = activePrimaryIndex(assignments, taskId) !== -1;
+      if (!hasActiveAssignment)
+        data.status = "open";
+      if (!hasActivePrimary) {
+        data.owner = "human";
+        data.owner_type = "human";
+        data.agent_id = null;
+      }
+      writeIssue(issuePath, data, appendHistoryEvent(body, {
+        id: `release-${assignments[idx].released_at}`,
+        text: `- ${assignments[idx].released_at} \u2014 ${assignments[idx].owner} released task`
+      }));
+    }
+    await cmdRender();
+    await gitAdd(changedFiles);
+  });
+  console.log(`Released '${taskId}'`);
+  return { task_id: taskId, assignment: assignments[idx] };
+}
+function parseNoteArgs(args) {
+  const positional = [];
+  const parsed = { kind: "comment", stdin: false };
+  const valueFlags = new Set(["kind", "author", "claim", "run"]);
+  for (let index = 0;index < args.length; index++) {
+    const arg = args[index];
+    if (!arg.startsWith("--")) {
+      positional.push(arg);
+      continue;
+    }
+    const key = arg.slice(2);
+    if (key === "stdin") {
+      parsed.stdin = true;
+      continue;
+    }
+    if (!valueFlags.has(key) || !args[index + 1]?.length) {
+      die2("Usage: task note <task-id> [text] [--kind <kind>] [--author <name>] [--claim <claim-id>] [--run <run-id>] [--stdin]");
+    }
+    parsed[key] = args[++index];
+  }
+  parsed.taskId = positional.shift();
+  if (positional.length > 0)
+    parsed.text = positional.join(" ");
+  return parsed;
+}
+async function cmdNote(args) {
+  const parsed = parseNoteArgs(args);
+  if (!parsed.taskId)
+    die2("Usage: task note <task-id> [text] [--kind <kind>] [--author <name>] [--claim <claim-id>] [--run <run-id>] [--stdin]");
+  if (parsed.stdin && parsed.text)
+    die2("Usage: task note accepts either positional text or --stdin, not both");
+  const issuePath = findIssueFile(parsed.taskId);
+  if (!issuePath)
+    die2(`Issue not found for '${parsed.taskId}'`);
+  const text = (parsed.stdin ? await Bun.stdin.text() : parsed.text)?.trim();
+  if (!text)
+    usageError("Note text is required.", "MISSING_INPUT", {
+      task_id: parsed.taskId,
+      input: parsed.stdin ? "stdin" : "positional"
+    });
+  if (noteTextContainsTaskLogMarker(text))
+    usageError("Note text must not contain Docket Task Log markers");
+  const activeAssignment = readAssignments().find((assignment) => assignment.task_id === parsed.taskId && assignment.status === "active" && !isParticipant(assignment));
+  const author = parsed.author ?? activeAssignment?.owner ?? (isJsonMode() ? undefined : "human");
+  if (!author)
+    usageError("Note author is required when the task has no active assignment.", "MISSING_INPUT", { task_id: parsed.taskId, field: "author" });
+  for (const [field, value] of [
+    ["kind", parsed.kind],
+    ["claim", parsed.claim],
+    ["run", parsed.run]
+  ]) {
+    if (value?.match(/[\s=>]/))
+      usageError(`Note ${field} must not contain whitespace, '=' or '>'.`);
+  }
+  if (author.match(/[\r\n]/))
+    usageError("Note author must not contain a line break.");
+  const timestamp = new Date().toISOString();
+  const note = {
+    id: `note-${timestamp}`,
+    timestamp,
+    kind: parsed.kind,
+    author,
+    body: text,
+    ...parsed.claim ? { claim: parsed.claim } : {},
+    ...parsed.run ? { run: parsed.run } : {}
+  };
+  await commitWithRollback(`note(${parsed.taskId}): ${parsed.kind}`, [issuePath], async () => {
+    const { data, body } = readIssue(issuePath);
+    writeIssue(issuePath, data, appendNote(body, note));
+    await gitAdd([issuePath]);
+  });
+  console.log(`Added ${parsed.kind} note to '${parsed.taskId}'`);
+  return { task_id: parsed.taskId, note };
+}
+function parseFinishArgs(args) {
+  const positional = [];
+  const parsed = { outcome: "completed", stdin: false };
+  const valueFlags = new Set(["claim", "outcome", "note"]);
+  for (let index = 0;index < args.length; index++) {
+    const arg = args[index];
+    if (!arg.startsWith("--")) {
+      positional.push(arg);
+      continue;
+    }
+    const key = arg.slice(2);
+    if (key === "stdin") {
+      parsed.stdin = true;
+      continue;
+    }
+    if (!valueFlags.has(key) || !args[index + 1]?.length)
+      die2("Usage: task finish <task-id> --claim <claim-id> [--outcome <outcome>] [--note <text> | --stdin]");
+    parsed[key] = args[++index];
+  }
+  parsed.taskId = positional.shift();
+  if (positional.length > 0)
+    die2("Usage: task finish <task-id> --claim <claim-id> [--outcome <outcome>] [--note <text> | --stdin]");
+  return parsed;
+}
+async function cmdFinish(args) {
+  const parsed = parseFinishArgs(args);
+  if (!parsed.taskId || !parsed.claim)
+    die2("Usage: task finish <task-id> --claim <claim-id> [--outcome <outcome>] [--note <text> | --stdin]");
+  if (parsed.stdin && parsed.note)
+    die2("Usage: task finish accepts either --note <text> or --stdin, not both");
+  if (parsed.outcome.match(/[\r\n]/))
+    usageError("Finish outcome must not contain a line break.");
+  const noteText = (parsed.stdin ? await Bun.stdin.text() : parsed.note)?.trim();
+  if (noteText && noteTextContainsTaskLogMarker(noteText))
+    usageError("Note text must not contain Docket Task Log markers");
+  const issuePath = findIssueFile(parsed.taskId);
+  if (!issuePath)
+    die2(`Issue not found for '${parsed.taskId}'`);
+  const assignments = readAssignments();
+  const idx = activeClaimIndex(assignments, parsed.taskId, parsed.claim);
+  const assignment = idx === -1 ? undefined : assignments[idx];
+  requireClaim(assignment, parsed.taskId, parsed.claim);
+  if (!assignment || !isParticipant(assignment))
+    die2(`Claim '${parsed.claim}' is not an active participant claim for '${parsed.taskId}'`);
+  const completedAt = new Date().toISOString();
+  const note = noteText ? {
+    id: `note-${crypto.randomUUID()}`,
+    timestamp: completedAt,
+    kind: "outcome",
+    author: assignment.owner,
+    body: noteText,
+    claim: assignment.claim_id ?? parsed.claim,
+    ...assignment.run_id ? { run: assignment.run_id } : {}
+  } : null;
+  const changedFiles = [ASSIGNMENTS_PATH, FLOW_PATH, issuePath];
+  await commitWithRollback(`finish(${parsed.taskId}): ${assignment.owner}`, changedFiles, async () => {
+    assignments[idx].status = "completed";
+    assignments[idx].completed_at = completedAt;
+    assignments[idx].outcome = parsed.outcome;
+    assignments[idx].note_id = note?.id ?? null;
+    writeAssignments(assignments);
+    const { data, body } = readIssue(issuePath);
+    const hasActiveAssignment = assignments.some((candidate) => candidate.task_id === parsed.taskId && candidate.status === "active");
+    if (!hasActiveAssignment) {
+      data.status = "open";
+      data.owner = "human";
+      data.owner_type = "human";
+      data.agent_id = null;
+    }
+    let updatedBody = body;
+    if (note)
+      updatedBody = appendNote(updatedBody, note);
+    updatedBody = appendHistoryEvent(updatedBody, {
+      id: `finish-${assignment.claim_id ?? parsed.claim}-${completedAt}`,
+      text: `- ${completedAt} \u2014 ${assignment.owner} finished participant slot '${assignment.slot}' with outcome '${parsed.outcome}'`
+    });
+    writeIssue(issuePath, data, updatedBody);
+    await cmdRender();
+    await gitAdd(changedFiles);
+  });
+  console.log(`Finished participant claim '${parsed.claim}' on '${parsed.taskId}' with outcome '${parsed.outcome}'`);
+  return {
+    task_id: parsed.taskId,
+    assignment: assignments[idx],
+    note
+  };
+}
+async function gitIn(worktree, args) {
+  const process2 = Bun.spawn(["git", "-C", worktree, ...args], {
+    stdout: "pipe",
+    stderr: "pipe"
+  });
+  const [exitCode, stdout, stderr] = await Promise.all([
+    process2.exited,
+    new Response(process2.stdout).text(),
+    new Response(process2.stderr).text()
+  ]);
+  return { exitCode, stdout: stdout.trim(), stderr: stderr.trim() };
+}
+function isDocketStateCommit(subject) {
+  return /^(claim|triage|close|release|finish|note|new|render|doctor)\(/.test(subject);
+}
+function canonicalIssueKey(title) {
+  const match = /^([a-z]{2,}[a-z0-9]*-\d+[a-z0-9]*)(?=$|[\s:])/i.exec(title ?? "");
+  return match?.[1] ?? null;
+}
+function messageContainsToken(message, token) {
+  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^a-z0-9])${escaped}(?![a-z0-9])`, "i").test(message);
+}
+function isCommitAssociated(taskId, title, message) {
+  const key = canonicalIssueKey(title);
+  return message.includes(taskId) || key !== null && messageContainsToken(message, key);
+}
+async function applicationWorktree(assignment) {
+  if (!assignment?.worktree)
+    return {
+      warning: "No application worktree was recorded for this active claim. Re-claim with --worktree <application-repository> or use commits add after recording the hash."
+    };
+  if (!existsSync4(assignment.worktree))
+    return {
+      warning: `Recorded application worktree '${assignment.worktree}' no longer exists. Use commits add with an explicit hash after restoring the repository.`
+    };
+  let worktree;
+  try {
+    worktree = realpathSync(assignment.worktree);
+  } catch {
+    return {
+      warning: `Recorded application worktree '${assignment.worktree}' cannot be resolved. Use commits add with an explicit hash after restoring the repository.`
+    };
+  }
+  if (worktree === realpathSync(ROOT) && !effectiveConfig().completion.allowSelfHostedCommitEvidence)
+    return {
+      warning: "Recorded worktree is Docket's task worktree. Enable completion.allowSelfHostedCommitEvidence only for a self-hosted Docket installation."
+    };
+  const probe = await gitIn(worktree, ["rev-parse", "--is-inside-work-tree"]);
+  if (probe.exitCode !== 0 || probe.stdout !== "true")
+    return {
+      warning: `Recorded application worktree '${assignment.worktree}' is not a Git worktree. Use commits add with an explicit hash after correcting the claim.`
+    };
+  return { worktree };
+}
+async function captureBaseCommit(worktree) {
+  const candidate = await applicationWorktree({
+    task_id: "",
+    status: "active",
+    owner: "",
+    owner_type: "agent",
+    agent_id: null,
+    worktree,
+    branch: null,
+    claimed_at: "",
+    lease_until: null,
+    released_at: null
+  });
+  if ("warning" in candidate) {
+    console.warn(`Base commit was not captured: ${candidate.warning}`);
+    return null;
+  }
+  const head = await gitIn(candidate.worktree, ["rev-parse", "HEAD"]);
+  if (head.exitCode !== 0) {
+    console.warn(`Base commit was not captured: '${worktree}' has no readable HEAD. commits detect will require commits add.`);
+    return null;
+  }
+  return head.stdout;
+}
+async function resolveImplementationCommit(worktree, value) {
+  const resolved = await gitIn(worktree, ["rev-parse", `${value}^{commit}`]);
+  if (resolved.exitCode !== 0 || !resolved.stdout)
+    throw new Error(`Commit '${value}' is not a commit in ${worktree}.`);
+  const subject = await gitIn(worktree, [
+    "show",
+    "-s",
+    "--format=%s",
+    resolved.stdout
+  ]);
+  if (subject.exitCode !== 0)
+    throw new Error(`Unable to read commit '${resolved.stdout}' in ${worktree}.`);
+  if (isDocketStateCommit(subject.stdout))
+    throw new Error(`Commit '${resolved.stdout}' is Docket state evidence, not an implementation commit.`);
+  return { hash: resolved.stdout, subject: subject.stdout };
+}
+async function recordCommits(taskId, issuePath, commits) {
+  const { body } = readIssue(issuePath);
+  const existing = parseTaskLog(body).log?.commits ?? [];
+  const additions = commits.filter((commit) => !existing.some((recorded) => recorded.hash === commit.hash || commit.hash.startsWith(recorded.hash)));
+  if (additions.length === 0)
+    return [];
+  await commitWithRollback(`commits(${taskId})`, [issuePath], async () => {
+    const { data, body: currentBody } = readIssue(issuePath);
+    let updatedBody = currentBody;
+    for (const commit of additions)
+      updatedBody = appendCommit(updatedBody, commit);
+    writeIssue(issuePath, data, updatedBody);
+    await gitAdd([issuePath]);
+  });
+  return additions;
+}
+async function cmdCommits(args) {
+  const [subcommand, taskId, ...values] = args;
+  if (!subcommand || !taskId)
+    die2("Usage: task commits <list|add|detect> <task-id> [hash ...]");
+  const issuePath = findIssueFile(taskId);
+  if (!issuePath)
+    die2(`Issue not found for '${taskId}'`);
+  const { body } = readIssue(issuePath);
+  if (subcommand === "list") {
+    if (values.length > 0)
+      die2("Usage: task commits list <task-id>");
+    const commits2 = parseTaskLog(body).log?.commits ?? [];
+    console.log(`Implementation commits for '${taskId}':`);
+    for (const commit of commits2)
+      console.log(`${commit.display_hash ?? commit.hash.slice(0, 12)} ${commit.subject}`);
+    return { task_id: taskId, commits: commits2 };
+  }
+  const assignment = readAssignments().find((record) => record.task_id === taskId && record.status === "active");
+  const candidate = await applicationWorktree(assignment);
+  if ("warning" in candidate) {
+    console.warn(candidate.warning);
+    return { task_id: taskId, commits: [], recorded: [], detected: false };
+  }
+  if (subcommand === "add") {
+    const hashes = [];
+    for (let index = 0;index < values.length; index++) {
+      if (values[index] === "--claim") {
+        if (!values[index + 1])
+          die2("Usage: task commits add <task-id> <hash>... [--claim <claim-id>]");
+        index++;
+        continue;
+      }
+      hashes.push(values[index]);
+    }
+    if (hashes.length === 0)
+      die2("Usage: task commits add <task-id> <hash>...");
+    const commits2 = [];
+    for (const hash of hashes)
+      commits2.push(await resolveImplementationCommit(candidate.worktree, hash));
+    const recorded2 = await recordCommits(taskId, issuePath, commits2);
+    console.log(`Recorded ${recorded2.length} implementation commit(s) for '${taskId}'`);
+    return { task_id: taskId, commits: commits2, recorded: recorded2 };
+  }
+  if (subcommand !== "detect" || values.length > 0 && !(values.length === 2 && values[0] === "--claim" && values[1]))
+    die2("Usage: task commits detect <task-id> [--claim <claim-id>]");
+  if (!assignment?.base_commit) {
+    console.warn("No base commit was captured for this claim. Automatic detection is skipped; use commits add <task-id> <hash> instead.");
+    return { task_id: taskId, commits: [], recorded: [], detected: false };
+  }
+  const reachable = await gitIn(candidate.worktree, [
+    "merge-base",
+    "--is-ancestor",
+    assignment.base_commit,
+    "HEAD"
+  ]);
+  if (reachable.exitCode !== 0) {
+    console.warn(`Base commit '${assignment.base_commit}' is no longer reachable from HEAD; history may have been rewritten. Automatic detection is skipped; use commits add <task-id> <hash> instead.`);
+    return { task_id: taskId, commits: [], recorded: [], detected: false };
+  }
+  const range = await gitIn(candidate.worktree, [
+    "log",
+    "--format=%H%x00%s",
+    `${assignment.base_commit}..HEAD`
+  ]);
+  if (range.exitCode !== 0)
+    throw new Error(`Unable to inspect ${assignment.base_commit}..HEAD in ${candidate.worktree}.`);
+  const commits = range.stdout.split(`
+`).filter(Boolean).map((line2) => {
+    const [hash, subject] = line2.split("\x00", 2);
+    return { hash, subject };
+  }).filter((commit) => !isDocketStateCommit(commit.subject));
+  const recorded = await recordCommits(taskId, issuePath, commits);
+  console.log(`Detected ${commits.length} implementation commit(s); recorded ${recorded.length}.`);
+  return { task_id: taskId, commits, recorded, detected: true };
+}
+function acceptanceFailures(body) {
+  const heading = /^## Acceptance Criteria\s*$/m.exec(body);
+  if (!heading || heading.index === undefined)
+    return [
+      "Acceptance Criteria section is absent. Add checked criteria before closing."
+    ];
+  const afterHeading = body.slice(heading.index + heading[0].length);
+  const nextHeading = /^##\s+/m.exec(afterHeading);
+  const section = nextHeading?.index === undefined ? afterHeading : afterHeading.slice(0, nextHeading.index);
+  const checks = [...section.matchAll(/^\s*- \[([ xX])\]\s*(.+)$/gm)];
+  if (checks.length === 0)
+    return [
+      "Acceptance Criteria contains no checkboxes. Add checked criteria before closing."
+    ];
+  return checks.filter((check) => check[1].toLowerCase() !== "x").map((check) => `Acceptance criterion is unchecked: ${check[2]}`);
+}
+async function commitEvidence(taskId, assignment, hashes, allowSelfHostedCommitEvidence) {
+  if (!assignment?.worktree)
+    throw new Error(`Related commits require an active assignment with --worktree. Re-claim ${taskId} with --worktree <application-repository>.`);
+  if (realpathSync(assignment.worktree) === realpathSync(ROOT) && !allowSelfHostedCommitEvidence)
+    throw new Error("Related commits from Docket's own root require completion.allowSelfHostedCommitEvidence: true.");
+  const evidence = [];
+  const issuePath = findIssueFile(taskId);
+  const title = issuePath ? readIssue(issuePath).data.title : undefined;
+  for (const value of hashes) {
+    const hash = (await $2`git -C ${assignment.worktree} rev-parse ${value}^{commit}`.text()).trim();
+    if (!hash)
+      throw new Error(`Commit '${value}' is not a commit in ${assignment.worktree}.`);
+    const subject = (await $2`git -C ${assignment.worktree} show -s --format=%s ${hash}`.text()).trim();
+    const message = (await $2`git -C ${assignment.worktree} show -s --format=%B ${hash}`.text()).trim();
+    if (isDocketStateCommit(subject))
+      throw new Error(`Commit '${hash}' is Docket state evidence, not an implementation commit.`);
+    if (!isCommitAssociated(taskId, title, message))
+      throw new Error(`Commit '${hash}' is not associated with ${taskId}. Include the task ID or canonical issue key in its commit message.`);
+    evidence.push({ hash, subject });
+  }
+  return evidence;
+}
+async function worktreeDirty(assignment) {
+  if (!assignment?.worktree)
+    throw new Error("Clean worktree enforcement requires an active assignment with --worktree.");
+  if (assignment.worktree === ROOT)
+    throw new Error("Clean worktree enforcement must target the application worktree, not Docket's task worktree.");
+  return Boolean((await $2`git -C ${assignment.worktree} status --porcelain`.text()).trim());
+}
+async function cmdClose(args) {
+  const taskId = args[0];
+  const flags = parseFlags(args.slice(1));
+  const wontfix = "wontfix" in flags;
+  if (!taskId)
+    die2("Usage: task close <task-id> [--wontfix] [--commit <hash>] [--force --reason <text>]");
+  const issuePath = findIssueFile(taskId);
+  if (!issuePath)
+    die2(`Issue not found for '${taskId}'`);
+  const scope = scopeFromPath(issuePath);
+  const { data, body } = readIssue(issuePath);
+  data.status = wontfix ? "wontfix" : "done";
+  data.closed_at = today();
+  const doneDir = join4(ROOT, "issues", scope, "done");
+  const newPath = join4(doneDir, `${today()}-${taskId}.md`);
+  const assignments = readAssignments();
+  const idx = flags.claim ? activeClaimIndex(assignments, taskId, flags.claim) : activePrimaryIndex(assignments, taskId);
+  if (idx === -1 && flags.claim)
+    requireClaim(undefined, taskId, flags.claim);
+  const assignment = idx === -1 ? undefined : assignments[idx];
+  requireClaim(assignment, taskId, flags.claim);
+  const config = effectiveConfig();
+  const force = "force" in flags;
+  const reason = flags.reason?.trim();
+  if ((force || wontfix && (policyApplies(config.completion.acceptanceCriteria, assignment) || policyApplies(config.completion.relatedCommits, assignment) || policyApplies(config.completion.cleanWorktree, assignment) || policyApplies(config.completion.requireActiveAssignment, assignment))) && !reason)
+    die2("Completion override requires --reason <text>.");
+  if (force && !config.completion.allowOverride)
+    die2("Completion overrides are disabled by docket.json (completion.allowOverride is false).");
+  if (!force && !wontfix) {
+    const failures = [];
+    if (policyApplies(config.completion.requireActiveAssignment, assignment) && !assignment)
+      failures.push(`No active assignment for '${taskId}'. Claim the task before closing.`);
+    if (policyApplies(config.completion.acceptanceCriteria, assignment))
+      failures.push(...acceptanceFailures(body));
+    const commitHashes = args.slice(1).flatMap((arg, index, values) => arg === "--commit" && values[index + 1] ? [values[index + 1]] : []);
+    let evidence = [];
+    if (policyApplies(config.completion.relatedCommits, assignment)) {
+      if (commitHashes.length === 0)
+        failures.push(`Related commits are required. Re-run: task close ${taskId} --commit <hash>`);
+      else {
+        try {
+          evidence = await commitEvidence(taskId, assignment, commitHashes, config.completion.allowSelfHostedCommitEvidence);
+        } catch (error) {
+          failures.push(error instanceof Error ? error.message : String(error));
+        }
+      }
+    }
+    if (policyApplies(config.completion.cleanWorktree, assignment)) {
+      try {
+        if (await worktreeDirty(assignment))
+          failures.push(`Application worktree '${assignment?.worktree}' has uncommitted changes. Commit or stash them before closing.`);
+      } catch (error) {
+        failures.push(error instanceof Error ? error.message : String(error));
+      }
+    }
+    if (failures.length > 0)
+      die2(`Cannot close '${taskId}':
+- ${failures.join(`
+- `)}`);
+    flags.__evidence = JSON.stringify(evidence);
+  }
+  await commitWithRollback(`close(${taskId})`, [issuePath, newPath, FLOW_PATH, ASSIGNMENTS_PATH], async () => {
+    if (!existsSync4(doneDir))
+      mkdirSync2(doneDir, { recursive: true });
+    let updatedBody = body;
+    for (const commit of JSON.parse(flags.__evidence ?? "[]"))
+      updatedBody = appendCommit(updatedBody, commit);
+    if (force && reason)
+      updatedBody = appendHistoryEvent(updatedBody, {
+        id: `override-${new Date().toISOString()}`,
+        text: `- ${new Date().toISOString()} \u2014 completion override: ${reason}`
+      });
+    if (wontfix && reason)
+      updatedBody = appendHistoryEvent(updatedBody, {
+        id: `wontfix-${new Date().toISOString()}`,
+        text: `- ${new Date().toISOString()} \u2014 wontfix reason: ${reason}`
+      });
+    writeIssue(issuePath, data, appendHistoryEvent(updatedBody, {
+      id: `close-${data.closed_at}`,
+      text: `- ${data.closed_at} \u2014 task closed by ${data.owner ?? "human"}`
+    }));
+    renameSync2(issuePath, newPath);
+    const releasedAt = new Date().toISOString();
+    let releasedAny = false;
+    for (const assignment2 of assignments) {
+      if (assignment2.task_id === taskId && assignment2.status === "active") {
+        assignment2.status = "released";
+        assignment2.released_at = releasedAt;
+        releasedAny = true;
+      }
+    }
+    if (releasedAny)
+      writeAssignments(assignments);
+    await cmdRender();
+    await gitAdd([newPath, FLOW_PATH]);
+    await gitAddUpdate([issuePath]);
+    if (releasedAny)
+      await gitAdd([ASSIGNMENTS_PATH]);
+  });
+  console.log(`Closed '${taskId}' \u2192 ${relPath(newPath)}`);
+  return { task_id: taskId, status: data.status, path: relPath(newPath) };
+}
+async function cmdDoctor() {
+  const assignments = readAssignments();
+  const now = new Date;
+  const warnings = [];
+  const expired = expireEligibleClaims(assignments, now);
+  for (const { assignment } of expired) {
+    const message = `EXPIRED: ${assignment.task_id} (lease was ${assignment.lease_until})`;
+    warnings.push(message);
+    console.warn(message);
+  }
+  if (expired.length > 0) {
+    const issuePaths = expired.map(({ issuePath }) => issuePath).filter((path) => path !== null);
+    await commitWithRollback(`doctor: expire ${expired.length} lease(s)`, [ASSIGNMENTS_PATH, FLOW_PATH, ...issuePaths], async () => {
+      writeExpiredClaimIssues(expired, assignments, now.toISOString());
+      writeAssignments(assignments);
+      await cmdRender();
+      await gitAdd([ASSIGNMENTS_PATH, FLOW_PATH, ...issuePaths]);
+    });
+  }
+  const activeIds = new Set(assignments.filter((a) => a.status === "active").map((a) => a.task_id));
+  const issueFiles = walkIssues();
+  for (const p of issueFiles) {
+    const { data } = readIssue(p);
+    if (data.status === "in-progress" && !activeIds.has(data.id)) {
+      const message = `WARN: ${relPath(p)} is in-progress but has no active assignment`;
+      warnings.push(message);
+      console.warn(message);
+    }
+    if (data.status === "needs-triage" && !data.owner) {
+      const createdAt = new Date(String(data.created_at ?? ""));
+      const ageDays = Number.isFinite(createdAt.getTime()) ? Math.floor((now.getTime() - createdAt.getTime()) / 86400000) : NaN;
+      if (Number.isFinite(ageDays) && ageDays > 7) {
+        const message = `WARN: ${relPath(p)} is needs-triage for ${ageDays} days with no owner`;
+        warnings.push(message);
+        console.warn(message);
+      }
+    }
+  }
+  const issueSlugs = new Set(issueFiles.map((p) => basename3(p, ".md").replace(/^\d{4}-\d{2}-\d{2}-/, "")));
+  for (const a of assignments.filter((a2) => a2.status === "active")) {
+    if (!issueSlugs.has(a.task_id)) {
+      const message = `WARN: active assignment for '${a.task_id}' has no issue file`;
+      warnings.push(message);
+      console.warn(message);
+    }
+  }
+  const flow = readFlow();
+  const activeSection = extractSection(flow, "### Active");
+  for (const m of activeSection.matchAll(/\(id:([a-z0-9][a-z0-9-]*)\)/g)) {
+    if (!activeIds.has(m[1])) {
+      const message = `WARN: flow.md Active entry '${m[1]}' has no active assignment`;
+      warnings.push(message);
+      console.warn(message);
+    }
+  }
+  console.log("Doctor check complete.");
+  return { mutated: expired.length > 0, warnings };
+}
+async function cmdRender() {
+  const assignments = readAssignments();
+  const active = assignments.filter((a) => a.status === "active");
+  const primaries = active.filter((a) => !isParticipant(a));
+  const humans = primaries.filter((a) => a.owner_type === "human");
+  const agents = active.filter((a) => a.owner_type === "agent");
+  function formatLine(a) {
+    const issuePath = findIssueFile(a.task_id);
+    let title = a.task_id;
+    if (issuePath) {
+      const { data } = readIssue(issuePath);
+      title = data.title ?? data.id ?? a.task_id;
+    }
+    const path = issuePath ? relPath(issuePath) : "";
+    const date = a.claimed_at.slice(0, 10);
+    const link = path ? `[${title}](${path})` : title;
+    const participant = isParticipant(a) ? ` \u2014 participant ${a.role}/${a.slot}${a.run_id ? ` (run ${a.run_id})` : ""}` : "";
+    return `- [-] ${link} (id:${a.task_id}) \u2014 ${a.owner}${participant} since ${date}`;
+  }
+  let flow = readFlow();
+  flow = replaceSection(flow, "### Active", humans.map(formatLine).join(`
+`));
+  flow = replaceSection(flow, "## Agent Queue", agents.map(formatLine).join(`
+`));
+  writeFlow(flow);
+  return {
+    active: active.length,
+    humans: humans.length,
+    agents: agents.length
+  };
+}
+function filterIssueRows(issues, flags) {
+  let filtered = issues;
+  if (flags.status)
+    filtered = filtered.filter((issue) => issue.status === flags.status);
+  if (flags.scope)
+    filtered = filtered.filter((issue) => issue._scope === flags.scope);
+  if (flags.owner)
+    filtered = filtered.filter((issue) => issue.owner === flags.owner);
+  if (flags.tag)
+    filtered = filtered.filter((issue) => Array.isArray(issue.tags) && issue.tags.includes(flags.tag));
+  return filtered;
+}
+function filteredIssues(flags) {
+  return filterIssueRows(walkIssues().map((path) => ({
+    ...readIssue(path).data,
+    _path: path,
+    _scope: scopeFromPath(path)
+  })), flags);
+}
+function compareIssues(left, right) {
+  const priority = { P1: 1, P2: 2, P3: 3, P4: 4 };
+  const priorityOrder = priority[left.priority] - priority[right.priority];
+  if (priorityOrder !== 0)
+    return priorityOrder;
+  const creationOrder = left.created_at.localeCompare(right.created_at);
+  if (creationOrder !== 0)
+    return creationOrder;
+  return left.id.localeCompare(right.id);
+}
+function publicIssue(issue) {
+  const { _path, _scope, ...task } = issue;
+  return task;
+}
+async function cmdList(args) {
+  const flags = parseFlags(args);
+  const issues = filteredIssues(flags);
+  const out = issues.map(publicIssue);
+  if (issues.length === 0) {
+    console.log("No issues found.");
+    return { issues: out };
+  }
+  const COLS = ["id", "scope", "status", "priority", "owner", "title"];
+  const rows = issues.map((i) => [
+    String(i.id ?? ""),
+    String(i._scope ?? ""),
+    String(i.status ?? ""),
+    String(i.priority ?? ""),
+    String(i.owner ?? ""),
+    String(i.title ?? i.id ?? "")
+  ]);
+  const widths = COLS.map((c, idx) => Math.max(c.length, ...rows.map((r) => r[idx].length)));
+  const fmt = (row) => row.map((v, i) => v.padEnd(widths[i])).join("  ");
+  console.log(fmt([...COLS]));
+  console.log(widths.map((w) => "-".repeat(w)).join("  "));
+  for (const row of rows)
+    console.log(fmt(row));
+  return { issues: out };
+}
+function noteSummary(content) {
+  return content.replace(/\s+/g, " ").trim();
+}
+async function cmdNotes(args) {
+  const flags = parseFlags(args);
+  const issues = filterIssueRows(filteredIssues({}), Object.fromEntries(Object.entries(flags).filter(([key]) => key === "status" || key === "scope")));
+  const notes = issues.flatMap((issue) => {
+    const { body } = readIssue(issue._path);
+    return parseStructuredTaskLogNotes(body).map((note) => ({
+      task_id: issue.id,
+      task_path: relPath(issue._path),
+      task_status: issue.status,
+      task_scope: issue._scope,
+      note_id: note.id,
+      kind: note.kind,
+      author: note.author,
+      timestamp: note.timestamp,
+      content: note.content,
+      ...note.attributes.claim ? { claim: note.attributes.claim } : {},
+      ...note.attributes.run ? { run: note.attributes.run } : {}
+    }));
+  }).filter((note) => !flags.kind || note.kind === flags.kind).filter((note) => !flags.author || note.author === flags.author).sort((left, right) => left.task_path.localeCompare(right.task_path) || left.timestamp.localeCompare(right.timestamp) || left.note_id.localeCompare(right.note_id));
+  if (notes.length === 0) {
+    console.log("No notes found.");
+    return { notes };
+  }
+  console.log(`Notes (${notes.length})`);
+  for (const note of notes) {
+    console.log(`- ${note.kind} \u2014 ${note.task_id} (${note.task_scope}/${note.task_status}) \u2014 ${note.author} \u2014 ${note.timestamp}`);
+    console.log(`  ${note.task_path} \xB7 ${note.note_id}`);
+    console.log(`  ${noteSummary(note.content) || "(empty)"}`);
+  }
+  return { notes };
+}
+async function cmdNext(args) {
+  const flags = parseFlags(args);
+  const issues = filteredIssues({ status: "ready-for-agent", ...flags });
+  const task = issues.toSorted(compareIssues)[0];
+  if (!task) {
+    console.log("No tasks available.");
+    return { task: null };
+  }
+  console.log(`Next task: ${task.id} \u2014 ${task.title ?? task.id}`);
+  return { task: publicIssue(task) };
+}
+async function cmdTake(args) {
+  const flags = parseFlags(args);
+  const agentId = flags.agent;
+  const leaseMinutes = flags.lease ? Number(flags.lease) : NaN;
+  if (!agentId || !Number.isInteger(leaseMinutes) || leaseMinutes <= 0) {
+    die2("Usage: task take --agent <agent-id> --lease <minutes> [--status <status>] [--scope <scope>] [--owner <owner>] [--tag <tag>] [--worktree <path>] [--branch <branch>]");
+  }
+  if (flags.run && !flags.role)
+    die2("Usage: task take --role <role> is required when --run is provided");
+  if (flags.role?.match(/[\s=>]/) || flags.run?.match(/[\s=>]/))
+    usageError("Take role and run must not contain whitespace, '=' or '>'.");
+  return withTakeLock(agentId, async () => {
+    const assignments = readAssignments();
+    const now = new Date;
+    const expired = expireEligibleClaims(assignments, now);
+    const expiredTaskIds = new Set(expired.map(({ assignment: assignment2 }) => assignment2.task_id));
+    const { status = "ready-for-agent", role, run, ...selectionFlags } = flags;
+    const candidates = filterIssueRows(filteredIssues({}).map((issue) => expiredTaskIds.has(issue.id) ? {
+      ...issue,
+      status: "ready-for-agent",
+      owner: "human",
+      owner_type: "human",
+      agent_id: null
+    } : issue).filter((issue) => issue.status === status || Boolean(role) && issue.status === "in-progress").filter((issue) => {
+      if (!role)
+        return true;
+      const issuePath2 = findIssueFile(issue.id);
+      if (!issuePath2)
+        return false;
+      const fixture2 = fixtureForTask(readIssue(issuePath2).data);
+      if (!fixture2)
+        return false;
+      const selectedRole = roleForFixture(fixture2, role);
+      if (!selectedRole)
+        return false;
+      const activeSlots = new Set(assignments.filter((assignment2) => assignment2.task_id === issue.id && assignment2.status === "active" && isParticipant(assignment2) && assignment2.role === role).map((assignment2) => assignment2.slot));
+      return slotsForFixture(fixture2).some((slot2) => slot2.role === role && !activeSlots.has(slot2.slot));
+    }), selectionFlags).toSorted(compareIssues);
+    const task = candidates[0];
+    if (!task) {
+      await commitExpiredClaims(assignments, expired, `take: expire ${expired.length} lease(s)`, now.toISOString());
+      console.log("No tasks available.");
+      return { task: null };
+    }
+    const owner = agentId;
+    const issuePath = findIssueFile(task.id);
+    const fixture = role && issuePath ? fixtureForTask(readIssue(issuePath).data) : null;
+    const slot = fixture && role ? slotsForFixture(fixture).find((candidate) => candidate.role === role && !assignments.some((assignment2) => assignment2.task_id === task.id && assignment2.status === "active" && isParticipant(assignment2) && assignment2.slot === candidate.slot))?.slot ?? null : null;
+    const assignment = await claimTask(task.id, {
+      agentId,
+      owner,
+      ownerType: "agent",
+      worktree: flags.worktree ?? null,
+      branch: flags.branch ?? null,
+      leaseMinutes,
+      assignmentType: role ? "participant" : "primary",
+      role: role ?? null,
+      slot,
+      runId: run ?? null
+    }, assignments, expired, `take(${task.id}): ${owner}`);
+    const claimedIssuePath = findIssueFile(task.id);
+    const claimedTask = claimedIssuePath ? readIssue(claimedIssuePath).data : publicIssue(task);
+    console.log(`Took '${task.id}' as '${owner}'`);
+    return { task: claimedTask, assignment };
+  });
+}
+function stateForSlot(assignments) {
+  const active = assignments.find((assignment) => assignment.status === "active");
+  if (active)
+    return { state: "active", assignment: active };
+  const settled = assignments.filter((assignment) => assignment.status === "completed" || assignment.status === "expired").toSorted((left, right) => (right.completed_at ?? right.claimed_at).localeCompare(left.completed_at ?? left.claimed_at))[0];
+  if (!settled)
+    return { state: "free", assignment: null };
+  return { state: settled.status, assignment: settled };
+}
+function slotReports(data, assignments, runId) {
+  const fixture = fixtureForTask(data);
+  if (!fixture) {
+    const primary = assignments.filter((assignment) => !isParticipant(assignment));
+    const state = stateForSlot(primary);
+    return {
+      fixture: null,
+      slots: [
+        {
+          role: "primary",
+          slot: "primary-1",
+          exclusive: true,
+          ...state
+        }
+      ]
+    };
+  }
+  return {
+    fixture: fixture.id,
+    slots: slotsForFixture(fixture).map((slot) => {
+      const matching = assignments.filter((assignment) => isParticipant(assignment) && assignment.role === slot.role && assignment.slot === slot.slot && (runId === undefined || assignment.run_id === runId));
+      return { ...slot, ...stateForSlot(matching) };
+    })
+  };
+}
+async function cmdSlots(args) {
+  const taskId = args[0];
+  const flags = parseFlags(args.slice(1));
+  if (!taskId || Object.keys(flags).some((flag) => flag !== "run"))
+    die2("Usage: task slots <task-id> [--run <run-id>]");
+  if (flags.run?.match(/[\s=>]/))
+    usageError("Slot run must not contain whitespace, '=' or '>'.");
+  const issuePath = findIssueFile(taskId);
+  if (!issuePath)
+    die2(`Issue not found for '${taskId}'`);
+  const { data } = readIssue(issuePath);
+  const result = {
+    task_id: taskId,
+    ...slotReports(data, readAssignments().filter((assignment) => assignment.task_id === taskId), flags.run)
+  };
+  console.log(`Slots for '${taskId}' (${result.fixture ?? "implicit primary"})`);
+  for (const slot of result.slots)
+    console.log(`  ${slot.slot}: ${slot.state}${slot.assignment ? ` (${slot.assignment.owner})` : ""}`);
+  return result;
+}
+async function cmdShow(args) {
+  const taskId = args[0];
+  if (!taskId || args.length !== 1)
+    die2("Usage: task show <task-id>");
+  const matches = findIssueFiles(taskId);
+  if (matches.length === 0)
+    domainError(`Issue not found for '${taskId}'`, "TASK_NOT_FOUND", {
+      task_id: taskId
+    });
+  if (matches.length > 1)
+    domainError(`Multiple issues found for '${taskId}'`, "AMBIGUOUS_TASK_ID", {
+      task_id: taskId,
+      paths: matches.map(relPath)
+    });
+  const issuePath = matches[0];
+  const { data: frontmatter, body } = readIssue(issuePath);
+  const parsed = parseTaskLog(body);
+  const assignmentHistory = readAssignments().filter((assignment) => assignment.task_id === taskId);
+  const primaryAssignment = assignmentHistory.find((assignment) => assignment.status === "active" && !isParticipant(assignment)) ?? null;
+  const participantClaims = assignmentHistory.filter(isParticipant);
+  const activeParticipants = participantClaims.filter((assignment) => assignment.status === "active");
+  const taskLog = parsed.log ?? { commits: [], notes: [], history: [] };
+  const taskLogMarkdown = parsed.log ? body.slice(body.indexOf("## Task Log")).trim() : "";
+  const result = {
+    frontmatter,
+    body: parsed.authoredBody,
+    task_log: taskLog,
+    task_log_markdown: taskLogMarkdown,
+    task_log_errors: parsed.errors,
+    path: relPath(issuePath),
+    scope: scopeFromPath(issuePath),
+    primary_assignment: primaryAssignment,
+    has_active_assignment: primaryAssignment !== null || activeParticipants.length > 0,
+    participant_claims: participantClaims,
+    active_participants: activeParticipants,
+    assignment_history: assignmentHistory
+  };
+  console.log(`${frontmatter.title ?? frontmatter.id} (${frontmatter.id})`);
+  console.log(`Path: ${result.path}`);
+  console.log(`Scope: ${result.scope}`);
+  console.log(`Status: ${frontmatter.status}`);
+  console.log(`Priority: ${frontmatter.priority}`);
+  console.log(`Owner: ${frontmatter.owner ?? "unassigned"}`);
+  console.log(`Owner type: ${frontmatter.owner_type ?? "unassigned"}`);
+  console.log(`Agent: ${frontmatter.agent_id ?? "none"}`);
+  console.log(`Tags: ${frontmatter.tags.join(", ") || "none"}`);
+  console.log(`Created: ${frontmatter.created_at}`);
+  console.log(`Closed: ${frontmatter.closed_at ?? "not closed"}`);
+  console.log(primaryAssignment ? `Active assignment: ${primaryAssignment.owner} (${primaryAssignment.owner_type}), claimed ${primaryAssignment.claimed_at}` : "Active assignment: none");
+  console.log(`Participant claims: ${activeParticipants.length} active, ${participantClaims.length} total`);
+  for (const participant of participantClaims)
+    console.log(`  ${participant.status}: ${participant.owner} as ${participant.role} in ${participant.slot}${participant.run_id ? ` (run ${participant.run_id})` : ""}, claim ${participant.claim_id ?? "none"}, lease ${participant.lease_until ?? "none"}${participant.completed_at ? `, completed ${participant.completed_at}` : ""}${participant.outcome ? `, outcome ${participant.outcome}` : ""}${participant.note_id ? `, note ${participant.note_id}` : ""}`);
+  console.log(`Assignment history: ${assignmentHistory.length} record(s)`);
+  for (const assignment of assignmentHistory)
+    console.log(`  ${assignment.status}: ${assignment.owner} (${assignment.owner_type}), claimed ${assignment.claimed_at}${assignment.released_at ? `, released ${assignment.released_at}` : ""}`);
+  console.log(`
+Body:`);
+  console.log(parsed.authoredBody.trim() || "(empty)");
+  console.log(`
+Task Log:`);
+  console.log(taskLogMarkdown || "(none)");
+  console.log(`
+Task Log summary:`);
+  console.log(`Commits: ${taskLog.commits.length}`);
+  for (const commit of taskLog.commits)
+    console.log(`  ${commit.hash} ${commit.subject}`.trimEnd());
+  console.log(`Implementation notes: ${taskLog.notes.length}`);
+  for (const note of taskLog.notes)
+    console.log(`  ${note.id}`);
+  console.log(`History: ${taskLog.history.length}`);
+  for (const event of taskLog.history)
+    console.log(`  ${event.text}`);
+  for (const error of parsed.errors)
+    console.log(`Task Log warning: ${error}`);
+  return result;
+}
+var CLI_BACKENDS = {
+  gemini: {
+    bin: "gemini",
+    args: ["-p"],
+    env: { GEMINI_CLI_TRUST_WORKSPACE: "true" }
+  },
+  claude: { bin: "claude", args: ["-p"] },
+  copilot: { bin: "copilot", args: ["-p"] },
+  codex: { bin: "codex", args: ["e"] }
+};
+async function detectBackend() {
+  for (const [name, cfg] of Object.entries(CLI_BACKENDS)) {
+    try {
+      await $2`which ${cfg.bin}`.quiet();
+      return name;
+    } catch {}
+  }
+  return "api";
+}
+function extractJSON(text) {
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (fenced)
+    return fenced[1].trim();
+  const start = text.indexOf("{");
+  if (start === -1)
+    return text;
+  let depth = 0;
+  for (let i = start;i < text.length; i++) {
+    if (text[i] === "{")
+      depth++;
+    else if (text[i] === "}") {
+      depth--;
+      if (depth === 0)
+        return text.slice(start, i + 1);
+    }
+  }
+  return text;
+}
+async function callAI(backend, systemPrompt, userMessage, apiKey) {
+  let raw;
+  if (backend === "api") {
+    if (!apiKey)
+      die2("Backend 'api' requires ANTHROPIC_API_KEY to be set");
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01"
+      },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: [{ role: "user", content: userMessage }]
+      })
+    });
+    if (!response.ok) {
+      const text = await response.text();
+      operationalError(`Anthropic API error ${response.status}: ${text}`, "BACKEND_UNAVAILABLE", { status: response.status });
+    }
+    const payload = await response.json();
+    raw = payload.content.find((c) => c.type === "text")?.text ?? "{}";
+  } else {
+    const cfg = CLI_BACKENDS[backend];
+    if (!cfg)
+      die2(`Unknown backend: '${backend}'. Valid options: ${Object.keys(CLI_BACKENDS).join(", ")}, api`);
+    const fullPrompt = `${systemPrompt}
+
+---
+
+Input: ${userMessage}`;
+    const env = { ...process.env, ...cfg.env ?? {} };
+    const result = await $2`${cfg.bin} ${cfg.args} ${fullPrompt}`.env(env).text();
+    raw = result;
+  }
+  try {
+    return JSON.parse(extractJSON(raw));
+  } catch {
+    die2(`Failed to parse AI response as JSON:
+${raw}`);
+  }
+}
+async function cmdIngest(args) {
+  const { templateName } = parseTemplateArg(args);
+  const flags = parseFlags(args);
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  const template = resolveIssueTemplate(templateName);
+  let backend = flags.backend ?? "";
+  if (!backend) {
+    backend = await detectBackend();
+    console.log(`Using backend: ${backend}`);
+  }
+  if (backend === "api" && !apiKey) {
+    die2("ANTHROPIC_API_KEY is not set (required for --backend api)");
+  }
+  const flow = readFlow();
+  const scratchpad = extractSection(flow, "## Issue Scratchpad");
+  const bullets = scratchpad.split(`
+`).filter((l) => /^\s*[-*]/.test(l));
+  if (bullets.length === 0) {
+    console.log("Issue Scratchpad is empty.");
+    return { issues: [], processed: 0 };
+  }
+  const issuesDir = join4(ROOT, "issues");
+  const scopes = existsSync4(issuesDir) ? readdirSync2(issuesDir).filter((e) => statSync2(join4(issuesDir, e)).isDirectory() && e !== "templates") : [];
+  const SYSTEM_PROMPT = `You are a task management assistant. Classify each input bullet point from an issue scratchpad.
+
+Available scopes: ${scopes.join(", ")}
+
+Issue template to use verbatim for markdown output:
+${template}
+
+When generating issue markdown, replace the frontmatter placeholder values with real ones derived from the input.
+
+Respond with ONLY valid JSON (no markdown fences, no extra text). Schema:
+{
+  "type": "issue" | "question" | "note" | "ambiguous",
+  "scope": "<scope>",
+  "slug": "<lowercase-hyphenated-slug>",
+  "title": "<human readable title>",
+  "markdown": "<complete file content: frontmatter + body>",
+  "clarification": "<single clarifying question if ambiguous>"
+}
+
+Rules:
+- For "issue": populate scope, slug, title, markdown. Frontmatter must include id (= slug), title, status: needs-triage, priority (P1\u2013P4), owner: human, tags: [scope], created_at: ${today()}.
+- For "ambiguous": populate clarification only.
+- For "question" or "note": return only the type field.`;
+  const newFiles = [];
+  for (const bullet of bullets) {
+    console.log(`
+Processing: ${bullet.trim()}`);
+    let result = await callAI(backend, SYSTEM_PROMPT, bullet, apiKey);
+    if (result.type === "ambiguous") {
+      if (isJsonMode())
+        usageError(`Clarification required: ${result.clarification ?? "additional input is required"}`, "MISSING_INPUT", {
+          clarification: result.clarification ?? null,
+          uncommitted_issue_ids: newFiles.map((path) => basename3(path, ".md"))
+        });
+      const answer = await prompt(`Clarification needed: ${result.clarification}
+> `);
+      result = await callAI(backend, SYSTEM_PROMPT, `${bullet}
+Clarification: ${answer}`, apiKey);
+    }
+    if (result.type === "question" || result.type === "note") {
+      console.log(`  Skipped (${result.type})`);
+      continue;
+    }
+    if (result.type === "issue" && result.scope && result.slug && result.markdown) {
+      const scopeDir = join4(ROOT, "issues", result.scope);
+      if (!existsSync4(scopeDir))
+        mkdirSync2(scopeDir, { recursive: true });
+      const filePath = join4(scopeDir, `${result.slug}.md`);
+      writeFileSync2(filePath, result.markdown);
+      newFiles.push(filePath);
+      console.log(`  Created: ${relPath(filePath)}`);
+    } else {
+      console.log(`  Skipped (unrecognized response type: ${result.type})`);
+    }
+  }
+  writeFlow(replaceSection(flow, "## Issue Scratchpad", ""));
+  const toAdd = [...newFiles, FLOW_PATH];
+  await gitAdd(toAdd);
+  await gitCommit(`ingest: ${newFiles.length} issue(s) created from scratchpad`);
+  console.log(`
+Ingested ${newFiles.length} issue(s).`);
+  return {
+    issues: newFiles.map(relPath),
+    processed: bullets.length,
+    backend
+  };
+}
+
+// src/cli.ts
+var HELP = `task \u2014 file-based task orchestration
+
+Commands:
+  lint                      Validate task system invariants
+  new <scope> <title>       Create a new issue from template
+    --template <name>       Use issues/templates/<name>.md (default: issue)
+  claim <task-id>           Claim a task
+    --owner <name>          Owner name
+    --agent <agent-id>      Marks as agent (requires --lease)
+    --worktree <path>       Worktree path
+    --branch <name>         Branch name
+    --lease <minutes>       Lease duration (required for agents)
+    --role <role>           Add an agent participant role (requires --slot)
+    --slot <slot>           Distinct participant slot
+    --run <run-id>          Optional participant run attribution
+  triage <task-id> <status> Update issue triage status
+  release <task-id>         Release a task back to open
+    --reason <note>         Optional reason
+    --claim <claim-id>      Require a matching active agent claim
+  renew <task-id>           Renew an active agent claim
+    --claim <claim-id>      Required active claim identity
+    --lease <minutes>       Required lease duration
+  finish <task-id>         Complete one participant claim; leaves task open
+    --claim <claim-id>      Required active participant claim identity
+    --outcome <outcome>     Outcome (default: completed; custom values allowed)
+    --note <text>           Optional atomic Task Log outcome note
+    --stdin                 Read optional outcome note from stdin
+  close <task-id>           Mark done and archive
+    --wontfix              Archive as wontfix instead of done
+    --commit <hash>         Record validated implementation evidence
+    --force --reason <text> Override configured completion gates
+  config [path|validate]    Show or validate docket.json configuration
+  doctor                    Expire stale leases, warn on drift
+  render                    Rebuild flow.md Active / Agent Queue
+  list                      List issues (filterable)
+    --status <s>            Filter by status
+    --scope <s>             Filter by scope
+    --owner <s>             Filter by owner
+    --tag <t>               Filter by tag
+    --json                  JSON output
+  next                      Select the next available task (read-only)
+    --status <s>            Filter by status (default: ready-for-agent)
+    --scope <s>             Filter by scope
+    --owner <s>             Filter by owner
+    --tag <t>               Filter by tag
+    --json                  JSON output
+  take                      Atomically select and claim the next task
+    --agent <id>            Agent identity (required)
+    --lease <minutes>       Lease duration (required)
+    --status <s>            Filter by status (default: ready-for-agent)
+    --scope <s>             Filter by scope
+    --owner <s>             Filter by owner
+    --tag <t>               Filter by tag
+    --worktree <path>       Optional agent worktree
+    --branch <name>         Optional agent branch
+    --role <role>           Claim the first available slot for this fixture role
+    --run <run-id>          Optional participant run attribution (requires --role)
+  slots <task-id>           Report calculated fixture slot state
+    --run <run-id>          Limit participant state to one run
+    --json                  JSON output
+  show <task-id>            Show complete task context
+    --json                  JSON output
+  note <task-id> [text]     Append a durable implementation note
+    --kind <kind>           Note kind (default: comment; custom kinds allowed)
+    --author <name>         Note author (defaults to active owner)
+    --claim <claim-id>      Optional claim attribution
+    --run <run-id>          Optional run attribution
+    --stdin                 Read note text from stdin
+    --json                  JSON output
+  notes                     Scout structured notes across active and archived tasks
+    --kind <kind>           Filter by note kind
+    --status <status>       Filter by task status
+    --scope <scope>         Filter by task scope
+    --author <name>         Filter by note author
+    --json                  JSON output
+  commits list <task-id>    List recorded implementation commits
+  commits add <task-id> <hash>...
+                            Record explicit implementation commits
+  commits detect <task-id>  Detect commits since an agent claim's base commit
+  ingest                    Process Issue Scratchpad via AI
+    --backend <name>        Force backend: gemini, claude, copilot, codex, api
+                            (default: auto-detect from PATH, fallback to api)
+    --template <name>       Use issues/templates/<name>.md (default: issue)
+
+Global options:
+  --json                    Emit one versioned JSON document (non-interactive)
+`;
+async function main(args = process.argv.slice(2)) {
+  const json = args.includes("--json");
+  const filteredArgs = args.filter((arg) => arg !== "--json");
+  const [cmd, ...rest] = filteredArgs;
+  const command = cmd ?? "help";
+  const exitCode = await runCommand(command, json, async () => {
+    switch (cmd) {
+      case "lint":
+        return cmdLint();
+      case "new":
+        return cmdNew(rest);
+      case "claim":
+        return cmdClaim(rest);
+      case "triage":
+        return cmdTriage(rest);
+      case "release":
+        return cmdRelease(rest);
+      case "renew":
+        return cmdRenew(rest);
+      case "finish":
+        return cmdFinish(rest);
+      case "close":
+        return cmdClose(rest);
+      case "config":
+        return cmdConfig(rest);
+      case "doctor":
+        return cmdDoctor();
+      case "render":
+        return cmdRender();
+      case "list":
+        return cmdList(rest);
+      case "next":
+        return cmdNext(rest);
+      case "take":
+        return cmdTake(rest);
+      case "slots":
+        return cmdSlots(rest);
+      case "show":
+        return cmdShow(rest);
+      case "note":
+        return cmdNote(rest);
+      case "notes":
+        return cmdNotes(rest);
+      case "commits":
+        return cmdCommits(rest);
+      case "ingest":
+        return cmdIngest(rest);
+      case "help":
+      case undefined:
+        console.log(HELP);
+        return { help: HELP };
+      default:
+        if (!json) {
+          console.log(HELP);
+          domainError(`Unknown command: ${cmd}`);
+        }
+        usageError(`Unknown command: ${cmd}`, "INVALID_USAGE", {
+          command: cmd
+        });
+    }
+  });
+  if (exitCode !== 0) {
+    process.exitCode = exitCode;
+  }
+}
+if (import.meta.path === Bun.main) {
+  await main();
+}
+export {
+  main,
+  HELP
+};
