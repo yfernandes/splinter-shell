@@ -68,6 +68,15 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-17 21:23 UTC — needs-review — gemini
+
+<!-- docket:note id=note-2026-12-17T21:23:57.616Z kind=needs-review -->
+
+Commit b285ec0 on easy-tasks. Model: gemini-4-hydrogen-medium, about 70 s, 0 retries.
+My fixes: one collapsed if (clippy).
+Checked: whole diff, 20 tests, clippy, fmt. Accepting relative XDG values makes the test fail.
+Doubts: no SHELL argument is left to the CLI task (zig fell back to ./shell). An existence check needs a regular file, so /dev/null as manifest lua no longer counts.
+
 ### History
 
 - 2026-12-17T02:53:55.083Z — task created by human
