@@ -1,7 +1,7 @@
 ---
 id: w1-01-schema-for-window-manager-hardware-and-connectivity
 title: W1-01 Schema for window manager hardware and connectivity
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -87,5 +87,8 @@ Doubts: The log of the run that wrote the files is lost: I edited my run helper 
 
 - 2026-12-17T21:55:27.865Z — gemini released task
 <!-- docket:event id=release-2026-12-17T21:55:27.865Z -->
+
+- 2026-12-17T21:55:27.916Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-17T21:55:27.916Z -->
 
 <!-- docket:task-log:end -->
