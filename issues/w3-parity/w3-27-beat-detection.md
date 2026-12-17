@@ -1,7 +1,7 @@
 ---
 id: w3-27-beat-detection
 title: W3-27 Beat detection
-status: needs-info
+status: wontfix
 priority: P2
 owner: human
 owner_type: human
@@ -53,7 +53,8 @@ Owns: `audio.beat`
 - Snapshots only: publish whole state, and only when it changed.
 - No backend: keep the process alive. Publish `available: false` where the payload has that field; otherwise publish the empty snapshot and log once. Do not add fields to the frozen v1 payloads.
 - No wakeups at idle: react to signals, do not poll.
-- Do not unit-test the glue. Anything worth testing goes in the pure file.
+- Do not unit-test the D-Bus, Wayland or PipeWire calls themselves. Put the logic the acceptance criteria test in plain functions.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w3-27-beat-detection` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
@@ -86,5 +87,8 @@ Owns: `audio.beat`
 
 - 2026-12-17T02:54:06.217Z — task triaged needs-triage -> needs-info
 <!-- docket:event id=triage-2026-12-17T02:54:06.217Z -->
+
+- 2026-12-17T17:56:32.091Z — task triaged needs-info -> wontfix
+<!-- docket:event id=triage-2026-12-17T17:56:32.091Z -->
 
 <!-- docket:task-log:end -->
