@@ -17,7 +17,7 @@ Open decision 2 in `docs/roadmap.md`. Affects every channel, all UI code and the
 
 Tasks waiting at `needs-info`:
 
-- [W0-03](../../w0-runtime/w0-03-schema-registry-and-shell-channels.md) Schema registry and shell channels
+- [W0-03](../../w0-runtime/done/2026-12-17-w0-03-schema-registry-and-shell-channels.md) Schema registry and shell channels
 
 ## Objective
 

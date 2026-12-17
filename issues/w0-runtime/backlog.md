@@ -31,7 +31,7 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 
 - [x] [W0-01](done/2026-12-17-w0-01-workspace-dependencies-and-crate-scaffolding.md) Workspace dependencies and crate scaffolding — `c1`, done
 - [x] [W0-02](done/2026-12-17-w0-02-envelope-codec-and-channel-names.md) Envelope codec and channel names — `c1`, done
-- [ ] [W0-03](w0-03-schema-registry-and-shell-channels.md) Schema registry and shell channels — `c2`, ready-for-agent
+- [x] [W0-03](done/2026-12-17-w0-03-schema-registry-and-shell-channels.md) Schema registry and shell channels — `c2`, done
 - [ ] [W0-04](w0-04-broker-core.md) Broker core — `c2`, ready-for-agent
 - [ ] [W0-05](w0-05-subscriber-counts-and-service-hooks.md) Subscriber counts and service hooks — `c2`, ready-for-agent
 - [ ] [W0-06](w0-06-generated-typescript-channel-types.md) Generated TypeScript channel types — `c2`, ready-for-agent
