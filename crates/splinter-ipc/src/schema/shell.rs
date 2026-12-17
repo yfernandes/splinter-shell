@@ -190,6 +190,22 @@ mod tests {
     use crate::schema::{commands, events, validate_command, validate_event, validate_reply};
 
     #[test]
+    fn structs_must_be_objects_at_any_depth() {
+        let args = json!(["bar", true]);
+        let err = validate_command("shell.surface.set_visible", &args).unwrap_err();
+        assert_eq!(err.code, ErrorCode::InvalidPayload);
+
+        let reply = json!([true]);
+        assert!(validate_reply("shell.surface.set_visible", &reply).is_err());
+
+        let nested = json!({ "name": "bar", "rects": [[0, 0, 10, 10]] });
+        assert!(validate_command("shell.surface.set_input_region", &nested).is_err());
+
+        let settings = json!({ "sizes": [1, [2, 3]], "table": { "a": [] } });
+        assert!(validate_event("config.settings", &settings).is_ok());
+    }
+
+    #[test]
     fn exact_w0_03_channel_set_is_registered() {
         let mut event_names: Vec<&str> = events().map(|s| s.channel).collect();
         event_names.sort_unstable();
