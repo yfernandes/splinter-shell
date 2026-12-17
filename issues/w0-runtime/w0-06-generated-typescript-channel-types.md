@@ -1,11 +1,11 @@
 ---
 id: w0-06-generated-typescript-channel-types
 title: W0-06 Generated TypeScript channel types
-status: in-progress
+status: open
 priority: P2
-owner: gemini
-owner_type: agent
-agent_id: gemini
+owner: human
+owner_type: human
+agent_id: null
 tags: [w0-runtime, c2, ipc, sdk]
 created_at: 2026-12-17
 closed_at: null
@@ -93,5 +93,8 @@ Doubt: ts-rs is a normal dependency of splinter-ipc, so the daemon links the gen
 
 - 2026-12-17T21:32:02.349Z — gemini claimed task
 <!-- docket:event id=claim-2026-12-17T21:32:02.349Z -->
+
+- 2026-12-17T21:50:06.140Z — gemini released task
+<!-- docket:event id=release-2026-12-17T21:50:06.140Z -->
 
 <!-- docket:task-log:end -->

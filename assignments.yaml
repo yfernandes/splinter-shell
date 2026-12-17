@@ -289,7 +289,7 @@
   lease_until: 2026-12-17T23:29:05.979Z
   released_at: 2026-12-17T21:34:06.576Z
 - task_id: w0-06-generated-typescript-channel-types
-  status: active
+  status: released
   owner: gemini
   owner_type: agent
   agent_id: gemini
@@ -299,4 +299,4 @@
   base_commit: 2347f9ce6837cda3d145fbae31c8cd34c4213308
   claimed_at: 2026-12-17T21:32:02.349Z
   lease_until: 2026-12-17T23:32:02.342Z
-  released_at: null
+  released_at: 2026-12-17T21:50:06.140Z
