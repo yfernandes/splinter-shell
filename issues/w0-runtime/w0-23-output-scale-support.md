@@ -1,77 +1,61 @@
 ---
 id: w0-23-output-scale-support
 title: W0-23 Output scale support
-status: needs-triage
+status: needs-info
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w0-runtime]
+tags: [w0-runtime, c3, live-session, ui]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-12](../w0-runtime/w0-12-split-the-spike-main-into-surface-modules.md) Split the spike main into surface modules
+
+**Needs info:** the specs do not say whether fractional scaling uses `wp_fractional_scale_v1` with a viewport or integer buffer scale only.
+
+Port from:
+
+- `../blitz-spike/src/main.rs` (`on_configure`)
+
 ## Objective
+
+Render surfaces at the output scale. The spike fixes the scale at 1.
+
+Files:
+
+- `crates/splinter-ui/src/scale.rs`
+- `crates/splinter-ui/src/surface.rs`
+- `crates/splinter-ui/src/shm.rs`
+
+## Model routing
+
+- Complexity: c3
+- Suggested agent: Opus or Yago
+- Why this rank: buffer size, viewport, pointer coordinates and input regions all change together
+- Verify with: `cargo test -p splinter-ui scale::`, then a live-session run by Yago
+- Escalate if: text is blurry at fractional scale, or layout shifts between scales. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: Yago
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] Surfaces are sharp at scale 1, 1.5 and 2
+- [ ] Pointer hits and input regions stay correct at each scale
+- [ ] A scale change at runtime repaints without restarting
+- [ ] `cargo test -p splinter-ui scale::` passes
+- [ ] Yago has run it on a live session
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/roadmap.md` → Risks 3
+
 
 ## Notes
 
@@ -87,5 +71,8 @@ closed_at: null
 
 - 2026-12-17T02:53:56.228Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:56.228Z -->
+
+- 2026-12-17T02:53:56.303Z — task triaged needs-triage -> needs-info
+<!-- docket:event id=triage-2026-12-17T02:53:56.303Z -->
 
 <!-- docket:task-log:end -->
