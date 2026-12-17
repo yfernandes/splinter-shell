@@ -384,3 +384,15 @@
   claimed_at: 2026-12-17T22:01:14.369Z
   lease_until: 2026-12-18T00:01:14.362Z
   released_at: null
+- task_id: w1-08-mpris-player-state
+  status: active
+  owner: gemini
+  owner_type: agent
+  agent_id: gemini
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/d-services
+  branch: null
+  claim_id: b4956872-8668-411a-b633-217b2a35961c
+  base_commit: 27b4f8eca9600d28987de9d5953fe1198664fed1
+  claimed_at: 2026-12-17T22:02:16.709Z
+  lease_until: 2026-12-18T00:02:16.704Z
+  released_at: null
