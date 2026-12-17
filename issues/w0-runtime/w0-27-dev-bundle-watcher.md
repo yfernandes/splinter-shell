@@ -1,77 +1,58 @@
 ---
 id: w0-27-dev-bundle-watcher
 title: W0-27 Dev bundle watcher
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w0-runtime]
+tags: [w0-runtime, c2, config]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-18](../w0-runtime/w0-18-services-thread-and-servicectx.md) Services thread and ServiceCtx
+
+Port from:
+
+- `../zig-shell/src/services/dev/watcher.zig`
+
 ## Objective
+
+Watch the bundle files and report one debounced change.
+
+Files:
+
+- `crates/splinter-services/src/dev/mod.rs`
+- `crates/splinter-services/src/dev/watcher.rs`
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: editors and Vite replace files, which breaks naive watches
+- Verify with: `cargo test -p splinter-services dev::`
+- Escalate if: inotify watches are lost after a rebuild. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] Runs only with `SPLINTER_DEV=1`
+- [ ] 300 ms debounce, as zig-shell
+- [ ] Survives atomic replace and a deleted and recreated `dist/`
+- [ ] Tests use a temporary directory
+- [ ] `cargo test -p splinter-services dev::` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/architecture.md` → Failure handling
+
 
 ## Notes
 
@@ -87,5 +68,8 @@ closed_at: null
 
 - 2026-12-17T02:53:56.793Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:56.793Z -->
+
+- 2026-12-17T02:53:56.862Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:53:56.862Z -->
 
 <!-- docket:task-log:end -->
