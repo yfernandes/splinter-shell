@@ -1,77 +1,66 @@
 ---
 id: w2-03-edge-claim-command
 title: W2-03 Edge claim command
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w2-surfaces-ext]
+tags: [w2-surfaces-ext, c2, live-session, ui]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-20](../w0-runtime/w0-20-surfaces-from-config-on-every-output.md) Surfaces from config on every output
+
+Port from:
+
+- `../zig-shell/src/core/output/manager.zig` (`handleClaimEdge`)
+- `../zig-shell/src/shell/surface.c`
+
 ## Objective
+
+Reserve screen edges independently of any visible surface.
+
+Files:
+
+- `crates/splinter-ui/src/struts.rs`
+
+Spec rows from `docs/services.md`:
+
+| Module | Events | Commands | Wave |
+| --- | --- | --- | --- |
+| surfaces | | `shell.surface.setExclusiveZone`, `.setInputRegion`, `.claimEdge`, `.setKeyboardMode` (new), `.setVisible` (new) | 0–2 |
+
+Owns: `shell.surface.claimEdge`
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: invisible layer surfaces per output
+- Verify with: `cargo test -p splinter-ui struts::`, then a live-session run by Yago
+- Escalate if: the compositor ignores an exclusive zone on an empty surface. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] A claim replaces the previous one for that edge; 0 pixels releases it
+- [ ] Claims apply to outputs plugged in later
+- [ ] Strut surfaces take no input and have no JS context
+- [ ] `cargo test -p splinter-ui struts::` passes
+- [ ] Yago has run it on a live session
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/reference/zig-shell-ipc.md`
+
 
 ## Notes
 
@@ -87,5 +76,8 @@ closed_at: null
 
 - 2026-12-17T02:54:01.924Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:01.924Z -->
+
+- 2026-12-17T02:54:01.997Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:54:01.997Z -->
 
 <!-- docket:task-log:end -->
