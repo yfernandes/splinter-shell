@@ -1,1 +1,10 @@
 //! Shell manifest and user config. Spec: `docs/config.md`.
+
+mod types;
+mod validate;
+
+pub use types::{
+    Anchor, Config, InputMode, KeyboardMode, Layer, LogLevel, PartialConfig, PartialPlugin,
+    PartialSurface, Plugin, Renderer, Surface,
+};
+pub use validate::{ConfigError, is_valid_app_id};
