@@ -241,7 +241,7 @@
   lease_until: 2026-12-17T23:23:32.812Z
   released_at: 2026-12-17T21:25:12.291Z
 - task_id: w0-16-manifest-file-loading
-  status: active
+  status: released
   owner: gemini
   owner_type: agent
   agent_id: gemini
@@ -251,7 +251,7 @@
   base_commit: e6cfa92cb2f883532cebb7391c24847b1e7a532d
   claimed_at: 2026-12-17T21:24:31.924Z
   lease_until: 2026-12-17T23:24:31.918Z
-  released_at: null
+  released_at: 2026-12-17T21:28:22.820Z
 - task_id: w0-09-sdk-dom-host-environment
   status: active
   owner: gemini

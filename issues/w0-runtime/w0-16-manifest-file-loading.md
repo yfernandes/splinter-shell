@@ -1,11 +1,11 @@
 ---
 id: w0-16-manifest-file-loading
 title: W0-16 Manifest file loading
-status: in-progress
+status: open
 priority: P2
-owner: gemini
-owner_type: agent
-agent_id: gemini
+owner: human
+owner_type: human
+agent_id: null
 tags: [w0-runtime, c1, config]
 created_at: 2026-12-17
 closed_at: null
@@ -90,5 +90,8 @@ Doubts: relative css, fonts and lua paths in config.toml resolve against its own
 
 - 2026-12-17T21:24:31.924Z — gemini claimed task
 <!-- docket:event id=claim-2026-12-17T21:24:31.924Z -->
+
+- 2026-12-17T21:28:22.820Z — gemini released task
+<!-- docket:event id=release-2026-12-17T21:28:22.820Z -->
 
 <!-- docket:task-log:end -->
