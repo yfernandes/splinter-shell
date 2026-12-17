@@ -1,11 +1,11 @@
 ---
 id: w1-08-mpris-player-state
 title: W1-08 MPRIS player state
-status: in-progress
+status: open
 priority: P2
-owner: gemini
-owner_type: agent
-agent_id: gemini
+owner: human
+owner_type: human
+agent_id: null
 tags: [w1-services, c1, services]
 created_at: 2026-12-17
 closed_at: null
@@ -87,5 +87,8 @@ Doubts: a manual choice sticks even when another player starts; without one, the
 
 - 2026-12-17T22:02:16.709Z — gemini claimed task
 <!-- docket:event id=claim-2026-12-17T22:02:16.709Z -->
+
+- 2026-12-17T22:06:16.175Z — gemini released task
+<!-- docket:event id=release-2026-12-17T22:06:16.175Z -->
 
 <!-- docket:task-log:end -->
