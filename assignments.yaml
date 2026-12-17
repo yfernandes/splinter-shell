@@ -409,7 +409,7 @@
   lease_until: 2026-12-18T00:03:27.471Z
   released_at: 2026-12-17T22:06:16.430Z
 - task_id: w1-12-brightness-sysfs-access
-  status: active
+  status: released
   owner: gemini
   owner_type: agent
   agent_id: gemini
@@ -419,4 +419,4 @@
   base_commit: 27b4f8eca9600d28987de9d5953fe1198664fed1
   claimed_at: 2026-12-17T22:04:32.068Z
   lease_until: 2026-12-18T00:04:32.063Z
-  released_at: null
+  released_at: 2026-12-17T22:06:16.677Z

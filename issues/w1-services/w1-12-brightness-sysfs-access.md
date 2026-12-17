@@ -1,11 +1,11 @@
 ---
 id: w1-12-brightness-sysfs-access
 title: W1-12 Brightness sysfs access
-status: in-progress
+status: open
 priority: P2
-owner: gemini
-owner_type: agent
-agent_id: gemini
+owner: human
+owner_type: human
+agent_id: null
 tags: [w1-services, c1, services]
 created_at: 2026-12-17
 closed_at: null
@@ -87,5 +87,8 @@ Doubts: a raw value above max is clamped to 1 (zig returns an error); writing is
 
 - 2026-12-17T22:04:32.068Z — gemini claimed task
 <!-- docket:event id=claim-2026-12-17T22:04:32.068Z -->
+
+- 2026-12-17T22:06:16.677Z — gemini released task
+<!-- docket:event id=release-2026-12-17T22:06:16.677Z -->
 
 <!-- docket:task-log:end -->
