@@ -1,77 +1,57 @@
 ---
 id: w0-28-tracing-logs
 title: W0-28 Tracing logs
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w0-runtime]
+tags: [w0-runtime, c1, config]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-14](../w0-runtime/w0-14-config-structs-and-validation.md) Config structs and validation; [W0-19](../w0-runtime/w0-19-binary-wiring-and-main-loop.md) Binary wiring and main loop
+
+Port from:
+
+- `../zig-shell/src/core/log/log.zig`
+
 ## Objective
+
+Set up `tracing` with the level from config and the shell identity in each line.
+
+Files:
+
+- `crates/splinter/src/log.rs`
+
+## Model routing
+
+- Complexity: c1
+- Suggested agent: Haiku, Gemini Flash or Codex mini
+- Why this rank: small and mechanical
+- Verify with: `cargo test -p splinter log::`
+- Escalate if: the JS `__log` path cannot reach the subscriber. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] `debug`, `info`, `warn`, `error` map to tracing levels; `RUST_LOG` overrides
+- [ ] Lines carry `app_id` and the module; `__log` lines also carry the surface name
+- [ ] Output goes to stderr
+- [ ] The level mapping and override are tested
+- [ ] `cargo test -p splinter log::` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/dependencies.md` → Logging
+
 
 ## Notes
 
@@ -87,5 +67,8 @@ closed_at: null
 
 - 2026-12-17T02:53:56.931Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:56.931Z -->
+
+- 2026-12-17T02:53:57.001Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:53:57.001Z -->
 
 <!-- docket:task-log:end -->
