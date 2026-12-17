@@ -1,77 +1,58 @@
 ---
 id: w0-04-broker-core
 title: W0-04 Broker core
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w0-runtime]
+tags: [w0-runtime, c2, ipc]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-03](../w0-runtime/w0-03-schema-registry-and-shell-channels.md) Schema registry and shell channels
+
+Port from:
+
+- `../zig-shell/src/core/ipc/broker.zig`
+- `../zig-shell/src/core/ipc/broker_tests.zig`
+
 ## Objective
+
+Port the broker: last-value cache, exact and prefix subscriptions, command routing with correlated replies.
+
+Files:
+
+- `crates/splinter-ipc/src/broker.rs`
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: the outbound queue and reply ownership need a Rust shape, not a transliteration
+- Verify with: `cargo test -p splinter-ipc broker::`
+- Escalate if: the API needs locks or async to work. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Single-threaded, owned by the main thread. No I/O, no async runtime.
+- Leave out `identify` and `ext.*` (W2-09) and the zig allocator test.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] These 7 tests from `broker_tests.zig` are ported and pass: matching, publish to exact and prefix subscribers, cached replay to the new subscriber only, correlated replies, handler failures, unknown channel and invalid payload, invalid command payload
+- [ ] Local (in-process) and remote clients use the same subscription path
+- [ ] A command handler can answer later, from another thread, by correlation id
+- [ ] `cargo test -p splinter-ipc broker::` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/architecture.md` → The bus
+
 
 ## Notes
 
@@ -87,5 +68,8 @@ closed_at: null
 
 - 2026-12-17T02:53:53.539Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:53.539Z -->
+
+- 2026-12-17T02:53:53.614Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:53:53.614Z -->
 
 <!-- docket:task-log:end -->
