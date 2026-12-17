@@ -1,77 +1,73 @@
 ---
 id: w1-09-mpris-service
 title: W1-09 MPRIS service
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w1-services]
+tags: [w1-services, c2, live-session, services]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-18](../w0-runtime/w0-18-services-thread-and-servicectx.md) Services thread and ServiceCtx; [W1-08](../w1-services/w1-08-mpris-player-state.md) MPRIS player state
+
+Port from:
+
+- `../zig-shell/src/services/mpris/service.zig`
+
 ## Objective
+
+Track players on the session bus and control them.
+
+Files:
+
+- `crates/splinter-services/src/mpris/mod.rs`
+- `crates/splinter-services/src/mpris/proxy.rs`
+- `crates/splinter-services/src/lib.rs` (one `mod` line and registration)
+
+Spec rows from `docs/services.md`:
+
+| Module | Events | Commands | Thread | Crate | Wave |
+| --- | --- | --- | --- | --- | --- |
+| mpris | `media.players`, `.active` | `media.playpause`, `.next`, `.previous`, `.seek`, `.setActive` | S | hand (zbus) | 1 |
+
+Owns: `media.players`, `media.active`, `media.playpause`, `media.next`, `media.previous`, `media.seek`, `media.setActive`
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: one proxy per player with changing owners
+- Verify with: `cargo build && cargo test -p splinter-services mpris::`, then a live-session run by Yago
+- Escalate if: the zbus proxy needs a hand-written signal stream. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Snapshots only: publish whole state, and only when it changed.
+- No backend: keep the process alive. Publish `available: false` where the payload has that field; otherwise publish the empty snapshot and log once. Do not add fields to the frozen v1 payloads.
+- No wakeups at idle: react to signals, do not poll.
+- Do not unit-test the glue. Anything worth testing goes in the pure file.
+- Generate proxies with `zbus-xmlgen` from live introspection and commit them; do not write them by hand.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] Players appear and disappear with `NameOwnerChanged`
+- [ ] Position ticks only while something plays and someone subscribes
+- [ ] `Seeked` updates the position
+- [ ] Commands without a bus name go to the active player
+- [ ] `cargo build && cargo test -p splinter-services mpris::` passes
+- [ ] Yago has run it on a live session
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/reference/zig-shell-ipc.md`
+- `docs/services.md` → Module contract
+
 
 ## Notes
 
@@ -87,5 +83,8 @@ closed_at: null
 
 - 2026-12-17T02:53:58.914Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:58.914Z -->
+
+- 2026-12-17T02:53:58.984Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:53:58.984Z -->
 
 <!-- docket:task-log:end -->
