@@ -13,7 +13,7 @@ closed_at: null
 
 ## Context
 
-After: [G1-03](../g1-text-input/g1-03-fcitx5-run-and-text-input-decision.md) Fcitx5 run and text input decision; [W1-25](../w1-services/w1-25-svelte-shell-bar-on-live-data.md) Svelte-shell bar on live data
+After: [G1-03](../g1-text-input/done/2026-12-17-g1-03-fcitx5-run-and-text-input-decision.md) Fcitx5 run and text input decision; [W1-25](../w1-services/w1-25-svelte-shell-bar-on-live-data.md) Svelte-shell bar on live data
 
 Copied from blitz-spike PORT-02. Its result decides D-10.
 

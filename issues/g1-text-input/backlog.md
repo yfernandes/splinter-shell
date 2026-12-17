@@ -17,9 +17,9 @@ Know exactly what works and what each gap costs, then choose: patch Blitz, wait 
 
 ## Exit criteria
 
-- [ ] Typing, backspace, cursor and selection work in a launcher query field.
-- [ ] IME is tested with fcitx5, compose and CJK.
-- [ ] Every gap has a size, and Yago has chosen what to do with the large ones.
+- [x] Typing, backspace, cursor and selection work in a launcher query field.
+- [x] IME is tested with fcitx5, compose and CJK.
+- [x] Every gap has a size, and Yago has chosen what to do with the large ones.
 
 ## Tasks
 
@@ -27,4 +27,4 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 
 - [x] [G1-01](done/2026-12-17-g1-01-port-01-launcher-text-input.md) PORT-01 Launcher text input — `c3`, `live-session`, done
 - [x] [G1-02](done/2026-12-17-g1-02-input-method-events-through-text-input-v3.md) Input method events through text-input-v3 — `c3`, `live-session`, done
-- [ ] [G1-03](g1-03-fcitx5-run-and-text-input-decision.md) Fcitx5 run and text input decision — `human`, `live-session`, ready-for-human
+- [x] [G1-03](done/2026-12-17-g1-03-fcitx5-run-and-text-input-decision.md) Fcitx5 run and text input decision — `human`, `live-session`, done
