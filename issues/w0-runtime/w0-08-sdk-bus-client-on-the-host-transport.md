@@ -68,6 +68,15 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-17 22:02 UTC — needs-review — gemini
+
+<!-- docket:note id=note-2026-12-17T22:02:33.053Z kind=needs-review -->
+
+Commit a697d1b on easy-tasks. Model: gemini-4-hydrogen-medium, 88 s, retries: 0.
+My changes: a channel shared by two clients is unsubscribed only when both are done; no growing list of sent ids; _dispatch private again; package index exports the client and the types; README; tray icon kind corrected to named-icon in fixtures, tray.rs and ipc-types.ts
+Checked: typecheck and 21 tests; mutation (no shared refcount) fails 2 tests; no webkit or __zigShell left
+Doubts: differences from zig-shell: every live client gets messages (zig: the last one created), ids are shared, a throwing subscriber is logged and the others still run; index.ts, README and tray.rs are outside the issue's file list
+
 ### History
 
 - 2026-12-17T02:53:54.102Z — task created by human
