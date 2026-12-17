@@ -45,11 +45,11 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] `summarize` on the spike run prints the same numbers as the original script
-- [ ] Run commands use `splinter-shell <shell>` instead of the spike flags
-- [ ] 20-minute steady run, median of the last 10 minutes, as in the memory gate
-- [ ] The README says how to run the gate
-- [ ] `python3 metrics/scripts/run-memory.py summarize ../blitz-spike/metrics/runs/laptop/bs06-1mon` passes
+- [x] `summarize` on the spike run prints the same numbers as the original script
+- [x] Run commands use `splinter-shell <shell>` instead of the spike flags
+- [x] 20-minute steady run, median of the last 10 minutes, as in the memory gate
+- [x] The README says how to run the gate
+- [x] `python3 metrics/scripts/run-memory.py summarize ../blitz-spike/metrics/runs/laptop/bs06-1mon` passes
 
 ## References
 
