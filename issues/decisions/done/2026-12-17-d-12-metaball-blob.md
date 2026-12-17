@@ -1,14 +1,14 @@
 ---
 id: d-12-metaball-blob
 title: D-12 Metaball blob
-status: in-progress
+status: done
 priority: P2
 owner: yago
 owner_type: human
 agent_id: null
 tags: [decisions, human, ui]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-17
 ---
 
 ## Context
@@ -54,6 +54,9 @@ Recommendation from the roadmap: Custom Vello paint, after wave 1; drop if it co
 
 ### Commits
 
+- `d0dbe09e55f1` docs: add the Splinter specs, decisions and workspace scaffold
+<!-- docket:commit hash=d0dbe09e55f1d66e0686d25807ef9061535e8afd -->
+
 ### Implementation Notes
 
 ### History
@@ -66,5 +69,8 @@ Recommendation from the roadmap: Custom Vello paint, after wave 1; drop if it co
 
 - 2026-12-17T18:32:00.937Z — yago claimed task
 <!-- docket:event id=claim-2026-12-17T18:32:00.937Z -->
+
+- 2026-12-17 — task closed by yago
+<!-- docket:event id=close-2026-12-17 -->
 
 <!-- docket:task-log:end -->

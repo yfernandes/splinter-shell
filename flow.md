@@ -7,8 +7,6 @@ Canonical tracker for planning and execution state.
 ### Planned
 
 ### Active
-- [-] [D-12 Metaball blob](issues/decisions/d-12-metaball-blob.md) (id:d-12-metaball-blob) — yago since 2026-12-17
-
 ### Completed
 
 ### Deferred
