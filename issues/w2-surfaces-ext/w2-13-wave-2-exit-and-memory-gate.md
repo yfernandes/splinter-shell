@@ -1,77 +1,52 @@
 ---
 id: w2-13-wave-2-exit-and-memory-gate
 title: W2-13 Wave 2 exit and memory gate
-status: needs-triage
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w2-surfaces-ext]
+tags: [w2-surfaces-ext, human, live-session, docs]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W2-04](../w2-surfaces-ext/w2-04-session-actions-service.md) Session actions service; [W2-05](../w2-surfaces-ext/w2-05-do-not-disturb-and-clear.md) Do not disturb and clear; [W2-08](../w2-surfaces-ext/w2-08-lua-command.md) Lua command; [W2-11](../w2-surfaces-ext/w2-11-hello-plugin-example.md) Hello plugin example; [W2-12](../w2-surfaces-ext/w2-12-svelte-shell-popouts-and-tray-menus.md) Svelte-shell popouts and tray menus
+
 ## Objective
+
+Check popouts, session actions, Lua and a Python plugin on the live bus, and run the memory gate.
+
+Files:
+
+- `metrics/runs/<machine>/w2/`
+
+## Model routing
+
+- Complexity: human
+- Suggested agent: Yago
+- Why this rank: suspend, popup grabs and long runs need the real desktop
+- Verify with: manual: `python3 metrics/scripts/run-memory.py run --machine <name>` on a release build
+- Escalate if: not applicable
+- Reviewer: Yago
 
 ## Constraints
 
+- Run on a live session by Yago; an agent may prepare the commands.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] Bar popouts and tray menus work
+- [ ] A Lua config and a Python plugin run against the live bus
+- [ ] Suspend and resume report `session.sleep`
+- [ ] ≤ 230 MB PSS with 2 monitors on Vello CPU
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/roadmap.md` → Wave 2
+
 
 ## Notes
 
@@ -87,5 +62,8 @@ closed_at: null
 
 - 2026-12-17T02:54:03.304Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:03.304Z -->
+
+- 2026-12-17T02:54:03.366Z — task triaged needs-triage -> ready-for-human
+<!-- docket:event id=triage-2026-12-17T02:54:03.366Z -->
 
 <!-- docket:task-log:end -->
