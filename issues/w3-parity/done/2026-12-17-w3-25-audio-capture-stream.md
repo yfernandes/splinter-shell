@@ -8,7 +8,7 @@ owner_type: human
 agent_id: null
 tags: [w3-parity, c3, live-session, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-17
 ---
 
 ## Context
@@ -91,5 +91,11 @@ Spec rows from `docs/services.md`:
 
 - 2026-12-17T17:56:31.988Z — task triaged ready-for-agent -> wontfix
 <!-- docket:event id=triage-2026-12-17T17:56:31.988Z -->
+
+- 2026-12-17T18:32:01.411Z — wontfix reason: D-13: not a core feature; shells that want it use a plugin
+<!-- docket:event id=wontfix-2026-12-17T18:32:01.411Z -->
+
+- 2026-12-17 — task closed by human
+<!-- docket:event id=close-2026-12-17 -->
 
 <!-- docket:task-log:end -->
