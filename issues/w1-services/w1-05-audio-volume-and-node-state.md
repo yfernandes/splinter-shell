@@ -1,77 +1,62 @@
 ---
 id: w1-05-audio-volume-and-node-state
 title: W1-05 Audio volume and node state
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w1-services]
+tags: [w1-services, c1, services]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W1-02](../w1-services/w1-02-schema-for-audio-media-notifications-and-tray.md) Schema for audio media notifications and tray
+
+Pure half of the module; W1-06 wires it up.
+
+Port from:
+
+- `../zig-shell/src/services/audio/types.zig`
+- `../zig-shell/src/services/audio/service.zig` (`onNodeUpdate`, `onNodeRemoved`, `onDefaultChanged`, `publishAll`)
+
 ## Objective
+
+Port the volume curve and the reducer from node events to channel payloads.
+
+Files:
+
+- `crates/splinter-services/src/audio/volume.rs`
+- `crates/splinter-services/src/audio/reducer.rs`
+
+## Model routing
+
+- Complexity: c1
+- Suggested agent: Haiku, Gemini Flash or Codex mini
+- Why this rank: a port of pure zig code with tests
+- Verify with: `cargo test -p splinter-services audio::`
+- Escalate if: the zig logic depends on service state that is not in the named files. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- No I/O, no async, no D-Bus or Wayland types in this file.
+- Return the payload types from `splinter-ipc`; do not define a second copy.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] The 3 volume tests are ported and pass
+- [ ] Node add, update, remove and default change are tested
+- [ ] Output order is stable, so an unchanged state compares equal
+- [ ] `cargo test -p splinter-services audio::` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/reference/zig-shell-ipc.md`
+- `docs/services.md`
+
 
 ## Notes
 
@@ -87,5 +72,8 @@ closed_at: null
 
 - 2026-12-17T02:53:58.490Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:58.490Z -->
+
+- 2026-12-17T02:53:58.562Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:53:58.562Z -->
 
 <!-- docket:task-log:end -->
