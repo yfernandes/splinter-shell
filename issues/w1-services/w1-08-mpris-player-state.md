@@ -1,7 +1,7 @@
 ---
 id: w1-08-mpris-player-state
 title: W1-08 MPRIS player state
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -90,5 +90,8 @@ Doubts: a manual choice sticks even when another player starts; without one, the
 
 - 2026-12-17T22:06:16.175Z — gemini released task
 <!-- docket:event id=release-2026-12-17T22:06:16.175Z -->
+
+- 2026-12-17T22:06:16.226Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-17T22:06:16.226Z -->
 
 <!-- docket:task-log:end -->
