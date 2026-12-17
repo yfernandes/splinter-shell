@@ -7,5 +7,6 @@ pub mod broker;
 pub mod channel;
 pub mod envelope;
 pub mod schema;
+pub mod types;
 
 pub use envelope::{Envelope, Error, ErrorCode, ErrorPayload, MessageType, VERSION};
