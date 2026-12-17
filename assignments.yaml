@@ -240,3 +240,15 @@
   claimed_at: 2026-12-17T21:23:32.818Z
   lease_until: 2026-12-17T23:23:32.812Z
   released_at: null
+- task_id: w0-16-manifest-file-loading
+  status: active
+  owner: gemini
+  owner_type: agent
+  agent_id: gemini
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/b-config
+  branch: easy-tasks-b-config
+  claim_id: 7d4f3677-aeea-41cc-9197-464b4e047626
+  base_commit: e6cfa92cb2f883532cebb7391c24847b1e7a532d
+  claimed_at: 2026-12-17T21:24:31.924Z
+  lease_until: 2026-12-17T23:24:31.918Z
+  released_at: null
