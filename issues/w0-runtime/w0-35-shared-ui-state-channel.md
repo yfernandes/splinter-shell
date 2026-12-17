@@ -67,6 +67,12 @@ Owns: `ui.<key>` events, `ui.set`, `ui.toggle`
 
 ### Implementation Notes
 
+#### 2026-12-17 21:50 UTC — comment — gemini
+
+<!-- docket:note id=note-2026-12-17T21:50:23.701Z kind=comment -->
+
+The escalation condition applied: the registry only took fixed names. Yago is away and asked for sensible defaults, so support for prefix.* event names was added to schema/mod.rs and types.rs in a prep commit on easy-tasks-a-bus (outside this issue's file list).
+
 ### History
 
 - 2026-12-17T17:32:06.614Z — task created by human
