@@ -68,6 +68,15 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-17 22:06 UTC — needs-review — gemini
+
+<!-- docket:note id=note-2026-12-17T22:06:16.348Z kind=needs-review -->
+
+Commit 0b0333e on easy-tasks. Model: gemini-4-hydrogen-medium, 64 s, retries: 0.
+My changes: none
+Checked: 7 tests, clippy, fmt; mutation (device type ignored) fails 2 tests
+Doubts: without a battery all other fields are null and the state is unknown; a device whose type has not been seen yet counts as a battery when IsPresent is true
+
 ### History
 
 - 2026-12-17T02:53:59.061Z — task created by human
