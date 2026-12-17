@@ -1,3 +1,13 @@
 //! System services: one module per subsystem, on the services (tokio) and PipeWire threads.
 //!
 //! Spec: `docs/services.md`. Crate picks: `docs/dependencies.md`.
+
+pub mod apps;
+pub mod audio;
+pub mod bluetooth;
+pub mod brightness;
+pub mod hyprland;
+pub mod mpris;
+pub mod network;
+pub mod notifications;
+pub mod power;
