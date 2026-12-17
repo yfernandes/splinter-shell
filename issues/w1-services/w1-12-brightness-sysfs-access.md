@@ -1,7 +1,7 @@
 ---
 id: w1-12-brightness-sysfs-access
 title: W1-12 Brightness sysfs access
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -90,5 +90,8 @@ Doubts: a raw value above max is clamped to 1 (zig returns an error); writing is
 
 - 2026-12-17T22:06:16.677Z — gemini released task
 <!-- docket:event id=release-2026-12-17T22:06:16.677Z -->
+
+- 2026-12-17T22:06:16.727Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-17T22:06:16.727Z -->
 
 <!-- docket:task-log:end -->
