@@ -1,77 +1,71 @@
 ---
 id: w2-05-do-not-disturb-and-clear
 title: W2-05 Do not disturb and clear
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w2-surfaces-ext]
+tags: [w2-surfaces-ext, c2, services]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W1-22](../w1-services/w1-22-notifications-service.md) Notifications service
+
+Sources:
+
+- New, no zig source
+
 ## Objective
+
+Add a do-not-disturb flag and clear-all to the notifications service.
+
+Files:
+
+- `crates/splinter-services/src/notifications/reducer.rs`
+- `crates/splinter-services/src/notifications/mod.rs`
+- `crates/splinter-services/src/lib.rs` (one `mod` line and registration)
+
+Spec rows from `docs/services.md`:
+
+| Module | Events | Commands | Thread | Crate | Wave |
+| --- | --- | --- | --- | --- | --- |
+| notifications, new | `notifications.dnd` | `notifications.setDnd`, `.clear` | S | | 2 |
+
+Owns: `notifications.dnd`, `notifications.setDnd`, `notifications.clear`
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: new behaviour without a source
+- Verify with: `cargo build && cargo test -p splinter-services notifications::`
+- Escalate if: the shell needs rules per app or urgency. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Snapshots only: publish whole state, and only when it changed.
+- No backend: keep the process alive. Publish `available: false` where the payload has that field; otherwise publish the empty snapshot and log once. Do not add fields to the frozen v1 payloads.
+- No wakeups at idle: react to signals, do not poll.
+- Do not unit-test the glue. Anything worth testing goes in the pure file.
+- The specs do not say whether DND suppresses `notifications.posted`. Keep publishing it and let the shell decide; say so in the module docs.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] The flag and clear-all are in the reducer, with tests
+- [ ] Clearing emits a close for each notification
+- [ ] The flag survives a config reload
+- [ ] `cargo build && cargo test -p splinter-services notifications::` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/reference/zig-shell-ipc.md`
+- `docs/services.md` → Module contract
+
 
 ## Notes
 
@@ -87,5 +81,8 @@ closed_at: null
 
 - 2026-12-17T02:54:02.208Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:02.208Z -->
+
+- 2026-12-17T02:54:02.277Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:54:02.277Z -->
 
 <!-- docket:task-log:end -->
