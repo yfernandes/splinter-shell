@@ -172,8 +172,14 @@ fn resolve_path_arg(env: &Env, path: &Path) -> Result<PathBuf, PathError> {
 
     if meta.is_dir() {
         Ok(abs.join("shell.toml"))
-    } else {
+    } else if meta.is_file() {
         Ok(abs)
+    } else {
+        // A FIFO or device would block or misbehave when read as a manifest.
+        Err(PathError::PathNotFound {
+            path: abs,
+            reason: "not a regular file or directory".to_owned(),
+        })
     }
 }
 
@@ -208,9 +214,14 @@ fn data_dirs(env: &Env) -> Vec<PathBuf> {
         Some(s) if !s.is_empty() => s,
         _ => OsStr::new(DEFAULT_DATA_DIRS),
     };
-    std::env::split_paths(raw)
+    let dirs: Vec<PathBuf> = std::env::split_paths(raw)
         .filter(|p| p.is_absolute())
-        .collect()
+        .collect();
+    if dirs.is_empty() {
+        // Only relative entries: treated as unset, like an empty value.
+        return std::env::split_paths(DEFAULT_DATA_DIRS).collect();
+    }
+    dirs
 }
 
 fn usable_abs_path(val: Option<&OsStr>) -> Option<&Path> {
@@ -237,8 +248,9 @@ fn xdg_app_dir(
     Some(path)
 }
 
+/// A regular file we can open: an unreadable one must not shadow a later candidate.
 fn is_existing_file(path: &Path) -> bool {
-    std::fs::metadata(path).is_ok_and(|meta| meta.is_file())
+    std::fs::metadata(path).is_ok_and(|meta| meta.is_file()) && std::fs::File::open(path).is_ok()
 }
 
 #[cfg(test)]
@@ -529,6 +541,61 @@ mod tests {
 
         assert_eq!(resolve_shell(&env, OsStr::new(".")).unwrap(), manifest);
         assert_eq!(resolve_shell(&env, OsStr::new("./nested")).unwrap(), nested);
+    }
+
+    #[test]
+    fn resolve_shell_rejects_an_explicit_fifo() {
+        let tmp = TempDir::new("fifo");
+        let fifo = tmp.path().join("shell.toml");
+        let status = std::process::Command::new("mkfifo")
+            .arg(&fifo)
+            .status()
+            .unwrap();
+        assert!(status.success());
+        let env = Env {
+            cwd: tmp.path().to_path_buf(),
+            ..Default::default()
+        };
+        assert!(matches!(
+            resolve_shell(&env, OsStr::new("./shell.toml")),
+            Err(PathError::PathNotFound { .. })
+        ));
+    }
+
+    #[test]
+    fn resolve_shell_skips_an_unreadable_manifest() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let tmp = TempDir::new("unreadable");
+        let first = tmp.create_dir("first");
+        let second = tmp.create_dir("second");
+        let locked = tmp.write("first/splinter/shells/caelestia/shell.toml", "");
+        let expected = tmp.write("second/splinter/shells/caelestia/shell.toml", "");
+        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).unwrap();
+        if std::fs::File::open(&locked).is_ok() {
+            return; // running as root: permissions are not enforced
+        }
+
+        let env = Env {
+            xdg_data_dirs: Some(std::env::join_paths([&first, &second]).unwrap()),
+            ..Default::default()
+        };
+        assert_eq!(
+            resolve_shell(&env, OsStr::new("caelestia")).unwrap(),
+            expected
+        );
+    }
+
+    #[test]
+    fn relative_only_data_dirs_fall_back_to_the_default() {
+        let env = Env {
+            xdg_data_dirs: Some(OsString::from("relative/share")),
+            ..Default::default()
+        };
+        assert_eq!(
+            data_dirs(&env),
+            std::env::split_paths(DEFAULT_DATA_DIRS).collect::<Vec<_>>()
+        );
     }
 
     #[test]
