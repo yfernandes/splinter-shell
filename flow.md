@@ -7,6 +7,8 @@ Canonical tracker for planning and execution state.
 ### Planned
 
 ### Active
+- [-] [D-06 User override of surfaces](issues/decisions/d-06-user-override-of-surfaces.md) (id:d-06-user-override-of-surfaces) — yago since 2026-12-17
+
 ### Completed
 
 ### Deferred

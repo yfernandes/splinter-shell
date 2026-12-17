@@ -1,9 +1,9 @@
 ---
 id: d-06-user-override-of-surfaces
 title: D-06 User override of surfaces
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
+owner: yago
 owner_type: human
 agent_id: null
 tags: [decisions, human, config]
@@ -66,5 +66,8 @@ Recommendation from the roadmap: Merge by `name`, not replace. Small code, much 
 
 - 2026-12-17T02:54:08.276Z — task triaged needs-triage -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T02:54:08.276Z -->
+
+- 2026-12-17T18:32:00.299Z — yago claimed task
+<!-- docket:event id=claim-2026-12-17T18:32:00.299Z -->
 
 <!-- docket:task-log:end -->
