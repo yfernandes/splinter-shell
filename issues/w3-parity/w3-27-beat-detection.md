@@ -1,77 +1,73 @@
 ---
 id: w3-27-beat-detection
 title: W3-27 Beat detection
-status: needs-triage
+status: needs-info
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w3-parity]
+tags: [w3-parity, c3, live-session, services]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W3-26](../w3-parity/w3-26-visualizer-bars.md) Visualizer bars
+
+**Needs info:** the accuracy target and the meaning of each event (per beat, or per tempo change) need a short spec; the BPM figures above are a proposal.
+
+Port from:
+
+- `../zig-shell/src/services/audio/beat_service.zig`
+- `../zig-shell/src/services/audio/beat.c` (aubio wrapper, dropped)
+
 ## Objective
+
+Estimate the tempo from spectral flux on the visualizer's FFT frames.
+
+Files:
+
+- `crates/splinter-services/src/audio/beat.rs`
+- `crates/splinter-services/src/lib.rs` (one `mod` line and registration)
+
+Spec rows from `docs/services.md`:
+
+| Module | Events | Commands | Thread | Crate | Wave |
+| --- | --- | --- | --- | --- | --- |
+| beat | `audio.beat` | | P→S | hand (spectral flux on the same FFT frames) | 3 |
+
+Owns: `audio.beat`
+
+## Model routing
+
+- Complexity: c3
+- Suggested agent: Opus or Yago
+- Why this rank: an algorithm with no source to port
+- Verify with: `cargo build && cargo test -p splinter-services audio::`, then a live-session run by Yago
+- Escalate if: accuracy on real music is clearly worse than aubio. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: Yago
 
 ## Constraints
 
+- Snapshots only: publish whole state, and only when it changed.
+- No backend: keep the process alive. Publish `available: false` where the payload has that field; otherwise publish the empty snapshot and log once. Do not add fields to the frozen v1 payloads.
+- No wakeups at idle: react to signals, do not poll.
+- Do not unit-test the glue. Anything worth testing goes in the pure file.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] Synthetic click tracks at 90, 120 and 150 BPM are detected within 3%
+- [ ] Silence publishes no beats
+- [ ] Shares the FFT with W3-26
+- [ ] `cargo build && cargo test -p splinter-services audio::` passes
+- [ ] Yago has run it on a live session
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/reference/zig-shell-ipc.md`
+- `docs/services.md` → Module contract
+
 
 ## Notes
 
@@ -87,5 +83,8 @@ closed_at: null
 
 - 2026-12-17T02:54:06.163Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:06.163Z -->
+
+- 2026-12-17T02:54:06.217Z — task triaged needs-triage -> needs-info
+<!-- docket:event id=triage-2026-12-17T02:54:06.217Z -->
 
 <!-- docket:task-log:end -->
