@@ -13,7 +13,7 @@ closed_at: null
 
 ## Context
 
-After: [G1-01](../g1-text-input/done/2026-12-17-g1-01-port-01-launcher-text-input.md) PORT-01 Launcher text input; [G1-02](../g1-text-input/g1-02-input-method-events-through-text-input-v3.md) Input method events through text-input-v3
+After: [G1-01](../g1-text-input/done/2026-12-17-g1-01-port-01-launcher-text-input.md) PORT-01 Launcher text input; [G1-02](../g1-text-input/done/2026-12-17-g1-02-input-method-events-through-text-input-v3.md) Input method events through text-input-v3
 
 ## Objective
 

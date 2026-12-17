@@ -26,5 +26,5 @@ Know exactly what works and what each gap costs, then choose: patch Blitz, wait 
 In delivery order. `needs-info` tasks name what they wait for. `./task next` does not check dependencies: an agent has to check "After" in the issue before claiming.
 
 - [x] [G1-01](done/2026-12-17-g1-01-port-01-launcher-text-input.md) PORT-01 Launcher text input — `c3`, `live-session`, done
-- [ ] [G1-02](g1-02-input-method-events-through-text-input-v3.md) Input method events through text-input-v3 — `c3`, `live-session`, ready-for-agent
+- [x] [G1-02](done/2026-12-17-g1-02-input-method-events-through-text-input-v3.md) Input method events through text-input-v3 — `c3`, `live-session`, done
 - [ ] [G1-03](g1-03-fcitx5-run-and-text-input-decision.md) Fcitx5 run and text input decision — `human`, `live-session`, ready-for-human
