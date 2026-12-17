@@ -252,3 +252,15 @@
   claimed_at: 2026-12-17T21:24:31.924Z
   lease_until: 2026-12-17T23:24:31.918Z
   released_at: null
+- task_id: w0-09-sdk-dom-host-environment
+  status: active
+  owner: gemini
+  owner_type: agent
+  agent_id: gemini
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/c-packages
+  branch: easy-tasks-c-packages
+  claim_id: bdea4a37-325d-4b4a-90e4-ff2a3efcd535
+  base_commit: 8863d02a5b260a3aa63a4039dec956b149d542f8
+  claimed_at: 2026-12-17T21:25:12.395Z
+  lease_until: 2026-12-17T23:25:12.390Z
+  released_at: null

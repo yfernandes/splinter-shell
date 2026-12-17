@@ -1,11 +1,11 @@
 ---
 id: w0-09-sdk-dom-host-environment
 title: W0-09 SDK DOM host environment
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: gemini
+owner_type: agent
+agent_id: gemini
 tags: [w0-runtime, c1, sdk, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -73,5 +73,8 @@ Files:
 
 - 2026-12-17T02:53:54.307Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:53:54.307Z -->
+
+- 2026-12-17T21:25:12.395Z — gemini claimed task
+<!-- docket:event id=claim-2026-12-17T21:25:12.395Z -->
 
 <!-- docket:task-log:end -->
