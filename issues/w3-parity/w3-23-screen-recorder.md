@@ -1,7 +1,7 @@
 ---
 id: w3-23-screen-recorder
 title: W3-23 Screen recorder
-status: ready-for-agent
+status: wontfix
 priority: P2
 owner: human
 owner_type: human
@@ -32,9 +32,9 @@ Spec rows from `docs/services.md`:
 
 | Module | Events | Commands | Thread | Crate | Wave |
 | --- | --- | --- | --- | --- | --- |
-| recorder | `recorder.state` | `recorder.start`, `.stop`, `.togglePause` | S | hand (tokio::process, wf-recorder or gpu-screen-recorder) | 3 |
+| recorder | `recorder.state` | `recorder.start`, `.stop`, `.toggle_pause` | S | hand (tokio::process, wf-recorder or gpu-screen-recorder) | 3 |
 
-Owns: `recorder.state`, `recorder.start`, `recorder.stop`, `recorder.togglePause`
+Owns: `recorder.state`, `recorder.start`, `recorder.stop`, `recorder.toggle_pause`
 
 ## Model routing
 
@@ -50,8 +50,9 @@ Owns: `recorder.state`, `recorder.start`, `recorder.stop`, `recorder.togglePause
 - Snapshots only: publish whole state, and only when it changed.
 - No backend: keep the process alive. Publish `available: false` where the payload has that field; otherwise publish the empty snapshot and log once. Do not add fields to the frozen v1 payloads.
 - No wakeups at idle: react to signals, do not poll.
-- Do not unit-test the glue. Anything worth testing goes in the pure file.
+- Do not unit-test the D-Bus, Wayland or PipeWire calls themselves. Put the logic the acceptance criteria test in plain functions.
 - zig falls back to ffmpeg; the spec replaces it with gpu-screen-recorder.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w3-23-screen-recorder` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
@@ -85,5 +86,8 @@ Owns: `recorder.state`, `recorder.start`, `recorder.stop`, `recorder.togglePause
 
 - 2026-12-17T02:54:05.795Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:05.795Z -->
+
+- 2026-12-17T17:56:31.879Z — task triaged ready-for-agent -> wontfix
+<!-- docket:event id=triage-2026-12-17T17:56:31.879Z -->
 
 <!-- docket:task-log:end -->
