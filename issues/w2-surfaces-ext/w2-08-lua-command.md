@@ -1,77 +1,59 @@
 ---
 id: w2-08-lua-command
 title: W2-08 Lua command
-status: needs-triage
+status: needs-info
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w2-surfaces-ext]
+tags: [w2-surfaces-ext, c2, config, ipc]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W2-07](../w2-surfaces-ext/w2-07-lua-state-and-subscribe.md) Lua state and subscribe
+
+Waits on open decision: [D-07](../decisions/d-07-lua-command-form.md) Lua command form. Stays at `needs-info` until it closes.
+
+Port from:
+
+- `../zig-shell/src/core/lua/lua.zig` (`luaCommand`)
+
 ## Objective
+
+Bind `command()` in the form D-07 settles on.
+
+Files:
+
+- `crates/splinter/src/lua/command.rs`
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: a synchronous call on the thread that also delivers the reply
+- Verify with: `cargo test -p splinter lua::command::`
+- Escalate if: the synchronous form deadlocks for services on the main thread. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] Returns the reply or raises with file and line
+- [ ] A timeout applies and is tested
+- [ ] Calling it while a frame is drawn is refused
+- [ ] Works for main-thread and services-thread commands
+- [ ] `cargo test -p splinter lua::command::` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/sdk.md` → Lua
+
 
 ## Notes
 
@@ -87,5 +69,8 @@ closed_at: null
 
 - 2026-12-17T02:54:02.634Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:02.634Z -->
+
+- 2026-12-17T02:54:02.706Z — task triaged needs-triage -> needs-info
+<!-- docket:event id=triage-2026-12-17T02:54:02.706Z -->
 
 <!-- docket:task-log:end -->
