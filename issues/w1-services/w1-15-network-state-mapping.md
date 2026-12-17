@@ -68,6 +68,15 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-17 22:11 UTC — needs-review — gemini
+
+<!-- docket:note id=note-2026-12-17T22:11:08.543Z kind=needs-review -->
+
+Commit c901d6a on easy-tasks. Model: gemini-4-hydrogen-medium, 65 s, retries: 0.
+My changes: none
+Checked: 7 tests, clippy, fmt; mutation (root path counts as an active access point) fails
+Doubts: network.state is not mapped here (it isn't in the zig functions the issue names); a partial update can't clear interface, state or bssid; control characters in a valid UTF-8 SSID are kept, as in zig
+
 ### History
 
 - 2026-12-17T02:53:59.772Z — task created by human
