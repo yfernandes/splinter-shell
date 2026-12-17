@@ -19,8 +19,13 @@ function report(what: string, err: unknown): void {
 }
 
 export function errorText(err: unknown): string {
-	if (err instanceof Error) return `${err.message}\n${err.stack ?? ""}`;
-	return String(err);
+	try {
+		if (err instanceof Error) return `${err.message}\n${err.stack ?? ""}`;
+		return String(err);
+	} catch {
+		// String() throws on values without a usable toString, such as Object.create(null).
+		return Object.prototype.toString.call(err);
+	}
 }
 
 function updateWake(): void {
@@ -88,6 +93,8 @@ export function dispatchToWindow(type: string, event: unknown): boolean {
 	const list = windowListeners.get(type);
 	if (list === undefined || list.size === 0) return false;
 	for (const fn of [...list]) {
+		// As in the DOM, a listener removed by an earlier one does not run for this event.
+		if (!list.has(fn)) continue;
 		try {
 			fn(event);
 		} catch (err) {

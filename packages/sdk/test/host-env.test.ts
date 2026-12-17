@@ -258,6 +258,25 @@ describe("host-env timers", () => {
 		expect(logs[0]?.startsWith("timer threw: boom")).toBe(true);
 		expect(errorText("plain")).toBe("plain");
 	});
+
+	test("a thrown value that cannot be turned into a string does not stop the pass", () => {
+		now = 7000;
+		logs.length = 0;
+		const ran: string[] = [];
+
+		host.setTimeout(() => {
+			throw Object.create(null);
+		}, 10);
+		host.setTimeout(() => {
+			ran.push("after");
+		}, 20);
+
+		now = 7020;
+		runTimers();
+
+		expect(ran).toEqual(["after"]);
+		expect(logs).toEqual(["timer threw: [object Object]"]);
+	});
 });
 
 describe("host-env animation frames", () => {
@@ -362,5 +381,22 @@ describe("host-env window listeners", () => {
 		]);
 
 		expect(dispatchToWindow("keydown", payload)).toBe(false);
+	});
+
+	test("a window listener removed during dispatch does not run for that event", () => {
+		const ran: string[] = [];
+		const second = (): void => {
+			ran.push("second");
+		};
+		const first = (): void => {
+			ran.push("first");
+			host.window.removeEventListener("keyup", second);
+		};
+		host.window.addEventListener("keyup", first);
+		host.window.addEventListener("keyup", second);
+
+		dispatchToWindow("keyup", {});
+		expect(ran).toEqual(["first"]);
+		host.window.removeEventListener("keyup", first);
 	});
 });
