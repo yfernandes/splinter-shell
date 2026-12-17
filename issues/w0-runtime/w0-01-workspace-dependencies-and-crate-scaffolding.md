@@ -1,11 +1,11 @@
 ---
 id: w0-01-workspace-dependencies-and-crate-scaffolding
 title: W0-01 Workspace dependencies and crate scaffolding
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w0-runtime, c1, config]
 created_at: 2026-12-17
 closed_at: null
@@ -72,5 +72,8 @@ Files:
 
 - 2026-12-17T02:53:53.333Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:53:53.333Z -->
+
+- 2026-12-17T19:57:29.177Z — claude claimed task
+<!-- docket:event id=claim-2026-12-17T19:57:29.177Z -->
 
 <!-- docket:task-log:end -->
