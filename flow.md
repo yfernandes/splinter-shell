@@ -12,6 +12,8 @@ Canonical tracker for planning and execution state.
 ### Deferred
 
 ## Agent Queue
+- [-] [W1-15 Network state mapping](issues/w1-services/w1-15-network-state-mapping.md) (id:w1-15-network-state-mapping) — gemini since 2026-12-17
+
 ## Issue Scratchpad
 
 ## Meeting Notes

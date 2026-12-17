@@ -420,3 +420,15 @@
   claimed_at: 2026-12-17T22:04:32.068Z
   lease_until: 2026-12-18T00:04:32.063Z
   released_at: 2026-12-17T22:06:16.677Z
+- task_id: w1-15-network-state-mapping
+  status: active
+  owner: gemini
+  owner_type: agent
+  agent_id: gemini
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/d-services
+  branch: null
+  claim_id: 8fceae84-ac5c-4b15-87ed-a37463ef5d20
+  base_commit: 78aa75f82c15acc2632b01d0066dc6e408e6023e
+  claimed_at: 2026-12-17T22:06:19.571Z
+  lease_until: 2026-12-18T00:06:19.565Z
+  released_at: null
