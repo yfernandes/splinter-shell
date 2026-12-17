@@ -1,7 +1,7 @@
 ---
 id: w1-10-power-state-mapping
 title: W1-10 Power state mapping
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -90,5 +90,8 @@ Doubts: without a battery all other fields are null and the state is unknown; a 
 
 - 2026-12-17T22:06:16.430Z — gemini released task
 <!-- docket:event id=release-2026-12-17T22:06:16.430Z -->
+
+- 2026-12-17T22:06:16.483Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-17T22:06:16.483Z -->
 
 <!-- docket:task-log:end -->
