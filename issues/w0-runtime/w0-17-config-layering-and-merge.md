@@ -1,77 +1,60 @@
 ---
 id: w0-17-config-layering-and-merge
 title: W0-17 Config layering and merge
-status: needs-triage
+status: needs-info
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w0-runtime]
+tags: [w0-runtime, c1, config]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-14](../w0-runtime/w0-14-config-structs-and-validation.md) Config structs and validation
+
+Waits on open decision: [D-06](../decisions/d-06-user-override-of-surfaces.md) User override of surfaces. Stays at `needs-info` until it closes.
+
+Port from:
+
+- `../zig-shell/src/core/config/config.zig` (`mergeParsedConfig`)
+- `../zig-shell/src/core/config/tests.zig`
+
 ## Objective
+
+Merge framework defaults, manifest and user config in order.
+
+Files:
+
+- `crates/splinter/src/config/merge.rs`
+
+## Model routing
+
+- Complexity: c1
+- Suggested agent: Haiku, Gemini Flash or Codex mini
+- Why this rank: small pure merge with tests to port
+- Verify with: `cargo test -p splinter config::merge::`
+- Escalate if: the chosen surface rule needs a delete or reorder syntax. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] Tables merge by key, scalars by presence, arrays replace wholesale
+- [ ] `[[surfaces]]` follows the D-06 decision, with tests
+- [ ] The `mergeParsedConfig` and layer-ordering tests are ported
+- [ ] The pre-Lua merged state is available to the Lua layer (W2-06)
+- [ ] `cargo test -p splinter config::merge::` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/config.md` → Layering
+
 
 ## Notes
 
@@ -87,5 +70,8 @@ closed_at: null
 
 - 2026-12-17T02:53:55.374Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:55.374Z -->
+
+- 2026-12-17T02:53:55.442Z — task triaged needs-triage -> needs-info
+<!-- docket:event id=triage-2026-12-17T02:53:55.442Z -->
 
 <!-- docket:task-log:end -->
