@@ -1,7 +1,7 @@
 ---
 id: w1-15-network-state-mapping
 title: W1-15 Network state mapping
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -90,5 +90,8 @@ Doubts: network.state is not mapped here (it isn't in the zig functions the issu
 
 - 2026-12-17T22:11:08.624Z — gemini released task
 <!-- docket:event id=release-2026-12-17T22:11:08.624Z -->
+
+- 2026-12-17T22:11:08.679Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-17T22:11:08.679Z -->
 
 <!-- docket:task-log:end -->
