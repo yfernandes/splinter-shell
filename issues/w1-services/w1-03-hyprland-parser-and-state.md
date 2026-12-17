@@ -1,7 +1,7 @@
 ---
 id: w1-03-hyprland-parser-and-state
 title: W1-03 Hyprland parser and state
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -95,5 +95,8 @@ Doubts: a workspace created by an event has id 0 and no monitor until the next h
 
 - 2026-12-17T22:01:14.106Z — gemini released task
 <!-- docket:event id=release-2026-12-17T22:01:14.106Z -->
+
+- 2026-12-17T22:01:14.158Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-17T22:01:14.158Z -->
 
 <!-- docket:task-log:end -->
