@@ -33,7 +33,7 @@
   lease_until: null
   released_at: 2026-12-17T18:31:59.725Z
 - task_id: d-02-payload-field-casing
-  status: active
+  status: released
   owner: yago
   owner_type: human
   agent_id: null
@@ -41,4 +41,4 @@
   branch: null
   claimed_at: 2026-12-17T18:31:59.785Z
   lease_until: null
-  released_at: null
+  released_at: 2026-12-17T18:31:59.854Z
