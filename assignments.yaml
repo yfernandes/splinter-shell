@@ -300,3 +300,15 @@
   claimed_at: 2026-12-17T21:32:02.349Z
   lease_until: 2026-12-17T23:32:02.342Z
   released_at: 2026-12-17T21:50:06.140Z
+- task_id: w0-35-shared-ui-state-channel
+  status: active
+  owner: gemini
+  owner_type: agent
+  agent_id: gemini
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/a-bus
+  branch: null
+  claim_id: 9cdb9e37-e18f-487a-8f61-ab33ce11d8d2
+  base_commit: ab1a08118cc9aefce24c6fb5357ca7e52e5cd5ce
+  claimed_at: 2026-12-17T21:50:23.647Z
+  lease_until: 2026-12-17T23:50:23.640Z
+  released_at: null

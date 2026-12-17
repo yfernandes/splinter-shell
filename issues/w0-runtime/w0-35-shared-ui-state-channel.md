@@ -1,11 +1,11 @@
 ---
 id: w0-35-shared-ui-state-channel
 title: W0-35 Shared UI state channel
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: gemini
+owner_type: agent
+agent_id: gemini
 tags: [w0-runtime, c1, ipc, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -74,5 +74,8 @@ Owns: `ui.<key>` events, `ui.set`, `ui.toggle`
 
 - 2026-12-17T17:32:06.758Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T17:32:06.758Z -->
+
+- 2026-12-17T21:50:23.647Z — gemini claimed task
+<!-- docket:event id=claim-2026-12-17T21:50:23.647Z -->
 
 <!-- docket:task-log:end -->
