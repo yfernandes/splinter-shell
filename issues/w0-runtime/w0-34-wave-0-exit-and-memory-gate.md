@@ -1,77 +1,51 @@
 ---
 id: w0-34-wave-0-exit-and-memory-gate
 title: W0-34 Wave 0 exit and memory gate
-status: needs-triage
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w0-runtime]
+tags: [w0-runtime, human, live-session, docs]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-30](../w0-runtime/w0-30-metrics-scripts.md) Metrics scripts; [W0-32](../w0-runtime/w0-32-run-the-svelte-shell-bar-and-osd.md) Run the svelte-shell bar and OSD
+
 ## Objective
+
+Check the wave 0 exit criteria on the real desktop and run the memory gate.
+
+Files:
+
+- `metrics/runs/<machine>/w0/`
+
+## Model routing
+
+- Complexity: human
+- Suggested agent: Yago
+- Why this rank: needs the live desktop and 20-minute runs
+- Verify with: manual: `python3 metrics/scripts/run-memory.py run --machine <name>` on a release build
+- Escalate if: not applicable
+- Reviewer: Yago
 
 ## Constraints
 
+- Run on a live session by Yago; an agent may prepare the commands.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] svelte-shell bar and OSD run from `shell.toml` on every monitor
+- [ ] ≤ 230 MB PSS with 2 monitors on Vello CPU
+- [ ] Idle wakeups near zero
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/roadmap.md` → Wave 0, Memory gate
+
 
 ## Notes
 
@@ -87,5 +61,8 @@ closed_at: null
 
 - 2026-12-17T02:53:57.778Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:57.778Z -->
+
+- 2026-12-17T02:53:57.850Z — task triaged needs-triage -> ready-for-human
+<!-- docket:event id=triage-2026-12-17T02:53:57.850Z -->
 
 <!-- docket:task-log:end -->
