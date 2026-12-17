@@ -30,7 +30,7 @@ pub struct NotificationAction {
 #[serde(deny_unknown_fields)]
 #[ts(optional_fields = nullable)]
 pub struct NotificationImage {
-    /// Image source kind (for example `"path"` or `"named-icon"`).
+    /// Image source kind (for example `"path"` or `"named_icon"`).
     pub kind: String,
     /// Image path or encoded value.
     pub value: String,

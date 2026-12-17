@@ -973,7 +973,7 @@ error?: string | null, };
  */
 export type NotificationImage = { 
 /**
- * Image source kind (for example `"path"` or `"named-icon"`).
+ * Image source kind (for example `"path"` or `"named_icon"`).
  */
 kind: string, 
 /**
@@ -1325,7 +1325,7 @@ error?: string | null, };
  */
 export type TrayIcon = { 
 /**
- * Icon source kind (for example `"named-icon"` or `"pixmap"`).
+ * Icon source kind (for example `"named_icon"` or `"pixmap"`).
  */
 kind: string, 
 /**

@@ -21,7 +21,7 @@ pub(super) const COMMANDS: &[CommandSpec] = &[
 #[serde(deny_unknown_fields)]
 #[ts(optional_fields = nullable)]
 pub struct TrayIcon {
-    /// Icon source kind (for example `"named-icon"` or `"pixmap"`).
+    /// Icon source kind (for example `"named_icon"` or `"pixmap"`).
     pub kind: String,
     /// Icon name, path, or encoded data.
     pub value: String,
@@ -167,7 +167,7 @@ mod tests {
                     "title": "NetworkManager",
                     "status": "Active",
                     "icon": {
-                        "kind": "name",
+                        "kind": "named_icon",
                         "value": "network-wireless",
                         "width": 24,
                         "height": null
