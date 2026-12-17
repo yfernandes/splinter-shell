@@ -73,6 +73,15 @@ Owns: `ui.<key>` events, `ui.set`, `ui.toggle`
 
 The escalation condition applied: the registry only took fixed names. Yago is away and asked for sensible defaults, so support for prefix.* event names was added to schema/mod.rs and types.rs in a prep commit on easy-tasks-a-bus (outside this issue's file list).
 
+#### 2026-12-17 21:52 UTC — needs-review — gemini
+
+<!-- docket:note id=note-2026-12-17T21:52:18.098Z kind=needs-review -->
+
+Commit be6bd0d on easy-tasks. Model: gemini-4-hydrogen-medium, 88 s, retries: 0.
+My changes: prefix.* event names in schema/mod.rs and types.rs (prep commit ab1a081); one outdated assertion in schema/mod.rs
+Checked: 50 tests, clippy, fmt; mutation (publish unchanged values) fails 5 tests
+Doubts: the owner of the broker must call UiState::run after Broker::handle, or commands never get a reply; limits (64 bytes, 16 KiB, 256 keys) are my choice
+
 ### History
 
 - 2026-12-17T17:32:06.614Z — task created by human
