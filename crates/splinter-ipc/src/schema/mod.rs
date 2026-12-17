@@ -981,7 +981,7 @@ mod tests {
         assert!(is_known_channel("shell.monitors"));
         assert!(is_known_channel("shell.surface.set_visible"));
         assert!(!is_known_channel("shell.popup.open"));
-        assert!(!is_known_channel("ui.set"));
+        assert!(!is_known_channel("ui.no-such.name"));
 
         assert!(is_known_subscription("shell.monitors"));
         assert!(is_known_subscription("shell.*"));

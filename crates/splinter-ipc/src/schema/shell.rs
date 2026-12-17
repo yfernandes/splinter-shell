@@ -12,6 +12,7 @@ pub(super) const EVENTS: &[EventSpec] = &[
     event::<MonitorList>("shell.monitors"),
     event::<ConfigSettings>("config.settings"),
     event::<ConfigError>("config.error"),
+    event::<Value>("ui.*"),
 ];
 
 pub(super) const COMMANDS: &[CommandSpec] = &[
@@ -20,6 +21,8 @@ pub(super) const COMMANDS: &[CommandSpec] = &[
     command::<ClaimEdgeArgs, OkReply>("shell.surface.claim_edge"),
     command::<SetKeyboardModeArgs, OkReply>("shell.surface.set_keyboard_mode"),
     command::<SetVisibleArgs, OkReply>("shell.surface.set_visible"),
+    command::<UiSetArgs, OkReply>("ui.set"),
+    command::<UiToggleArgs, UiToggleReply>("ui.toggle"),
 ];
 
 /// Geometry and scale of a connected Wayland output.
@@ -188,6 +191,32 @@ pub struct ConfigError {
     /// Optional path of the file that failed to load or validate.
     #[serde(default)]
     pub path: Option<String>,
+}
+
+/// Arguments for `ui.set`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct UiSetArgs {
+    /// State key under `ui.<key>`.
+    pub key: String,
+    /// JSON value to store and publish (`null` is accepted).
+    pub value: Value,
+}
+
+/// Arguments for `ui.toggle`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct UiToggleArgs {
+    /// Boolean state key under `ui.<key>`.
+    pub key: String,
+}
+
+/// Reply for `ui.toggle`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct UiToggleReply {
+    /// New boolean value after toggling.
+    pub value: bool,
 }
 
 #[cfg(test)]
@@ -448,5 +477,81 @@ mod tests {
         let err = validate_event("config.error", &json!({ "path": "config.toml" })).unwrap_err();
         assert_eq!(err.code, ErrorCode::InvalidPayload);
         assert!(err.message.contains("message"));
+    }
+
+    #[test]
+    fn ui_state_commands_and_events_validate_payloads_and_channels() {
+        for payload in [
+            json!({ "key": "launcher_open", "value": true }),
+            json!({ "key": "launcher_open", "value": null }),
+            json!({ "key": "tab", "value": { "index": 2, "items": ["a", "b"] } }),
+        ] {
+            assert!(validate_command("ui.set", &payload).is_ok());
+        }
+
+        for bad in [
+            json!({ "key": "launcher_open" }),
+            json!({ "value": true }),
+            json!({ "key": "launcher_open", "value": true, "extra": 1 }),
+            json!(["launcher_open", true]),
+        ] {
+            assert_eq!(
+                validate_command("ui.set", &bad).unwrap_err().code,
+                ErrorCode::InvalidPayload
+            );
+        }
+
+        assert!(validate_reply("ui.set", &json!({ "ok": true })).is_ok());
+        assert_eq!(
+            validate_reply("ui.set", &json!({ "ok": "yes" }))
+                .unwrap_err()
+                .code,
+            ErrorCode::InvalidPayload
+        );
+
+        assert!(validate_command("ui.toggle", &json!({ "key": "launcher_open" })).is_ok());
+        for bad in [
+            json!({}),
+            json!({ "key": 123 }),
+            json!({ "key": "launcher_open", "extra": true }),
+            json!(["launcher_open"]),
+        ] {
+            assert_eq!(
+                validate_command("ui.toggle", &bad).unwrap_err().code,
+                ErrorCode::InvalidPayload
+            );
+        }
+
+        assert!(validate_reply("ui.toggle", &json!({ "value": true })).is_ok());
+        assert_eq!(
+            validate_reply("ui.toggle", &json!({ "value": "true" }))
+                .unwrap_err()
+                .code,
+            ErrorCode::InvalidPayload
+        );
+
+        for value in [
+            json!(null),
+            json!(true),
+            json!(42),
+            json!("bar"),
+            json!([1, 2]),
+            json!({ "open": false }),
+        ] {
+            assert!(validate_event("ui.launcher_open", &value).is_ok());
+        }
+
+        assert_eq!(
+            validate_event("ui.myKey", &json!(true)).unwrap_err().code,
+            ErrorCode::UnknownChannel
+        );
+        assert_eq!(
+            validate_event("ui.set", &json!(true)).unwrap_err().code,
+            ErrorCode::UnknownChannel
+        );
+        assert_eq!(
+            validate_event("ui.toggle", &json!(true)).unwrap_err().code,
+            ErrorCode::UnknownChannel
+        );
     }
 }
