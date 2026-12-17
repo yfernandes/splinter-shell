@@ -313,7 +313,7 @@
   lease_until: 2026-12-17T23:50:23.640Z
   released_at: 2026-12-17T21:52:18.179Z
 - task_id: w1-01-schema-for-window-manager-hardware-and-connectivity
-  status: active
+  status: released
   owner: gemini
   owner_type: agent
   agent_id: gemini
@@ -323,4 +323,4 @@
   base_commit: 80fbe9c46890fc637a12846fb8fc84edd4522598
   claimed_at: 2026-12-17T21:52:18.292Z
   lease_until: 2026-12-17T23:52:18.287Z
-  released_at: null
+  released_at: 2026-12-17T21:55:27.865Z

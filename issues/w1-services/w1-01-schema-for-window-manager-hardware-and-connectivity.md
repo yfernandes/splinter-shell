@@ -1,11 +1,11 @@
 ---
 id: w1-01-schema-for-window-manager-hardware-and-connectivity
 title: W1-01 Schema for window manager hardware and connectivity
-status: in-progress
+status: open
 priority: P2
-owner: gemini
-owner_type: agent
-agent_id: gemini
+owner: human
+owner_type: human
+agent_id: null
 tags: [w1-services, c1, ipc]
 created_at: 2026-12-17
 closed_at: null
@@ -84,5 +84,8 @@ Doubts: The log of the run that wrote the files is lost: I edited my run helper 
 
 - 2026-12-17T21:52:18.292Z — gemini claimed task
 <!-- docket:event id=claim-2026-12-17T21:52:18.292Z -->
+
+- 2026-12-17T21:55:27.865Z — gemini released task
+<!-- docket:event id=release-2026-12-17T21:55:27.865Z -->
 
 <!-- docket:task-log:end -->
