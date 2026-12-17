@@ -1,77 +1,61 @@
 ---
 id: w0-06-generated-typescript-channel-types
 title: W0-06 Generated TypeScript channel types
-status: needs-triage
+status: needs-info
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w0-runtime]
+tags: [w0-runtime, c2, ipc, sdk]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W0-03](../w0-runtime/w0-03-schema-registry-and-shell-channels.md) Schema registry and shell channels
+
+Waits on open decision: [D-03](../decisions/d-03-typescript-type-generation.md) TypeScript type generation. Stays at `needs-info` until it closes.
+
+Port from:
+
+- `../zig-shell/sdk/lib/ipc-types.ts`
+- `../zig-shell/src/tools/ipc_codegen.zig`
+
 ## Objective
+
+Generate `ipc-types.ts` from the Rust schema, with the same exported names the SDK client imports today.
+
+Files:
+
+- `sdk/src/ipc-types.ts` (generated)
+- `crates/xtask/` or a build step, as D-03 decides
+- `crates/splinter-ipc/src/schema/` (derives)
+
+## Model routing
+
+- Complexity: c2
+- Suggested agent: Sonnet, Codex or Gemini Pro
+- Why this rank: the output has to match the type helpers the client relies on
+- Verify with: `cargo test -p splinter-ipc types::`
+- Escalate if: the generator cannot express optional-or-null fields or string unions. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] `IPC_VERSION`, `EventChannel`, `CommandChannel`, `PayloadOf`, `ArgsOf`, `ReplyOf` and the envelope types are exported
+- [ ] A test fails when the committed file is stale
+- [ ] The file starts with a "generated, do not edit" header
+- [ ] `cargo test -p splinter-ipc types::` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/sdk.md` → Bus client
+
 
 ## Notes
 
@@ -87,5 +71,8 @@ closed_at: null
 
 - 2026-12-17T02:53:53.820Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:53:53.820Z -->
+
+- 2026-12-17T02:53:53.889Z — task triaged needs-triage -> needs-info
+<!-- docket:event id=triage-2026-12-17T02:53:53.889Z -->
 
 <!-- docket:task-log:end -->
