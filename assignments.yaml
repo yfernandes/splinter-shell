@@ -228,3 +228,15 @@
   claimed_at: 2026-12-17T21:22:04.602Z
   lease_until: 2026-12-17T23:22:04.596Z
   released_at: null
+- task_id: w0-07-sdk-package-scaffold
+  status: active
+  owner: gemini
+  owner_type: agent
+  agent_id: gemini
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/c-packages
+  branch: easy-tasks-c-packages
+  claim_id: 078d8c5d-1832-4a7e-ac35-0cb095de7837
+  base_commit: 4b06b9dd66daf8f60bbd493fb6b6b81f769f16ab
+  claimed_at: 2026-12-17T21:23:32.818Z
+  lease_until: 2026-12-17T23:23:32.812Z
+  released_at: null
