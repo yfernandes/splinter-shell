@@ -193,7 +193,7 @@
   lease_until: 2026-12-17T22:35:07.498Z
   released_at: 2026-12-17T20:59:08.058Z
 - task_id: w0-14-config-structs-and-validation
-  status: active
+  status: released
   owner: gemini
   owner_type: agent
   agent_id: gemini
@@ -203,4 +203,4 @@
   base_commit: d0b1d7b6fae6520b696a9018f428693f60b62de9
   claimed_at: 2026-12-17T21:12:22.083Z
   lease_until: 2026-12-17T23:12:22.077Z
-  released_at: null
+  released_at: 2026-12-17T21:21:38.455Z
