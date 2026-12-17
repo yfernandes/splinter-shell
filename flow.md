@@ -7,6 +7,8 @@ Canonical tracker for planning and execution state.
 ### Planned
 
 ### Active
+- [-] [D-04 SDK package name](issues/decisions/d-04-sdk-package-name.md) (id:d-04-sdk-package-name) — yago since 2026-12-17
+
 ### Completed
 
 ### Deferred

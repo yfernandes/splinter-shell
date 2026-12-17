@@ -1,9 +1,9 @@
 ---
 id: d-04-sdk-package-name
 title: D-04 SDK package name
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
+owner: yago
 owner_type: human
 agent_id: null
 tags: [decisions, human, sdk]
@@ -67,5 +67,8 @@ Recommendation from the roadmap: `@splinter/sdk`, one package with subpaths.
 
 - 2026-12-17T02:54:08.065Z — task triaged needs-triage -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T02:54:08.065Z -->
+
+- 2026-12-17T18:32:00.047Z — yago claimed task
+<!-- docket:event id=claim-2026-12-17T18:32:00.047Z -->
 
 <!-- docket:task-log:end -->
