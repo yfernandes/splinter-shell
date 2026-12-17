@@ -59,17 +59,17 @@ impl std::error::Error for LoadError {
 
 /// Loads and validates a shell manifest (`shell.toml`) from disk.
 pub fn load_manifest(path: &Path) -> Result<PartialConfig, LoadError> {
-    let source = std::fs::read_to_string(path).map_err(|source| LoadError::Io {
+    let bytes = std::fs::read(path).map_err(|source| LoadError::Io {
         path: path.to_path_buf(),
         source,
     })?;
-    parse_manifest(&source, path)
+    parse_manifest(&decode_utf8(bytes, path)?, path)
 }
 
 /// Loads a user config (`config.toml`) from disk, returning defaults if the file is missing.
 pub fn load_user_config(path: &Path) -> Result<PartialConfig, LoadError> {
-    match std::fs::read_to_string(path) {
-        Ok(source) => parse_user_config(&source, path),
+    match std::fs::read(path) {
+        Ok(bytes) => parse_user_config(&decode_utf8(bytes, path)?, path),
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(PartialConfig::default()),
         Err(source) => Err(LoadError::Io {
             path: path.to_path_buf(),
@@ -139,6 +139,36 @@ pub fn parse_user_config(source: &str, path: &Path) -> Result<PartialConfig, Loa
     Ok(partial)
 }
 
+/// Like `read_to_string`, but the error names the line and column of the first bad byte.
+fn decode_utf8(bytes: Vec<u8>, path: &Path) -> Result<String, LoadError> {
+    String::from_utf8(bytes).map_err(|err| {
+        let valid = err.utf8_error().valid_up_to();
+        let prefix = std::str::from_utf8(&err.as_bytes()[..valid]).unwrap_or_default();
+        let (line, column) = line_col_from_offset(prefix, valid);
+        LoadError::Parse {
+            path: path.to_path_buf(),
+            line: Some(line),
+            column: Some(column),
+            message: "invalid UTF-8".to_owned(),
+        }
+    })
+}
+
+/// TOML has no null, so a null after parsing is an `inf` or `nan` that JSON can't hold.
+fn find_null(value: &serde_json::Value, at: &str) -> Option<String> {
+    match value {
+        serde_json::Value::Null => Some(at.to_owned()),
+        serde_json::Value::Array(items) => items
+            .iter()
+            .enumerate()
+            .find_map(|(i, v)| find_null(v, &format!("{at}[{i}]"))),
+        serde_json::Value::Object(map) => map
+            .iter()
+            .find_map(|(k, v)| find_null(v, &format!("{at}.{k}"))),
+        _ => None,
+    }
+}
+
 fn parse_toml(source: &str, path: &Path) -> Result<PartialConfig, LoadError> {
     let mut partial: PartialConfig = toml::from_str(source).map_err(|err| {
         let (line, column) = match err.span() {
@@ -156,6 +186,16 @@ fn parse_toml(source: &str, path: &Path) -> Result<PartialConfig, LoadError> {
         }
     })?;
 
+    for (key, value) in &partial.settings {
+        if let Some(at) = find_null(value, &format!("settings.{key}")) {
+            return Err(LoadError::Parse {
+                path: path.to_path_buf(),
+                line: None,
+                column: None,
+                message: format!("{at}: inf and nan are not supported"),
+            });
+        }
+    }
     for value in partial.settings.values_mut() {
         normalize_toml_datetimes(value);
     }
@@ -269,6 +309,37 @@ mod tests {
     impl Drop for TempDir {
         fn drop(&mut self) {
             let _ = std::fs::remove_dir_all(&self.path);
+        }
+    }
+
+    #[test]
+    fn invalid_utf8_reports_line_and_column() {
+        let dir = TempDir::new("utf8");
+        let path = dir.path.join("config.toml");
+        std::fs::write(&path, b"log_level = \"info\"\nrenderer = \"\xff\"\n").unwrap();
+        let err = load_user_config(&path).unwrap_err();
+        assert!(
+            matches!(
+                err,
+                LoadError::Parse {
+                    line: Some(2),
+                    column: Some(13),
+                    ..
+                }
+            ),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn non_finite_settings_are_rejected() {
+        let path = Path::new("/home/u/.config/caelestia/config.toml");
+        for src in [
+            "[settings]\nlimit = inf\n",
+            "[settings]\nlimits = [1.0, nan]\n",
+        ] {
+            let err = parse_user_config(src, path).unwrap_err();
+            assert!(err.to_string().contains("inf and nan"), "{src}: {err}");
         }
     }
 
