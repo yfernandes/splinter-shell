@@ -1,77 +1,59 @@
 ---
 id: w3-11-polkit-request-reducer
 title: W3-11 Polkit request reducer
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w3-parity]
+tags: [w3-parity, c1, services]
 created_at: 2026-12-17
 closed_at: null
 ---
 
 ## Context
 
+After: [W3-01](../w3-parity/w3-01-schema-for-toplevels-idle-and-auth.md) Schema for toplevels idle and auth
+
+Pure half of the module; W3-12 wires it up.
+
+Port from:
+
+- `../zig-shell/src/services/auth/polkit_reducer.zig`
+
 ## Objective
+
+Port the polkit request state machine.
+
+Files:
+
+- `crates/splinter-services/src/polkit/reducer.rs`
+
+## Model routing
+
+- Complexity: c1
+- Suggested agent: Haiku, Gemini Flash or Codex mini
+- Why this rank: a port of pure zig code with tests
+- Verify with: `cargo test -p splinter-services polkit::`
+- Escalate if: the zig logic depends on service state that is not in the named files. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- No I/O, no async, no D-Bus or Wayland types in this file.
+- Return the payload types from `splinter-ipc`; do not define a second copy.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] The 9 tests are ported and pass
+- [ ] Queued requests start one at a time, with a test
+- [ ] `cargo test -p splinter-services polkit::` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/reference/zig-shell-ipc.md`
+- `docs/services.md`
+
 
 ## Notes
 
@@ -87,5 +69,8 @@ closed_at: null
 
 - 2026-12-17T02:54:04.487Z — task created by human
 <!-- docket:event id=create-2026-12-17T02:54:04.487Z -->
+
+- 2026-12-17T02:54:04.538Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T02:54:04.538Z -->
 
 <!-- docket:task-log:end -->
