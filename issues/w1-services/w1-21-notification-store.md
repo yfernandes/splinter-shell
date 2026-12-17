@@ -68,6 +68,15 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-17 22:11 UTC — needs-review — gemini
+
+<!-- docket:note id=note-2026-12-17T22:11:09.046Z kind=needs-review -->
+
+Commit 6fcf63b on easy-tasks. Model: gemini-4-hydrogen-medium, 71 s, retries: 0.
+My changes: none
+Checked: 9 tests, clippy, fmt; mutation (replacing keeps the old deadline) fails
+Doubts: no 64 notification limit (the store has no limit at all); invoking an action the notification doesn't have is an error; an unknown replaces_id gets a new id; images are left to W1-22
+
 ### History
 
 - 2026-12-17T02:54:00.633Z — task created by human
