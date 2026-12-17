@@ -4,7 +4,7 @@
 //! Spec: `docs/sdk.md` → CLI, `docs/config.md`.
 
 // Nothing reads the config yet; W0-16 and the wiring tasks do.
-#[allow(dead_code)]
+#[allow(dead_code, unused_imports)]
 mod config;
 
 fn main() {
