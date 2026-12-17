@@ -15,7 +15,7 @@ closed_at: null
 
 After: [W0-10](../w0-runtime/w0-10-sdk-svelte-renderer-and-vite-preset.md) SDK Svelte renderer and Vite preset; [W0-31](../w0-runtime/w0-31-minimal-example-shell.md) Minimal example shell; [W4-01](../w4-release/w4-01-version-policy-check.md) Version policy check
 
-Decided 2026-12-17, see `docs/roadmap.md`: [D-04](../decisions/d-04-sdk-package-name.md) SDK package name.
+Decided 2026-12-17, see `docs/roadmap.md`: [D-04](../decisions/done/2026-12-17-d-04-sdk-package-name.md) SDK package name.
 
 ## Objective
 

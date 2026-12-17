@@ -17,7 +17,7 @@ Open decision 6 in `docs/roadmap.md`.
 
 Tasks waiting at `needs-info`:
 
-- [W0-17](../w0-runtime/w0-17-config-layering-and-merge.md) Config layering and merge
+- [W0-17](../../w0-runtime/w0-17-config-layering-and-merge.md) Config layering and merge
 
 ## Objective
 

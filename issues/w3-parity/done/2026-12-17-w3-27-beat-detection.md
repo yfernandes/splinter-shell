@@ -13,7 +13,7 @@ closed_at: 2026-12-17
 
 ## Context
 
-After: [W3-26](../w3-parity/w3-26-visualizer-bars.md) Visualizer bars
+After: [W3-26](2026-12-17-w3-26-visualizer-bars.md) Visualizer bars
 
 **Needs info:** the accuracy target and the meaning of each event (per beat, or per tempo change) need a short spec; the BPM figures above are a proposal.
 

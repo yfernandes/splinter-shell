@@ -15,7 +15,7 @@ closed_at: null
 
 After: [W0-14](../w0-runtime/w0-14-config-structs-and-validation.md) Config structs and validation
 
-Decided 2026-12-17, see `docs/roadmap.md`: [D-06](../decisions/d-06-user-override-of-surfaces.md) User override of surfaces.
+Decided 2026-12-17, see `docs/roadmap.md`: [D-06](../decisions/done/2026-12-17-d-06-user-override-of-surfaces.md) User override of surfaces.
 
 Port from:
 

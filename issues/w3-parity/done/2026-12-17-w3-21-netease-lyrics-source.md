@@ -13,7 +13,7 @@ closed_at: 2026-12-17
 
 ## Context
 
-After: [W3-20](../w3-parity/w3-20-lyrics-sources-and-cache.md) Lyrics sources and cache
+After: [W3-20](2026-12-17-w3-20-lyrics-sources-and-cache.md) Lyrics sources and cache
 
 Owns no channels; W3-22 publishes.
 

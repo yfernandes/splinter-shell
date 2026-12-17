@@ -13,7 +13,7 @@ closed_at: 2026-12-17
 
 ## Context
 
-After: [W1-06](../w1-services/w1-06-pipewire-thread-and-audio-state.md) PipeWire thread and audio state; [W3-02](../w3-parity/w3-02-schema-for-desktop-and-media-services.md) Schema for desktop and media services
+After: [W1-06](../../w1-services/w1-06-pipewire-thread-and-audio-state.md) PipeWire thread and audio state; [W3-02](../w3-02-schema-for-desktop-and-media-services.md) Schema for desktop and media services
 
 Owns no channels; W3-26 and W3-27 publish.
 

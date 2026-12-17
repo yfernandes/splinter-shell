@@ -13,7 +13,7 @@ closed_at: 2026-12-17
 
 ## Context
 
-After: [W0-18](../w0-runtime/w0-18-services-thread-and-servicectx.md) Services thread and ServiceCtx; [W3-02](../w3-parity/w3-02-schema-for-desktop-and-media-services.md) Schema for desktop and media services
+After: [W0-18](../../w0-runtime/w0-18-services-thread-and-servicectx.md) Services thread and ServiceCtx; [W3-02](../w3-02-schema-for-desktop-and-media-services.md) Schema for desktop and media services
 
 Port from:
 

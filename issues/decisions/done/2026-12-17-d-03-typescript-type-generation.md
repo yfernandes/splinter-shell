@@ -17,7 +17,7 @@ Open decision 3 in `docs/roadmap.md`. Also settle how it runs: `cargo xtask ipc-
 
 Tasks waiting at `needs-info`:
 
-- [W0-06](../w0-runtime/w0-06-generated-typescript-channel-types.md) Generated TypeScript channel types
+- [W0-06](../../w0-runtime/w0-06-generated-typescript-channel-types.md) Generated TypeScript channel types
 
 ## Objective
 

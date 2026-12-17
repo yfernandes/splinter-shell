@@ -13,7 +13,7 @@ closed_at: 2026-12-17
 
 ## Context
 
-After: [W1-09](../w1-services/w1-09-mpris-service.md) MPRIS service; [W3-20](../w3-parity/w3-20-lyrics-sources-and-cache.md) Lyrics sources and cache; [W3-21](../w3-parity/w3-21-netease-lyrics-source.md) NetEase lyrics source
+After: [W1-09](../../w1-services/w1-09-mpris-service.md) MPRIS service; [W3-20](2026-12-17-w3-20-lyrics-sources-and-cache.md) Lyrics sources and cache; [W3-21](2026-12-17-w3-21-netease-lyrics-source.md) NetEase lyrics source
 
 Port from:
 

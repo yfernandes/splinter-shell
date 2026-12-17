@@ -13,7 +13,7 @@ closed_at: null
 
 ## Context
 
-Decided 2026-12-17, see `docs/roadmap.md`: [D-04](../decisions/d-04-sdk-package-name.md) SDK package name.
+Decided 2026-12-17, see `docs/roadmap.md`: [D-04](../decisions/done/2026-12-17-d-04-sdk-package-name.md) SDK package name.
 
 Port from:
 

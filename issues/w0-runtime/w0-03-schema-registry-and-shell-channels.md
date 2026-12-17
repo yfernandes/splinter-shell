@@ -15,7 +15,7 @@ closed_at: null
 
 After: [W0-02](../w0-runtime/w0-02-envelope-codec-and-channel-names.md) Envelope codec and channel names
 
-Decided 2026-12-17, see `docs/roadmap.md`: [D-02](../decisions/d-02-payload-field-casing.md) Payload field casing.
+Decided 2026-12-17, see `docs/roadmap.md`: [D-02](../decisions/done/2026-12-17-d-02-payload-field-casing.md) Payload field casing.
 
 Port from:
 

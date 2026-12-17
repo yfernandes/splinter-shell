@@ -13,7 +13,7 @@ closed_at: 2026-12-17
 
 ## Context
 
-After: [W0-18](../w0-runtime/w0-18-services-thread-and-servicectx.md) Services thread and ServiceCtx; [W3-19](../w3-parity/w3-19-lrc-parser.md) LRC parser
+After: [W0-18](../../w0-runtime/w0-18-services-thread-and-servicectx.md) Services thread and ServiceCtx; [W3-19](2026-12-17-w3-19-lrc-parser.md) LRC parser
 
 Owns no channels; W3-22 publishes.
 

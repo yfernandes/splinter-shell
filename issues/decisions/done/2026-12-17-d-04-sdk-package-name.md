@@ -17,8 +17,8 @@ Open decision 4 in `docs/roadmap.md`. Check that the npm scope is available befo
 
 Tasks waiting at `needs-info`:
 
-- [W0-07](../w0-runtime/w0-07-sdk-package-scaffold.md) SDK package scaffold
-- [W4-02](../w4-release/w4-02-npm-package-contents.md) NPM package contents
+- [W0-07](../../w0-runtime/w0-07-sdk-package-scaffold.md) SDK package scaffold
+- [W4-02](../../w4-release/w4-02-npm-package-contents.md) NPM package contents
 
 ## Objective
 

@@ -13,7 +13,7 @@ closed_at: 2026-12-17
 
 ## Context
 
-After: [W3-25](../w3-parity/w3-25-audio-capture-stream.md) Audio capture stream
+After: [W3-25](2026-12-17-w3-25-audio-capture-stream.md) Audio capture stream
 
 **Needs info:** the specs do not say where the bar count comes from (zig used a config field that is now shell-owned `settings.bar_count`).
 

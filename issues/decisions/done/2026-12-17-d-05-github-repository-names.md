@@ -17,7 +17,7 @@ Open decision 5 in `docs/roadmap.md`. Today `yfernandes/Splinter` holds zig-shel
 
 Tasks waiting at `needs-info`:
 
-- [W4-03](../w4-release/w4-03-aur-package.md) AUR package
+- [W4-03](../../w4-release/w4-03-aur-package.md) AUR package
 
 ## Objective
 

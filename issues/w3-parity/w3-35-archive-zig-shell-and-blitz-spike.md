@@ -13,7 +13,7 @@ closed_at: null
 
 ## Context
 
-After: [W3-34](../w3-parity/w3-34-wave-3-exit-and-memory-gate.md) Wave 3 exit and memory gate; [D-05](../decisions/d-05-github-repository-names.md) GitHub repository names
+After: [W3-34](../w3-parity/w3-34-wave-3-exit-and-memory-gate.md) Wave 3 exit and memory gate; [D-05](../decisions/done/2026-12-17-d-05-github-repository-names.md) GitHub repository names
 
 ## Objective
 

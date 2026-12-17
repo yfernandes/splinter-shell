@@ -15,7 +15,7 @@ closed_at: null
 
 After: [W0-14](../w0-runtime/w0-14-config-structs-and-validation.md) Config structs and validation; [W0-15](../w0-runtime/w0-15-config-paths-and-shell-resolution.md) Config paths and shell resolution
 
-Decided 2026-12-17, see `docs/roadmap.md`: [D-01](../decisions/d-01-manifest-format.md) Manifest format.
+Decided 2026-12-17, see `docs/roadmap.md`: [D-01](../decisions/done/2026-12-17-d-01-manifest-format.md) Manifest format.
 
 Port from:
 

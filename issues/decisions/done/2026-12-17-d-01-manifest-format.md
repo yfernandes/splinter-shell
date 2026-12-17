@@ -17,7 +17,7 @@ Open decision 1 in `docs/roadmap.md`.
 
 Tasks waiting at `needs-info`:
 
-- [W0-16](../w0-runtime/w0-16-manifest-file-loading.md) Manifest file loading
+- [W0-16](../../w0-runtime/w0-16-manifest-file-loading.md) Manifest file loading
 
 ## Objective
 

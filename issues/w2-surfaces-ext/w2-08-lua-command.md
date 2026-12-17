@@ -15,7 +15,7 @@ closed_at: null
 
 After: [W2-07](../w2-surfaces-ext/w2-07-lua-state-and-subscribe.md) Lua state and subscribe
 
-Decided 2026-12-17, see `docs/roadmap.md`: [D-07](../decisions/d-07-lua-command-form.md) Lua command form.
+Decided 2026-12-17, see `docs/roadmap.md`: [D-07](../decisions/done/2026-12-17-d-07-lua-command-form.md) Lua command form.
 
 Port from:
 

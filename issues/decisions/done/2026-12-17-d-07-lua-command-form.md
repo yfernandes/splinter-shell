@@ -17,7 +17,7 @@ Open decision 7 in `docs/roadmap.md`.
 
 Tasks waiting at `needs-info`:
 
-- [W2-08](../w2-surfaces-ext/w2-08-lua-command.md) Lua command
+- [W2-08](../../w2-surfaces-ext/w2-08-lua-command.md) Lua command
 
 ## Objective
 

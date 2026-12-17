@@ -15,7 +15,7 @@ closed_at: null
 
 After: [W0-03](../w0-runtime/w0-03-schema-registry-and-shell-channels.md) Schema registry and shell channels
 
-Decided 2026-12-17, see `docs/roadmap.md`: [D-03](../decisions/d-03-typescript-type-generation.md) TypeScript type generation.
+Decided 2026-12-17, see `docs/roadmap.md`: [D-03](../decisions/done/2026-12-17-d-03-typescript-type-generation.md) TypeScript type generation.
 
 Port from:
 
