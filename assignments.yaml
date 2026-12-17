@@ -336,3 +336,15 @@
   claimed_at: 2026-12-17T21:55:27.970Z
   lease_until: 2026-12-17T23:55:27.965Z
   released_at: null
+- task_id: w1-03-hyprland-parser-and-state
+  status: active
+  owner: gemini
+  owner_type: agent
+  agent_id: gemini
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/d-services
+  branch: null
+  claim_id: c1bd62f6-b52b-4a10-90ad-8aba84e0f143
+  base_commit: d9d59f5e61007019647bfa3a4b10c678c87008a3
+  claimed_at: 2026-12-17T21:55:28.027Z
+  lease_until: 2026-12-17T23:55:28.022Z
+  released_at: null
