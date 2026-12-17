@@ -456,3 +456,15 @@
   claimed_at: 2026-12-17T22:08:16.655Z
   lease_until: 2026-12-18T00:08:16.649Z
   released_at: null
+- task_id: w3-15-app-sorting-and-exec-parsing
+  status: active
+  owner: gemini
+  owner_type: agent
+  agent_id: gemini
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/d-services
+  branch: null
+  claim_id: 9e5bba7e-3a22-48ac-96b1-cb280fa4a73b
+  base_commit: 78aa75f82c15acc2632b01d0066dc6e408e6023e
+  claimed_at: 2026-12-17T22:09:27.506Z
+  lease_until: 2026-12-18T00:09:27.500Z
+  released_at: null

@@ -1,11 +1,11 @@
 ---
 id: w3-15-app-sorting-and-exec-parsing
 title: W3-15 App sorting and exec parsing
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: gemini
+owner_type: agent
+agent_id: gemini
 tags: [w3-parity, c1, services]
 created_at: 2026-12-17
 closed_at: null
@@ -77,5 +77,8 @@ Files:
 
 - 2026-12-17T02:54:04.958Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:04.958Z -->
+
+- 2026-12-17T22:09:27.506Z — gemini claimed task
+<!-- docket:event id=claim-2026-12-17T22:09:27.506Z -->
 
 <!-- docket:task-log:end -->
