@@ -1,7 +1,7 @@
 ---
 id: w3-02-schema-for-desktop-and-media-services
 title: W3-02 Schema for desktop and media services
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -86,5 +86,8 @@ Doubts: apps.list stays a top-level array, as in the reference; fill_mode is a p
 
 - 2026-12-17T22:00:16.800Z — gemini released task
 <!-- docket:event id=release-2026-12-17T22:00:16.800Z -->
+
+- 2026-12-17T22:00:16.852Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-17T22:00:16.852Z -->
 
 <!-- docket:task-log:end -->
