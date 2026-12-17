@@ -1,7 +1,7 @@
 ---
 id: w0-08-sdk-bus-client-on-the-host-transport
 title: W0-08 SDK bus client on the host transport
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -90,5 +90,8 @@ Doubts: differences from zig-shell: every live client gets messages (zig: the la
 
 - 2026-12-17T22:02:33.134Z — gemini released task
 <!-- docket:event id=release-2026-12-17T22:02:33.134Z -->
+
+- 2026-12-17T22:02:33.188Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-17T22:02:33.188Z -->
 
 <!-- docket:task-log:end -->
