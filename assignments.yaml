@@ -180,3 +180,15 @@
   claimed_at: 2026-12-17T20:27:16.359Z
   lease_until: 2026-12-17T22:27:16.354Z
   released_at: 2026-12-17T20:32:58.673Z
+- task_id: w0-03-schema-registry-and-shell-channels
+  status: active
+  owner: gemini
+  owner_type: agent
+  agent_id: gemini
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter
+  branch: null
+  claim_id: 259f3ec2-26e9-4f4f-91ba-8d82839771ba
+  base_commit: 5e995135390fc88968611b50b77a9a92df11b89a
+  claimed_at: 2026-12-17T20:35:07.504Z
+  lease_until: 2026-12-17T22:35:07.498Z
+  released_at: null
