@@ -1,7 +1,7 @@
 ---
 id: w1-05-audio-volume-and-node-state
 title: W1-05 Audio volume and node state
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -91,5 +91,8 @@ Doubts: audio.sink.default has no zig source: it's the default sink's volume as 
 
 - 2026-12-17T22:06:15.917Z — gemini released task
 <!-- docket:event id=release-2026-12-17T22:06:15.917Z -->
+
+- 2026-12-17T22:06:15.973Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-17T22:06:15.973Z -->
 
 <!-- docket:task-log:end -->
