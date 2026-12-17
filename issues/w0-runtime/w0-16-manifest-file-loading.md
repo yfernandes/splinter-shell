@@ -1,7 +1,7 @@
 ---
 id: w0-16-manifest-file-loading
 title: W0-16 Manifest file loading
-status: needs-info
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
@@ -15,7 +15,7 @@ closed_at: null
 
 After: [W0-14](../w0-runtime/w0-14-config-structs-and-validation.md) Config structs and validation; [W0-15](../w0-runtime/w0-15-config-paths-and-shell-resolution.md) Config paths and shell resolution
 
-Waits on open decision: [D-01](../decisions/d-01-manifest-format.md) Manifest format. Stays at `needs-info` until it closes.
+Decided 2026-12-17, see `docs/roadmap.md`: [D-01](../decisions/d-01-manifest-format.md) Manifest format.
 
 Port from:
 
@@ -43,6 +43,7 @@ Files:
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w0-16-manifest-file-loading` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
@@ -74,5 +75,8 @@ Files:
 
 - 2026-12-17T02:53:55.302Z — task triaged needs-triage -> needs-info
 <!-- docket:event id=triage-2026-12-17T02:53:55.302Z -->
+
+- 2026-12-17T18:19:32.194Z — task triaged needs-info -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T18:19:32.194Z -->
 
 <!-- docket:task-log:end -->
