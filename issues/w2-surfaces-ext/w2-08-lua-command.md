@@ -1,7 +1,7 @@
 ---
 id: w2-08-lua-command
 title: W2-08 Lua command
-status: needs-info
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
@@ -15,7 +15,7 @@ closed_at: null
 
 After: [W2-07](../w2-surfaces-ext/w2-07-lua-state-and-subscribe.md) Lua state and subscribe
 
-Waits on open decision: [D-07](../decisions/d-07-lua-command-form.md) Lua command form. Stays at `needs-info` until it closes.
+Decided 2026-12-17, see `docs/roadmap.md`: [D-07](../decisions/d-07-lua-command-form.md) Lua command form.
 
 Port from:
 
@@ -23,7 +23,7 @@ Port from:
 
 ## Objective
 
-Bind `command()` in the form D-07 settles on.
+Bind `command(channel, args)`: it waits on the Lua thread for the reply (D-07).
 
 Files:
 
@@ -33,20 +33,21 @@ Files:
 
 - Complexity: c2
 - Suggested agent: Sonnet, Codex or Gemini Pro
-- Why this rank: a synchronous call on the thread that also delivers the reply
+- Why this rank: the reply has to be matched across threads, with a timeout
 - Verify with: `cargo test -p splinter lua::command::`
-- Escalate if: the synchronous form deadlocks for services on the main thread. If a task listed under "After" is not merged yet, release this one instead of stubbing it
+- Escalate if: waiting on the Lua thread can block the main thread. If a task listed under "After" is not merged yet, release this one instead of stubbing it
 - Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
 - Stay within the files above. A needed change elsewhere is a note on this issue first.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put `w2-08-lua-command` in the commit message. Docket does not recognise the short key.
 
 ## Acceptance Criteria
 
 - [ ] Returns the reply or raises with file and line
-- [ ] A timeout applies and is tested
-- [ ] Calling it while a frame is drawn is refused
+- [ ] Raises after 5 s without a reply, and a late reply is dropped; both tested
+- [ ] The main thread never waits on the Lua thread while a command is pending
 - [ ] Works for main-thread and services-thread commands
 - [ ] `cargo test -p splinter lua::command::` passes
 
@@ -72,5 +73,8 @@ Files:
 
 - 2026-12-17T02:54:02.706Z — task triaged needs-triage -> needs-info
 <!-- docket:event id=triage-2026-12-17T02:54:02.706Z -->
+
+- 2026-12-17T18:19:32.286Z — task triaged needs-info -> ready-for-agent
+<!-- docket:event id=triage-2026-12-17T18:19:32.286Z -->
 
 <!-- docket:task-log:end -->
