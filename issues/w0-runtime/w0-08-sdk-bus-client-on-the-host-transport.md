@@ -1,11 +1,11 @@
 ---
 id: w0-08-sdk-bus-client-on-the-host-transport
 title: W0-08 SDK bus client on the host transport
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w0-runtime, c1, sdk, ipc]
 created_at: 2026-12-17
 closed_at: null
@@ -46,12 +46,12 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] Live detection is `typeof globalThis.__busSend === "function"`
-- [ ] `busReceive(json)` is exported and feeds the same dispatch
-- [ ] Public API unchanged: `create`, `ready`, `subscribe`, `command`, `store`, `Store`
-- [ ] Tests use a fake `__busSend`: subscribe, prefix match, reply, error, 5 s timeout, mock fixtures
-- [ ] Fixtures typecheck against the generated types
-- [ ] `cd packages/sdk && bun run typecheck && bun test` passes
+- [x] Live detection is `typeof globalThis.__busSend === "function"`
+- [x] `busReceive(json)` is exported and feeds the same dispatch
+- [x] Public API unchanged: `create`, `ready`, `subscribe`, `command`, `store`, `Store`
+- [x] Tests use a fake `__busSend`: subscribe, prefix match, reply, error, 5 s timeout, mock fixtures
+- [x] Fixtures typecheck against the generated types
+- [x] `cd packages/sdk && bun run typecheck && bun test` passes
 
 ## References
 
@@ -93,5 +93,8 @@ Doubts: differences from zig-shell: every live client gets messages (zig: the la
 
 - 2026-12-17T22:02:33.188Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T22:02:33.188Z -->
+
+- 2026-12-18T18:26:43.252Z — claude claimed task
+<!-- docket:event id=claim-2026-12-18T18:26:43.252Z -->
 
 <!-- docket:task-log:end -->

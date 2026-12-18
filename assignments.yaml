@@ -504,3 +504,15 @@
   claimed_at: 2026-12-18T18:26:43.144Z
   lease_until: 2026-12-18T18:56:43.139Z
   released_at: null
+- task_id: w0-08-sdk-bus-client-on-the-host-transport
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter
+  branch: master
+  claim_id: 04371576-d951-47e1-9452-b7dfa6f9b21c
+  base_commit: 5f0471769a948b604618fdd339454277cd5aba30
+  claimed_at: 2026-12-18T18:26:43.252Z
+  lease_until: 2026-12-18T18:56:43.247Z
+  released_at: null

@@ -14,6 +14,7 @@ Canonical tracker for planning and execution state.
 ## Agent Queue
 - [-] [W0-04 Broker core](issues/w0-runtime/w0-04-broker-core.md) (id:w0-04-broker-core) — claude since 2026-12-18
 - [-] [W0-06 Generated TypeScript channel types](issues/w0-runtime/w0-06-generated-typescript-channel-types.md) (id:w0-06-generated-typescript-channel-types) — claude since 2026-12-18
+- [-] [W0-08 SDK bus client on the host transport](issues/w0-runtime/w0-08-sdk-bus-client-on-the-host-transport.md) (id:w0-08-sdk-bus-client-on-the-host-transport) — claude since 2026-12-18
 
 ## Issue Scratchpad
 
