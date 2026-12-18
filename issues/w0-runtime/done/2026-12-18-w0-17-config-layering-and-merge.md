@@ -1,14 +1,14 @@
 ---
 id: w0-17-config-layering-and-merge
 title: W0-17 Config layering and merge
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c1, config]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-18
 ---
 
 ## Context
@@ -68,6 +68,9 @@ Main commit f99f357; this decision in 8ddea25. Decided 2026-12-18 (roadmap #14):
 
 ### Commits
 
+- `f99f357ac5f5` feat(w0-17): merge the manifest, user and Lua layers
+<!-- docket:commit hash=f99f357ac5f50d2116cb4051c8b298c46e2d7c0d -->
+
 ### Implementation Notes
 
 #### 2026-12-17 21:29 UTC — needs-review — gemini
@@ -100,5 +103,8 @@ Doubts: the result carries the pre-Lua state for W2-06; nothing calls it yet. Th
 
 - 2026-12-18T18:36:48.816Z — claude claimed task
 <!-- docket:event id=claim-2026-12-18T18:36:48.816Z -->
+
+- 2026-12-18 — task closed by claude
+<!-- docket:event id=close-2026-12-18 -->
 
 <!-- docket:task-log:end -->

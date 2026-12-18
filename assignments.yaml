@@ -733,7 +733,7 @@
   lease_until: 2026-12-18T18:56:45.446Z
   released_at: 2026-12-18T18:27:22.700Z
 - task_id: w0-17-config-layering-and-merge
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -743,4 +743,4 @@
   base_commit: 8ddea25c3fca05954ddd92d49d45bedae2ef1013
   claimed_at: 2026-12-18T18:36:48.816Z
   lease_until: 2026-12-18T19:06:48.807Z
-  released_at: null
+  released_at: 2026-12-18T18:36:48.894Z
