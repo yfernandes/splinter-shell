@@ -206,6 +206,10 @@ fn reject_positional_structs(value: &Value, canonical: &Value) -> Result<(), ser
         (Value::Array(_), Value::Object(_)) => Err(serde::de::Error::custom(
             "invalid type: sequence, expected an object",
         )),
+        // Serde also reads a unit enum variant from `{"variant": null}`.
+        (Value::Object(_), Value::String(_)) => Err(serde::de::Error::custom(
+            "invalid type: map, expected a string",
+        )),
         _ => Ok(()),
     }
 }

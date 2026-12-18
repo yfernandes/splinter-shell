@@ -165,6 +165,19 @@ mod tests {
                 .code,
             ErrorCode::InvalidPayload
         );
+
+        // Serde reads a unit variant from `{"playing": null}` too; the bus must not.
+        let tagged_enum = json!({
+            "players": [
+                {
+                    "bus_name": "org.mpris.MediaPlayer2.spotify",
+                    "playback_status": { "playing": null },
+                    "metadata": {},
+                    "position_us": 0
+                }
+            ]
+        });
+        assert!(validate_event("media.players", &tagged_enum).is_err());
     }
 
     #[test]
