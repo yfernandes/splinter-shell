@@ -157,16 +157,25 @@ impl MprisState {
         };
         let old_active = self.active_bus_name.clone();
 
+        let mut track_changed = false;
         if let Some(metadata) = update.metadata {
-            entry.metadata = parse_metadata(&metadata);
+            let metadata = parse_metadata(&metadata);
+            track_changed = metadata != entry.metadata;
+            entry.metadata = metadata;
         }
 
         let new_status = update.playback_status.unwrap_or(old_status);
         let was_playing = old_status == MediaPlaybackStatus::Playing;
         let is_playing = new_status == MediaPlaybackStatus::Playing;
+        let stopped = new_status == MediaPlaybackStatus::Stopped;
 
         if let Some(pos_us) = update.position_us {
             entry.position_us = pos_us.max(0);
+            entry.position_updated_at_us = now_us;
+        } else if track_changed || stopped {
+            // MPRIS restarts a stopped track from the beginning, and a new track starts at 0
+            // unless the player reports a position with it.
+            entry.position_us = 0;
             entry.position_updated_at_us = now_us;
         } else if was_playing && !is_playing {
             entry.position_us = entry.effective_position_us(now_us);
@@ -211,7 +220,7 @@ impl MprisState {
         true
     }
 
-    /// Manually selects the active player, or clears the manual choice when `None`.
+    /// Manually selects the active player, or clears the active player when `None`.
     pub fn set_active(&mut self, bus_name: Option<&str>) -> Result<bool, UnknownPlayerError> {
         let old_active = self.active_bus_name.clone();
 
@@ -224,8 +233,9 @@ impl MprisState {
                 self.manual_active = true;
             }
             None => {
+                // As in zig: no player is active until the next player event chooses one.
+                self.active_bus_name = None;
                 self.manual_active = false;
-                self.choose_active_player();
             }
         }
 
@@ -541,5 +551,53 @@ mod tests {
             0,
         );
         assert_eq!(state.players_payload(1000).players[0].position_us, i64::MAX);
+    }
+    #[test]
+    fn stopping_or_changing_track_restarts_position() {
+        let bus = "org.mpris.MediaPlayer2.mpv";
+        let playing_at = |position_us| PlayerPropertiesUpdate {
+            playback_status: Some(MediaPlaybackStatus::Playing),
+            position_us: Some(position_us),
+            ..Default::default()
+        };
+        let mut state = MprisState::new();
+        state.add_player(bus, 0);
+
+        state.update_player(bus, playing_at(45_000_000), 0);
+        state.update_player(
+            bus,
+            PlayerPropertiesUpdate {
+                playback_status: Some(MediaPlaybackStatus::Stopped),
+                ..Default::default()
+            },
+            1_000_000,
+        );
+        assert_eq!(state.players_payload(2_000_000).players[0].position_us, 0);
+
+        state.update_player(bus, playing_at(120_000_000), 2_000_000);
+        state.update_player(
+            bus,
+            PlayerPropertiesUpdate {
+                metadata: Some(MetadataInput {
+                    title: Some("Next".into()),
+                    length_us: Some(30_000_000),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            },
+            3_000_000,
+        );
+        assert_eq!(
+            state.players_payload(4_000_000).players[0].position_us,
+            1_000_000
+        );
+    }
+
+    #[test]
+    fn clearing_the_active_player_leaves_none_active() {
+        let mut state = MprisState::new();
+        state.add_player("org.mpris.MediaPlayer2.mpv", 0);
+        assert_eq!(state.set_active(None), Ok(true));
+        assert_eq!(state.active_payload().bus_name, None);
     }
 }
