@@ -1,11 +1,11 @@
 ---
 id: w0-15-config-paths-and-shell-resolution
 title: W0-15 Config paths and shell resolution
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w0-runtime, c1, config]
 created_at: 2026-12-17
 closed_at: null
@@ -45,12 +45,12 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] `SHELL` containing `/` or starting with `.` is a path; a directory gets `shell.toml` appended
-- [ ] A bare name is looked up in `$XDG_DATA_DIRS/splinter/shells/<app_id>/shell.toml`
-- [ ] All rows of the `docs/config.md` → Paths table are covered, including the `/tmp` socket fallback
-- [ ] The `configPath`, `luaConfigPath`, `resolveLuaLayerPath` and `socket_path.zig` tests are ported
-- [ ] Environment is passed in, so tests do not touch the real one
-- [ ] `cargo test -p splinter config::paths::` passes
+- [x] `SHELL` containing `/` or starting with `.` is a path; a directory gets `shell.toml` appended
+- [x] A bare name is looked up in `$XDG_DATA_DIRS/splinter/shells/<app_id>/shell.toml`
+- [x] All rows of the `docs/config.md` → Paths table are covered, including the `/tmp` socket fallback
+- [x] The `configPath`, `luaConfigPath`, `resolveLuaLayerPath` and `socket_path.zig` tests are ported
+- [x] Environment is passed in, so tests do not touch the real one
+- [x] `cargo test -p splinter config::paths::` passes
 
 ## References
 
@@ -93,5 +93,8 @@ Doubts: no SHELL argument is left to the CLI task (zig fell back to ./shell). An
 
 - 2026-12-17T21:23:57.746Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T21:23:57.746Z -->
+
+- 2026-12-18T18:26:43.592Z — claude claimed task
+<!-- docket:event id=claim-2026-12-18T18:26:43.592Z -->
 
 <!-- docket:task-log:end -->

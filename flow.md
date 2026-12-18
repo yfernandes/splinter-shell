@@ -17,6 +17,7 @@ Canonical tracker for planning and execution state.
 - [-] [W0-08 SDK bus client on the host transport](issues/w0-runtime/w0-08-sdk-bus-client-on-the-host-transport.md) (id:w0-08-sdk-bus-client-on-the-host-transport) — claude since 2026-12-18
 - [-] [W0-09 SDK DOM host environment](issues/w0-runtime/w0-09-sdk-dom-host-environment.md) (id:w0-09-sdk-dom-host-environment) — claude since 2026-12-18
 - [-] [W0-14 Config structs and validation](issues/w0-runtime/w0-14-config-structs-and-validation.md) (id:w0-14-config-structs-and-validation) — claude since 2026-12-18
+- [-] [W0-15 Config paths and shell resolution](issues/w0-runtime/w0-15-config-paths-and-shell-resolution.md) (id:w0-15-config-paths-and-shell-resolution) — claude since 2026-12-18
 
 ## Issue Scratchpad
 
