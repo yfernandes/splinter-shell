@@ -1,11 +1,11 @@
 ---
 id: w1-01-schema-for-window-manager-hardware-and-connectivity
 title: W1-01 Schema for window manager hardware and connectivity
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w1-services, c1, ipc]
 created_at: 2026-12-17
 closed_at: null
@@ -45,10 +45,10 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] Every field, optional marker and string union matches the reference, under the W0-03 casing rule
-- [ ] The 8 tests in `schema_tests.zig` are ported
-- [ ] Types are regenerated and the SDK fixtures typecheck
-- [ ] `cargo test -p splinter-ipc schema::` passes
+- [x] Every field, optional marker and string union matches the reference, under the W0-03 casing rule
+- [x] The 8 tests in `schema_tests.zig` are ported
+- [x] Types are regenerated and the SDK fixtures typecheck
+- [x] `cargo test -p splinter-ipc schema::` passes
 
 ## References
 
@@ -90,5 +90,8 @@ Doubts: The log of the run that wrote the files is lost: I edited my run helper 
 
 - 2026-12-17T21:55:27.916Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T21:55:27.916Z -->
+
+- 2026-12-18T18:26:43.943Z — claude claimed task
+<!-- docket:event id=claim-2026-12-18T18:26:43.943Z -->
 
 <!-- docket:task-log:end -->

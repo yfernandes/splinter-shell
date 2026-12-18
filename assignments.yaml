@@ -576,3 +576,15 @@
   claimed_at: 2026-12-18T18:26:43.826Z
   lease_until: 2026-12-18T18:56:43.821Z
   released_at: null
+- task_id: w1-01-schema-for-window-manager-hardware-and-connectivity
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter
+  branch: master
+  claim_id: c8d8445f-aad1-4539-b7cd-19dc5cb61cf0
+  base_commit: 5f0471769a948b604618fdd339454277cd5aba30
+  claimed_at: 2026-12-18T18:26:43.943Z
+  lease_until: 2026-12-18T18:56:43.937Z
+  released_at: null
