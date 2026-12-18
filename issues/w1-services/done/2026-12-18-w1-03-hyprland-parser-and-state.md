@@ -1,14 +1,14 @@
 ---
 id: w1-03-hyprland-parser-and-state
 title: W1-03 Hyprland parser and state
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w1-services, c1, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-18
 ---
 
 ## Context
@@ -65,11 +65,16 @@ Files:
 
 ## Notes
 
+Also part of this task on master: c7bd7d2.
+
 ## Task Log
 
 <!-- docket:task-log:start -->
 
 ### Commits
+
+- `1440557444a7` feat(w1-03): port the hyprland parser and state
+<!-- docket:commit hash=1440557444a768726e6dab4335bd2172be1e5fb4 -->
 
 ### Implementation Notes
 
@@ -101,5 +106,8 @@ Doubts: a workspace created by an event has id 0 and no monitor until the next h
 
 - 2026-12-18T18:26:44.186Z — claude claimed task
 <!-- docket:event id=claim-2026-12-18T18:26:44.186Z -->
+
+- 2026-12-18 — task closed by claude
+<!-- docket:event id=close-2026-12-18 -->
 
 <!-- docket:task-log:end -->
