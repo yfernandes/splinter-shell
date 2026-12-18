@@ -1,14 +1,14 @@
 ---
 id: w0-35-shared-ui-state-channel
 title: W0-35 Shared UI state channel
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c1, ipc, ui]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-18
 ---
 
 ## Context
@@ -59,11 +59,16 @@ Owns: `ui.<key>` events, `ui.set`, `ui.toggle`
 
 ## Notes
 
+Also part of this task on master: 730f61c.
+
 ## Task Log
 
 <!-- docket:task-log:start -->
 
 ### Commits
+
+- `be6bd0d41ae7` feat(w0-35): add shared ui state on the bus
+<!-- docket:commit hash=be6bd0d41ae77f80801be72f74c30b478168a803 -->
 
 ### Implementation Notes
 
@@ -101,5 +106,8 @@ Doubts: the owner of the broker must call UiState::run after Broker::handle, or 
 
 - 2026-12-18T18:26:43.826Z — claude claimed task
 <!-- docket:event id=claim-2026-12-18T18:26:43.826Z -->
+
+- 2026-12-18 — task closed by claude
+<!-- docket:event id=close-2026-12-18 -->
 
 <!-- docket:task-log:end -->
