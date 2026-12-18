@@ -1,14 +1,14 @@
 ---
 id: w1-10-power-state-mapping
 title: W1-10 Power state mapping
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w1-services, c1, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-18
 ---
 
 ## Context
@@ -66,6 +66,9 @@ Files:
 
 ### Commits
 
+- `0b0333e3a90b` feat(w1-10): port the power state mapping
+<!-- docket:commit hash=0b0333e3a90b14150bbcb2058c617078c419ae93 -->
+
 ### Implementation Notes
 
 #### 2026-12-17 22:06 UTC — needs-review — gemini
@@ -96,5 +99,8 @@ Doubts: without a battery all other fields are null and the state is unknown; a 
 
 - 2026-12-18T18:26:44.559Z — claude claimed task
 <!-- docket:event id=claim-2026-12-18T18:26:44.559Z -->
+
+- 2026-12-18 — task closed by claude
+<!-- docket:event id=close-2026-12-18 -->
 
 <!-- docket:task-log:end -->
