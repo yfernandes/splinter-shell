@@ -1,11 +1,11 @@
 ---
 id: w1-08-mpris-player-state
 title: W1-08 MPRIS player state
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w1-services, c1, services]
 created_at: 2026-12-17
 closed_at: null
@@ -47,10 +47,10 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] The 2 tests in `types.zig` are ported
-- [ ] Tests cover: the playing player wins, a manual choice sticks, the active player leaving, missing metadata
-- [ ] Position is computed from the last update and the status, without a clock inside the reducer
-- [ ] `cargo test -p splinter-services mpris::` passes
+- [x] The 2 tests in `types.zig` are ported
+- [x] Tests cover: the playing player wins, a manual choice sticks, the active player leaving, missing metadata
+- [x] Position is computed from the last update and the status, without a clock inside the reducer
+- [x] `cargo test -p splinter-services mpris::` passes
 
 ## References
 
@@ -93,5 +93,8 @@ Doubts: a manual choice sticks even when another player starts; without one, the
 
 - 2026-12-17T22:06:16.226Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T22:06:16.226Z -->
+
+- 2026-12-18T18:26:44.431Z — claude claimed task
+<!-- docket:event id=claim-2026-12-18T18:26:44.431Z -->
 
 <!-- docket:task-log:end -->
