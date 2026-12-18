@@ -25,19 +25,6 @@ pub struct Device {
     pub path: PathBuf,
 }
 
-/// Raw and normalized brightness reading from a sysfs device.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Reading {
-    /// Normalized brightness from 0.0 to 1.0.
-    pub value: f64,
-    /// Raw hardware brightness value.
-    pub raw: u32,
-    /// Maximum raw hardware brightness value.
-    pub max: u32,
-    /// Sysfs device name.
-    pub device: String,
-}
-
 /// Device selection overrides for sysfs discovery.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Options {
@@ -127,14 +114,16 @@ pub fn discover(root: &Path, options: &Options) -> Result<Vec<Device>, SysfsErro
 }
 
 /// Reads the current and maximum brightness of `device` from sysfs.
-pub fn read_device(device: &Device) -> Result<Reading, SysfsError> {
+///
+/// A raw value above the maximum is clamped to it.
+pub fn read_device(device: &Device) -> Result<BrightnessState, SysfsError> {
     let raw = read_uint_at(&device.path, "brightness")?;
     let max_path = device.path.join("max_brightness");
     let max = read_uint_path(&max_path)?;
     let value = normalized(raw, max).map_err(|err| err.with_path(max_path))?;
-    Ok(Reading {
+    Ok(BrightnessState {
         value,
-        raw,
+        raw: raw.min(max),
         max,
         device: device.name.clone(),
     })
@@ -181,16 +170,6 @@ pub fn normalized_to_raw(value: f64, max: u32) -> u32 {
     scaled as u32
 }
 
-/// Builds a `BrightnessState` IPC payload from a sysfs `Reading`.
-pub fn to_payload(reading: &Reading) -> BrightnessState {
-    BrightnessState {
-        value: reading.value,
-        raw: reading.raw,
-        max: reading.max,
-        device: reading.device.clone(),
-    }
-}
-
 fn discover_kind(
     devices: &mut Vec<Device>,
     root: &Path,
@@ -221,6 +200,10 @@ fn discover_kind(
             continue;
         };
         if kind == DeviceKind::Keyboard && !name.contains("kbd_backlight") {
+            continue;
+        }
+        // Devices are directories (symlinks to them in a real sysfs); skip stray files.
+        if !entry.path().is_dir() {
             continue;
         }
         names.push(name.to_owned());
@@ -348,12 +331,8 @@ mod tests {
 
         let screen = read_device(&devices[0]).unwrap();
         assert!((screen.value - 0.4).abs() < 0.0001);
-        assert_eq!(screen.raw, 40);
-        assert_eq!(screen.max, 100);
-
-        let payload = to_payload(&screen);
         assert_eq!(
-            payload,
+            screen,
             BrightnessState {
                 value: screen.value,
                 raw: 40,
@@ -361,6 +340,22 @@ mod tests {
                 device: "intel_backlight".to_owned(),
             }
         );
+    }
+
+    #[test]
+    fn discover_skips_files_and_read_clamps_raw_to_max() {
+        let tmp = TempDir::new();
+        tmp.write_file("backlight/00-metadata", "not a device\n");
+        tmp.write_file("backlight/intel_backlight/brightness", "11\n");
+        tmp.write_file("backlight/intel_backlight/max_brightness", "10\n");
+
+        let devices = discover(tmp.path(), &Options::default()).unwrap();
+        assert_eq!(devices.len(), 1);
+        assert_eq!(devices[0].name, "intel_backlight");
+
+        let screen = read_device(&devices[0]).unwrap();
+        assert_eq!((screen.raw, screen.max), (10, 10));
+        assert!((screen.value - 1.0).abs() < 0.0001);
     }
 
     #[test]
