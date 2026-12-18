@@ -685,7 +685,7 @@
   lease_until: 2026-12-18T18:56:44.931Z
   released_at: 2026-12-18T18:27:22.216Z
 - task_id: w1-21-notification-store
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -695,7 +695,7 @@
   base_commit: 5f0471769a948b604618fdd339454277cd5aba30
   claimed_at: 2026-12-18T18:26:45.064Z
   lease_until: 2026-12-18T18:56:45.058Z
-  released_at: null
+  released_at: 2026-12-18T18:27:22.357Z
 - task_id: w3-02-schema-for-desktop-and-media-services
   status: active
   owner: claude

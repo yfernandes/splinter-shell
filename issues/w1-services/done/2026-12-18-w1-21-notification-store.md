@@ -1,14 +1,14 @@
 ---
 id: w1-21-notification-store
 title: W1-21 Notification store
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w1-services, c1, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-18
 ---
 
 ## Context
@@ -60,11 +60,16 @@ Files:
 
 ## Notes
 
+Also part of this task on master: 2e80d42.
+
 ## Task Log
 
 <!-- docket:task-log:start -->
 
 ### Commits
+
+- `6fcf63bbb7ea` feat(w1-21): port the notification store
+<!-- docket:commit hash=6fcf63bbb7ea0cc3f2ae035a3d2e5d5f89791d4f -->
 
 ### Implementation Notes
 
@@ -96,5 +101,8 @@ Doubts: no 64 notification limit (the store has no limit at all); invoking an ac
 
 - 2026-12-18T18:26:45.064Z — claude claimed task
 <!-- docket:event id=claim-2026-12-18T18:26:45.064Z -->
+
+- 2026-12-18 — task closed by claude
+<!-- docket:event id=close-2026-12-18 -->
 
 <!-- docket:task-log:end -->
