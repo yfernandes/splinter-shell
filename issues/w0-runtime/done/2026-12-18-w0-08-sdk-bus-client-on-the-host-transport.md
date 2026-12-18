@@ -1,14 +1,14 @@
 ---
 id: w0-08-sdk-bus-client-on-the-host-transport
 title: W0-08 SDK bus client on the host transport
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c1, sdk, ipc]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-18
 ---
 
 ## Context
@@ -60,11 +60,16 @@ Files:
 
 ## Notes
 
+Also part of this task on master: 2e83f80 49e7c9a.
+
 ## Task Log
 
 <!-- docket:task-log:start -->
 
 ### Commits
+
+- `a697d1b7a23f` feat(w0-08): add the bus client on the host transport
+<!-- docket:commit hash=a697d1b7a23f95d0d71f9d430ac8c04c7363cdce -->
 
 ### Implementation Notes
 
@@ -96,5 +101,8 @@ Doubts: differences from zig-shell: every live client gets messages (zig: the la
 
 - 2026-12-18T18:26:43.252Z — claude claimed task
 <!-- docket:event id=claim-2026-12-18T18:26:43.252Z -->
+
+- 2026-12-18 — task closed by claude
+<!-- docket:event id=close-2026-12-18 -->
 
 <!-- docket:task-log:end -->

@@ -505,7 +505,7 @@
   lease_until: 2026-12-18T18:56:43.139Z
   released_at: 2026-12-18T18:27:20.167Z
 - task_id: w0-08-sdk-bus-client-on-the-host-transport
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -515,7 +515,7 @@
   base_commit: 5f0471769a948b604618fdd339454277cd5aba30
   claimed_at: 2026-12-18T18:26:43.252Z
   lease_until: 2026-12-18T18:56:43.247Z
-  released_at: null
+  released_at: 2026-12-18T18:27:20.323Z
 - task_id: w0-09-sdk-dom-host-environment
   status: active
   owner: claude
