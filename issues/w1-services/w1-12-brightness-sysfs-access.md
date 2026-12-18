@@ -1,11 +1,11 @@
 ---
 id: w1-12-brightness-sysfs-access
 title: W1-12 Brightness sysfs access
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w1-services, c1, services]
 created_at: 2026-12-17
 closed_at: null
@@ -47,10 +47,10 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] The 3 tests in `sysfs.zig` are ported, including discovery in a temporary root
-- [ ] Values clamp to 0–1 and the raw maximum
-- [ ] The root path is a parameter
-- [ ] `cargo test -p splinter-services brightness::` passes
+- [x] The 3 tests in `sysfs.zig` are ported, including discovery in a temporary root
+- [x] Values clamp to 0–1 and the raw maximum
+- [x] The root path is a parameter
+- [x] `cargo test -p splinter-services brightness::` passes
 
 ## References
 
@@ -93,5 +93,8 @@ Doubts: a raw value above max is clamped to 1 (zig returns an error); writing is
 
 - 2026-12-17T22:06:16.727Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T22:06:16.727Z -->
+
+- 2026-12-18T18:26:44.687Z — claude claimed task
+<!-- docket:event id=claim-2026-12-18T18:26:44.687Z -->
 
 <!-- docket:task-log:end -->
