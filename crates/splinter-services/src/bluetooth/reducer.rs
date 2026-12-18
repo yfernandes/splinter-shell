@@ -108,6 +108,17 @@ impl AdapterState {
         changed |= set(&mut self.discoverable, props.discoverable);
         changed
     }
+
+    fn invalidate(&mut self, property: &str) -> bool {
+        match property {
+            "Address" => self.address.take().is_some(),
+            "Alias" => self.alias.take().is_some(),
+            "Powered" => std::mem::take(&mut self.powered),
+            "Discovering" => std::mem::take(&mut self.discovering),
+            "Discoverable" => std::mem::take(&mut self.discoverable),
+            _ => false,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -139,6 +150,17 @@ impl DeviceState {
         changed |= set(&mut self.paired, props.paired);
         changed
     }
+
+    fn invalidate(&mut self, property: &str) -> bool {
+        match property {
+            "Address" => self.address.take().is_some(),
+            "Alias" => self.alias.take().is_some(),
+            "Icon" => self.icon.take().is_some(),
+            "Connected" => std::mem::take(&mut self.connected),
+            "Paired" => std::mem::take(&mut self.paired),
+            _ => false,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -163,6 +185,10 @@ impl BatteryState {
             return true;
         }
         false
+    }
+
+    fn invalidate(&mut self, property: &str) -> bool {
+        property == "Percentage" && self.level.take().is_some()
     }
 }
 
@@ -258,6 +284,39 @@ impl BluetoothState {
                 .as_mut()
                 .is_some_and(|battery| battery.apply_properties(props)),
         }
+    }
+
+    /// Forgets the properties `PropertiesChanged` lists as invalidated for `interface` at `path`,
+    /// by their BlueZ names (`Icon`, `Alias`, ...), and returns whether state changed.
+    ///
+    /// Optional values become null and flags become false; unknown names are ignored.
+    pub fn properties_invalidated<'a>(
+        &mut self,
+        path: &str,
+        interface: BluetoothInterface,
+        properties: impl IntoIterator<Item = &'a str>,
+    ) -> bool {
+        let Some(obj) = self.objects.get_mut(path) else {
+            return false;
+        };
+        let mut changed = false;
+        for property in properties {
+            changed |= match interface {
+                BluetoothInterface::Adapter => obj
+                    .adapter
+                    .as_mut()
+                    .is_some_and(|adapter| adapter.invalidate(property)),
+                BluetoothInterface::Device => obj
+                    .device
+                    .as_mut()
+                    .is_some_and(|device| device.invalidate(property)),
+                BluetoothInterface::Battery => obj
+                    .battery
+                    .as_mut()
+                    .is_some_and(|battery| battery.invalidate(property)),
+            };
+        }
+        changed
     }
 
     /// Applies an `InterfacesRemoved` update for `path` and returns whether state changed.
@@ -575,5 +634,40 @@ mod tests {
         ));
         assert_eq!(state.devices().devices[0].battery, None);
         assert!(state.adapters().adapters.is_empty());
+    }
+
+    #[test]
+    fn invalidated_properties_are_forgotten() {
+        let mut state = BluetoothState::new();
+        let dev_path = "/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF";
+        state.interfaces_added(
+            dev_path,
+            [
+                InterfaceProperties::Device(DeviceProperties {
+                    icon: Some("audio-headphones".into()),
+                    connected: Some(true),
+                    ..Default::default()
+                }),
+                InterfaceProperties::Battery(BatteryProperties {
+                    percentage: Some(80),
+                }),
+            ],
+        );
+
+        assert!(state.properties_invalidated(
+            dev_path,
+            BluetoothInterface::Device,
+            ["Icon", "Connected", "Bogus"],
+        ));
+        assert!(state.properties_invalidated(
+            dev_path,
+            BluetoothInterface::Battery,
+            ["Percentage"]
+        ));
+        let device = &state.devices().devices[0];
+        assert_eq!((device.icon.as_deref(), device.connected), (None, false));
+        assert_eq!(device.battery, None);
+
+        assert!(!state.properties_invalidated(dev_path, BluetoothInterface::Device, ["Icon"]));
     }
 }
