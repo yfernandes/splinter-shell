@@ -64,6 +64,8 @@ Files:
 
 ## Notes
 
+From W0-17 (2026-12-18, roadmap #14): the user's `config.toml` may not set `lua`. Under Layering step 4 a shell whose manifest sets `lua` means the user's `shell.lua` never runs. Decide here how user Lua runs alongside the shell's, likely shell Lua first, then the user's.
+
 ## Task Log
 
 <!-- docket:task-log:start -->
