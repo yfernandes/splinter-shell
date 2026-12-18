@@ -69,7 +69,7 @@ favourite_apps = ["firefox", "foot"]
 
 1. framework defaults (Rust `Default`)
 2. `shell.toml`
-3. user `$XDG_CONFIG_HOME/<app_id>/config.toml` (same schema minus identity fields)
+3. user `$XDG_CONFIG_HOME/<app_id>/config.toml` (same schema minus identity fields, `ui` and `lua`)
 4. Lua: manifest `lua`, else `$XDG_CONFIG_HOME/<app_id>/shell.lua`
 
 Merge rules: tables merge by key, scalars by presence, arrays replace wholesale.

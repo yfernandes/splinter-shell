@@ -124,6 +124,8 @@ pub fn parse_user_config(source: &str, path: &Path) -> Result<PartialConfig, Loa
         (partial.name.is_some(), "name"),
         (partial.version.is_some(), "version"),
         (partial.ui.is_some(), "ui"),
+        // The shell's Lua is part of the shell, like `ui` (W0-17 decision, 2026-12-18).
+        (partial.lua.is_some(), "lua"),
     ] {
         if present {
             return Err(LoadError::DisallowedField {
@@ -603,7 +605,6 @@ command = ["python3", "plugins/sysload.py"]
         let cfg_path = tmp.write(
             "caelestia/config.toml",
             r#"
-lua = "custom.lua"
 css = ["extra.css", "/abs/theme.css"]
 fonts = ["my.ttf"]
 
@@ -613,10 +614,6 @@ command = ["bin/helper", "--flag"]
         );
         let p = load_user_config(&cfg_path).unwrap();
         let dir = cfg_path.parent().unwrap();
-        assert_eq!(
-            p.lua,
-            Some(dir.join("custom.lua").to_string_lossy().into_owned())
-        );
         assert_eq!(
             p.css,
             Some(vec![
@@ -642,6 +639,7 @@ command = ["bin/helper", "--flag"]
             ("name", "name = \"Other\"\n"),
             ("version", "version = \"2.0.0\"\n"),
             ("ui", "ui = \"other.js\"\n"),
+            ("lua", "lua = \"custom.lua\"\n"),
         ] {
             let err = parse_user_config(snippet, path).unwrap_err();
             let msg = err.to_string();

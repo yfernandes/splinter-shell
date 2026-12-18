@@ -93,6 +93,7 @@ Recommendations first. Nothing below blocks the scaffold.
 | 11  | Vello GPU                     | **Decided 2026-12-17:** CPU by default; `renderer = "gpu"` stays as an experimental setting. Reopen if W0-33 finds large surfaces too slow on the CPU. W0-33 also measures the newer `vello-gpu` |
 | 12  | Metaball blob                 | **Decided 2026-12-17:** must be possible. The core gets an opt-in merged shape element (W2-14), drawn as an outline on Vello CPU; if that is too slow, shells that want it opt in to the GPU     |
 | 13  | What leaves the core          | **Decided 2026-12-17:** lyrics, screen recorder, game mode, visualizer and beat detection become plugins; no official plugins for now                                                            |
+| 14  | User `lua` in `config.toml`   | **Decided 2026-12-18 (for now):** not allowed, like `ui`; the shell's Lua is part of the shell. How user Lua runs alongside a shell's own Lua is left to W2-06                                   |
 
 ## Risks
 
