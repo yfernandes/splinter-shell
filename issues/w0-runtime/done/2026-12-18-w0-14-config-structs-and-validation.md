@@ -1,14 +1,14 @@
 ---
 id: w0-14-config-structs-and-validation
 title: W0-14 Config structs and validation
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c1, config]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-18
 ---
 
 ## Context
@@ -62,11 +62,16 @@ Files:
 
 ## Notes
 
+Also part of this task on master: 3066709 44dd1e3 cf8fa81.
+
 ## Task Log
 
 <!-- docket:task-log:start -->
 
 ### Commits
+
+- `3022b109101c` feat(w0-14): add the config structs, defaults and validation
+<!-- docket:commit hash=3022b109101c215339985178be3a6931233635f6 -->
 
 ### Implementation Notes
 
@@ -120,5 +125,8 @@ Correction: clippy was not clean at 3022b10. The re-exports were unused. Fixed i
 
 - 2026-12-18T18:26:43.477Z — claude claimed task
 <!-- docket:event id=claim-2026-12-18T18:26:43.477Z -->
+
+- 2026-12-18 — task closed by claude
+<!-- docket:event id=close-2026-12-18 -->
 
 <!-- docket:task-log:end -->
