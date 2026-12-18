@@ -10,6 +10,18 @@ use splinter_ipc::schema::notifications::{
 /// Default expiration timeout in milliseconds when a notification specifies a negative timeout.
 pub const DEFAULT_EXPIRE_TIMEOUT_MS: u64 = 5000;
 
+/// Most notifications kept at once, as in zig-shell. A new one past this closes the oldest.
+pub const MAX_NOTIFICATIONS: usize = 64;
+
+/// Result of [`NotificationStore::notify`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Notified {
+    /// The posted or replaced notification.
+    pub posted: NotificationPosted,
+    /// The oldest notification, closed to make room when the store was full.
+    pub evicted: Option<NotificationClosed>,
+}
+
 /// Reason a desktop notification was closed, matching the freedesktop specification codes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[repr(u32)]
@@ -157,8 +169,11 @@ impl NotificationStore {
             .map(|entry| &entry.posted)
     }
 
-    /// Inserts a new notification or replaces an existing one in place, returning the posted payload.
-    pub fn notify(&mut self, input: IncomingNotification, now: u64) -> NotificationPosted {
+    /// Inserts a new notification or replaces an existing one in place.
+    ///
+    /// When [`MAX_NOTIFICATIONS`] are already stored, a new one closes the oldest with
+    /// [`CloseReason::Undefined`].
+    pub fn notify(&mut self, input: IncomingNotification, now: u64) -> Notified {
         let actions = parse_actions(input.actions);
         let deadline = resolve_deadline(now, input.expire_timeout_ms);
 
@@ -179,8 +194,21 @@ impl NotificationStore {
                 expire_timeout_ms: input.expire_timeout_ms,
             };
             existing.deadline = deadline;
-            return existing.posted.clone();
+            return Notified {
+                posted: existing.posted.clone(),
+                evicted: None,
+            };
         }
+
+        let evicted = if self.entries.len() >= MAX_NOTIFICATIONS {
+            let oldest = self.entries.remove(0);
+            Some(NotificationClosed {
+                id: oldest.posted.id,
+                reason: CloseReason::Undefined.as_str().to_owned(),
+            })
+        } else {
+            None
+        };
 
         let id = self.allocate_id();
         let posted = NotificationPosted {
@@ -197,7 +225,7 @@ impl NotificationStore {
             posted: posted.clone(),
             deadline,
         });
-        posted
+        Notified { posted, evicted }
     }
 
     /// Closes and removes the notification with `id`, returning its closed payload if it existed.
@@ -329,8 +357,8 @@ mod tests {
         };
         let mut first_input = sample_input("First");
         first_input.image = Some(image.clone());
-        let first = store.notify(first_input, 100);
-        let second = store.notify(sample_input("Second"), 150);
+        let first = store.notify(first_input, 100).posted;
+        let second = store.notify(sample_input("Second"), 150).posted;
 
         assert_eq!(first.id, 1);
         assert_eq!(first.app_name, "notify-send");
@@ -356,7 +384,7 @@ mod tests {
     #[test]
     fn replaces_id_known_updates_in_place_and_restarts_timeout() {
         let mut store = NotificationStore::new();
-        let initial = store.notify(sample_input("Initial"), 100);
+        let initial = store.notify(sample_input("Initial"), 100).posted;
         assert_eq!(initial.id, 1);
         assert_eq!(store.next_deadline(), Some(1100));
 
@@ -365,7 +393,7 @@ mod tests {
         replacement.body = "new body".to_owned();
         replacement.expire_timeout_ms = 2000;
 
-        let updated = store.notify(replacement, 600);
+        let updated = store.notify(replacement, 600).posted;
         assert_eq!(updated.id, 1);
         assert_eq!(updated.summary, "Updated");
         assert_eq!(updated.body, "new body");
@@ -392,12 +420,12 @@ mod tests {
 
         let mut zero = sample_input("Zero");
         zero.replaces_id = 0;
-        let first = store.notify(zero, 0);
+        let first = store.notify(zero, 0).posted;
         assert_eq!(first.id, 1);
 
         let mut unknown = sample_input("Unknown");
         unknown.replaces_id = 999;
-        let second = store.notify(unknown, 0);
+        let second = store.notify(unknown, 0).posted;
         assert_eq!(second.id, 2);
         assert_eq!(store.len(), 2);
     }
@@ -487,7 +515,7 @@ mod tests {
         assert_eq!(CloseReason::Undefined.as_str(), "undefined");
 
         let mut store = NotificationStore::new();
-        let posted = store.notify(sample_input("Dismiss me"), 100);
+        let posted = store.notify(sample_input("Dismiss me"), 100).posted;
         assert_eq!(store.next_deadline(), Some(1100));
 
         let closed = store.close(posted.id, CloseReason::Dismissed);
@@ -506,7 +534,7 @@ mod tests {
     #[test]
     fn action_invoke_and_unknown_errors() {
         let mut store = NotificationStore::new();
-        let posted = store.notify(sample_input("Actionable"), 100);
+        let posted = store.notify(sample_input("Actionable"), 100).posted;
 
         assert_eq!(store.invoke(posted.id, "reply"), Ok(()));
         assert_eq!(store.len(), 1);
@@ -551,15 +579,28 @@ mod tests {
     #[test]
     fn id_wrap_skips_zero_and_active_ids() {
         let mut store = NotificationStore::new();
-        let first = store.notify(sample_input("Still active"), 0);
+        let first = store.notify(sample_input("Still active"), 0).posted;
         assert_eq!(first.id, 1);
 
         store.next_id = u32::MAX;
-        let wrapped_max = store.notify(sample_input("At max"), 0);
+        let wrapped_max = store.notify(sample_input("At max"), 0).posted;
         assert_eq!(wrapped_max.id, u32::MAX);
 
-        let wrapped_next = store.notify(sample_input("After wrap"), 0);
+        let wrapped_next = store.notify(sample_input("After wrap"), 0).posted;
         assert_eq!(wrapped_next.id, 2);
         assert_eq!(store.len(), 3);
+    }
+
+    #[test]
+    fn store_full_closes_the_oldest() {
+        let mut store = NotificationStore::new();
+        let first = store.notify(sample_input("First"), 0).posted;
+        for _ in 1..MAX_NOTIFICATIONS {
+            assert_eq!(store.notify(sample_input("Filler"), 0).evicted, None);
+        }
+        let notified = store.notify(sample_input("One too many"), 0);
+        assert_eq!(notified.evicted.map(|closed| closed.id), Some(first.id));
+        assert_eq!(store.len(), MAX_NOTIFICATIONS);
+        assert!(store.get(first.id).is_none());
     }
 }
