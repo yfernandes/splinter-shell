@@ -1,14 +1,14 @@
 ---
 id: w4-01-version-policy-check
 title: W4-01 Version policy check
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w4-release, c1, sdk, config]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-18
 ---
 
 ## Context
@@ -56,6 +56,9 @@ Files:
 
 ### Commits
 
+- `ec3afe26c320` test(w4-01): check that the daemon and npm packages share one version
+<!-- docket:commit hash=ec3afe26c32026302d7da49458d0b80ff8ecd0cf -->
+
 ### Implementation Notes
 
 #### 2026-12-17 21:34 UTC — needs-review — gemini
@@ -85,5 +88,8 @@ Doubts: none. Outside "Files": a Versions section in packages/sdk/README.md, whi
 
 - 2026-12-18T18:26:45.452Z — claude claimed task
 <!-- docket:event id=claim-2026-12-18T18:26:45.452Z -->
+
+- 2026-12-18 — task closed by claude
+<!-- docket:event id=close-2026-12-18 -->
 
 <!-- docket:task-log:end -->
