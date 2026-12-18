@@ -1,14 +1,14 @@
 ---
 id: w0-16-manifest-file-loading
 title: W0-16 Manifest file loading
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c1, config]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-18
 ---
 
 ## Context
@@ -60,11 +60,16 @@ Files:
 
 ## Notes
 
+Also part of this task on master: a841a42 69ba98c.
+
 ## Task Log
 
 <!-- docket:task-log:start -->
 
 ### Commits
+
+- `fb3da4ae0784` feat(w0-16): load shell.toml and config.toml
+<!-- docket:commit hash=fb3da4ae0784761346a4ddb0905f099b1d917ef5 -->
 
 ### Implementation Notes
 
@@ -99,5 +104,8 @@ Doubts: relative css, fonts and lua paths in config.toml resolve against its own
 
 - 2026-12-18T18:26:43.710Z — claude claimed task
 <!-- docket:event id=claim-2026-12-18T18:26:43.710Z -->
+
+- 2026-12-18 — task closed by claude
+<!-- docket:event id=close-2026-12-18 -->
 
 <!-- docket:task-log:end -->

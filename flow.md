@@ -12,7 +12,6 @@ Canonical tracker for planning and execution state.
 ### Deferred
 
 ## Agent Queue
-- [-] [W0-16 Manifest file loading](issues/w0-runtime/w0-16-manifest-file-loading.md) (id:w0-16-manifest-file-loading) — claude since 2026-12-18
 - [-] [W0-35 Shared UI state channel](issues/w0-runtime/w0-35-shared-ui-state-channel.md) (id:w0-35-shared-ui-state-channel) — claude since 2026-12-18
 - [-] [W1-01 Schema for window manager hardware and connectivity](issues/w1-services/w1-01-schema-for-window-manager-hardware-and-connectivity.md) (id:w1-01-schema-for-window-manager-hardware-and-connectivity) — claude since 2026-12-18
 - [-] [W1-02 Schema for audio media notifications and tray](issues/w1-services/w1-02-schema-for-audio-media-notifications-and-tray.md) (id:w1-02-schema-for-audio-media-notifications-and-tray) — claude since 2026-12-18

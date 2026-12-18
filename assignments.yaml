@@ -553,7 +553,7 @@
   lease_until: 2026-12-18T18:56:43.586Z
   released_at: 2026-12-18T18:27:20.777Z
 - task_id: w0-16-manifest-file-loading
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -563,7 +563,7 @@
   base_commit: 5f0471769a948b604618fdd339454277cd5aba30
   claimed_at: 2026-12-18T18:26:43.710Z
   lease_until: 2026-12-18T18:56:43.704Z
-  released_at: null
+  released_at: 2026-12-18T18:27:20.923Z
 - task_id: w0-35-shared-ui-state-channel
   status: active
   owner: claude
