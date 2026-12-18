@@ -1,14 +1,14 @@
 ---
 id: w1-08-mpris-player-state
 title: W1-08 MPRIS player state
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w1-services, c1, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-18
 ---
 
 ## Context
@@ -60,11 +60,16 @@ Files:
 
 ## Notes
 
+Also part of this task on master: 17d4f6e.
+
 ## Task Log
 
 <!-- docket:task-log:start -->
 
 ### Commits
+
+- `92c0cc6e7325` feat(w1-08): port the MPRIS player state
+<!-- docket:commit hash=92c0cc6e73254ea14016972e6a52d3bf4afb65f4 -->
 
 ### Implementation Notes
 
@@ -96,5 +101,8 @@ Doubts: a manual choice sticks even when another player starts; without one, the
 
 - 2026-12-18T18:26:44.431Z — claude claimed task
 <!-- docket:event id=claim-2026-12-18T18:26:44.431Z -->
+
+- 2026-12-18 — task closed by claude
+<!-- docket:event id=close-2026-12-18 -->
 
 <!-- docket:task-log:end -->
