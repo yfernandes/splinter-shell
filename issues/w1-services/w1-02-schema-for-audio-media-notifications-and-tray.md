@@ -1,11 +1,11 @@
 ---
 id: w1-02-schema-for-audio-media-notifications-and-tray
 title: W1-02 Schema for audio media notifications and tray
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w1-services, c1, ipc]
 created_at: 2026-12-17
 closed_at: null
@@ -44,10 +44,10 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] Every field, optional marker and string union matches the reference, under the W0-03 casing rule
-- [ ] One valid and one invalid payload test per channel
-- [ ] Types are regenerated and the SDK fixtures typecheck
-- [ ] `cargo test -p splinter-ipc schema::` passes
+- [x] Every field, optional marker and string union matches the reference, under the W0-03 casing rule
+- [x] One valid and one invalid payload test per channel
+- [x] Types are regenerated and the SDK fixtures typecheck
+- [x] `cargo test -p splinter-ipc schema::` passes
 
 ## References
 
@@ -89,5 +89,8 @@ Doubts: audio.sink.default keeps a whole-number percentage while other volumes a
 
 - 2026-12-17T21:57:30.254Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T21:57:30.254Z -->
+
+- 2026-12-18T18:26:44.065Z — claude claimed task
+<!-- docket:event id=claim-2026-12-18T18:26:44.065Z -->
 
 <!-- docket:task-log:end -->
