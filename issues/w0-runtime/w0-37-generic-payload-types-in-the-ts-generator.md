@@ -1,7 +1,7 @@
 ---
 id: w0-37-generic-payload-types-in-the-ts-generator
 title: W0-37 Generic payload types in the TS generator
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
@@ -13,65 +13,52 @@ closed_at: null
 
 ## Context
 
+After: [W0-06](done/2026-12-18-w0-06-generated-typescript-channel-types.md) Generated TypeScript channel types
+
+Found by the Codex review of 01dad20 (2026-12-18). `register_type` in
+`crates/splinter-ipc/src/types.rs` names each TS type after the Rust type without its generic
+arguments. Two instantiations of one generic payload type, say `Page<Sink>` and `Page<Source>`,
+both come out as `Page`, and the generator refuses the second as a duplicate TypeScript type name.
+
+No payload in the schema is generic today, and the error is loud, so nothing is broken. It only
+blocks the first service that wants a generic payload.
+
 ## Objective
+
+Let one generic payload type appear in the schema with several type arguments.
+
+Files:
+
+- `crates/splinter-ipc/src/types.rs`
+- `packages/sdk/src/ipc-types.ts` (regenerated, never edited by hand)
+
+## Model routing
+
+- Complexity: c2
+- Verify with: `cargo test -p splinter-ipc types::`
+- Escalate if: ts-rs cannot emit a generic declaration without a patch
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+- Prefer one generic TS declaration (`Page<T>`) used with each argument over one copy per
+  instantiation.
+- To close: claim with `--worktree <absolute path of the repository you commit to>` and put
+  `w0-37-generic-payload-types-in-the-ts-generator` in the commit message.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] A test registers two channels whose payloads are two instantiations of one generic type, and generation succeeds
+- [ ] The generated TS typechecks, and each channel's `PayloadOf` resolves to the right instantiation
+- [ ] Two different Rust types with the same name are still refused as a duplicate
+- [ ] The committed `ipc-types.ts` is unchanged, or regenerated in the same commit
+- [ ] `cargo test -p splinter-ipc types::` passes
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/roadmap.md` → decision 3 (TS type generation)
+- ts-rs 12.0.1: `TS::decl`, `TS::visit_generics`
 
 ## Notes
 
@@ -87,5 +74,8 @@ closed_at: null
 
 - 2026-12-18T18:37:20.998Z — task created by human
 <!-- docket:event id=create-2026-12-18T18:37:20.998Z -->
+
+- 2026-12-18T18:37:34.922Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-18T18:37:34.922Z -->
 
 <!-- docket:task-log:end -->
