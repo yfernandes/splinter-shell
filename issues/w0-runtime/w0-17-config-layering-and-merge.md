@@ -1,11 +1,11 @@
 ---
 id: w0-17-config-layering-and-merge
 title: W0-17 Config layering and merge
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w0-runtime, c1, config]
 created_at: 2026-12-17
 closed_at: null
@@ -46,12 +46,12 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] Tables merge by key, scalars by presence, arrays replace wholesale
-- [ ] `surfaces` and `plugins` are named tables and merge by key like any other table (D-06), with tests for: one field changed, a new name added, `enabled = false`
-- [ ] A surface or plugin that only the user file defines is reported, so the caller can log it
-- [ ] The `mergeParsedConfig` and layer-ordering tests are ported, except those asserting that surface and plugin lists replace wholesale
-- [ ] The pre-Lua merged state is available to the Lua layer (W2-06)
-- [ ] `cargo test -p splinter config::merge::` passes
+- [x] Tables merge by key, scalars by presence, arrays replace wholesale
+- [x] `surfaces` and `plugins` are named tables and merge by key like any other table (D-06), with tests for: one field changed, a new name added, `enabled = false`
+- [x] A surface or plugin that only the user file defines is reported, so the caller can log it
+- [x] The `mergeParsedConfig` and layer-ordering tests are ported, except those asserting that surface and plugin lists replace wholesale
+- [x] The pre-Lua merged state is available to the Lua layer (W2-06)
+- [x] `cargo test -p splinter config::merge::` passes
 
 ## References
 
@@ -59,6 +59,8 @@ Files:
 
 
 ## Notes
+
+Main commit f99f357; this decision in 8ddea25. Decided 2026-12-18 (roadmap #14): the user's `config.toml` may not set `lua`, like `ui`; the loader rejects it. Running user Lua next to the shell's Lua is noted on W2-06.
 
 ## Task Log
 
@@ -95,5 +97,8 @@ Doubts: the result carries the pre-Lua state for W2-06; nothing calls it yet. Th
 
 - 2026-12-17T21:29:50.386Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T21:29:50.386Z -->
+
+- 2026-12-18T18:36:48.816Z — claude claimed task
+<!-- docket:event id=claim-2026-12-18T18:36:48.816Z -->
 
 <!-- docket:task-log:end -->
