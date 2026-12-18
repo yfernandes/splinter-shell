@@ -12,7 +12,6 @@ Canonical tracker for planning and execution state.
 ### Deferred
 
 ## Agent Queue
-- [-] [W0-09 SDK DOM host environment](issues/w0-runtime/w0-09-sdk-dom-host-environment.md) (id:w0-09-sdk-dom-host-environment) — claude since 2026-12-18
 - [-] [W0-14 Config structs and validation](issues/w0-runtime/w0-14-config-structs-and-validation.md) (id:w0-14-config-structs-and-validation) — claude since 2026-12-18
 - [-] [W0-15 Config paths and shell resolution](issues/w0-runtime/w0-15-config-paths-and-shell-resolution.md) (id:w0-15-config-paths-and-shell-resolution) — claude since 2026-12-18
 - [-] [W0-16 Manifest file loading](issues/w0-runtime/w0-16-manifest-file-loading.md) (id:w0-16-manifest-file-loading) — claude since 2026-12-18

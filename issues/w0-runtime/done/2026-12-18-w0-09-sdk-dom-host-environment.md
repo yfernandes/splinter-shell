@@ -1,14 +1,14 @@
 ---
 id: w0-09-sdk-dom-host-environment
 title: W0-09 SDK DOM host environment
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c1, sdk, ui]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-18
 ---
 
 ## Context
@@ -58,11 +58,16 @@ Files:
 
 ## Notes
 
+Also part of this task on master: bf7cdef.
+
 ## Task Log
 
 <!-- docket:task-log:start -->
 
 ### Commits
+
+- `3dfdfd6cd107` feat(w0-09): add the DOM host environment to the sdk
+<!-- docket:commit hash=3dfdfd6cd107befbf4be1dd286e7c9ad7c2ca2ad -->
 
 ### Implementation Notes
 
@@ -94,5 +99,8 @@ Doubts: a 0 ms interval first fires after 0 ms and only then every 1 ms; kept fr
 
 - 2026-12-18T18:26:43.367Z — claude claimed task
 <!-- docket:event id=claim-2026-12-18T18:26:43.367Z -->
+
+- 2026-12-18 — task closed by claude
+<!-- docket:event id=close-2026-12-18 -->
 
 <!-- docket:task-log:end -->
