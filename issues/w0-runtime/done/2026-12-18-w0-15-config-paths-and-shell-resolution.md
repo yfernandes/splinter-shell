@@ -1,14 +1,14 @@
 ---
 id: w0-15-config-paths-and-shell-resolution
 title: W0-15 Config paths and shell resolution
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c1, config]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-18
 ---
 
 ## Context
@@ -60,11 +60,16 @@ Files:
 
 ## Notes
 
+Also part of this task on master: 2a5642e 65c83dd.
+
 ## Task Log
 
 <!-- docket:task-log:start -->
 
 ### Commits
+
+- `b285ec095d0a` feat(w0-15): add shell resolution and the XDG paths
+<!-- docket:commit hash=b285ec095d0a5469de224f20c63a889fe3c0243d -->
 
 ### Implementation Notes
 
@@ -96,5 +101,8 @@ Doubts: no SHELL argument is left to the CLI task (zig fell back to ./shell). An
 
 - 2026-12-18T18:26:43.592Z — claude claimed task
 <!-- docket:event id=claim-2026-12-18T18:26:43.592Z -->
+
+- 2026-12-18 — task closed by claude
+<!-- docket:event id=close-2026-12-18 -->
 
 <!-- docket:task-log:end -->
