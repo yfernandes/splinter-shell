@@ -12,7 +12,6 @@ Canonical tracker for planning and execution state.
 ### Deferred
 
 ## Agent Queue
-- [-] [W3-15 App sorting and exec parsing](issues/w3-parity/w3-15-app-sorting-and-exec-parsing.md) (id:w3-15-app-sorting-and-exec-parsing) — claude since 2026-12-18
 - [-] [W4-01 Version policy check](issues/w4-release/w4-01-version-policy-check.md) (id:w4-01-version-policy-check) — claude since 2026-12-18
 
 ## Issue Scratchpad

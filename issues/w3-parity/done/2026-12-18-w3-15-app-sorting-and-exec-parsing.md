@@ -1,14 +1,14 @@
 ---
 id: w3-15-app-sorting-and-exec-parsing
 title: W3-15 App sorting and exec parsing
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w3-parity, c1, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-18
 ---
 
 ## Context
@@ -62,6 +62,8 @@ Files:
 
 ## Notes
 
+Also part of this task on master: 5f04717.
+
 Codex review 2026-12-18 (5f04717): zig's unescape test was replaced by one showing backslashes pass through, since freedesktop-desktop-entry already unescapes Exec. The 3 tests are ported in spirit.
 
 ## Task Log
@@ -69,6 +71,9 @@ Codex review 2026-12-18 (5f04717): zig's unescape test was replaced by one showi
 <!-- docket:task-log:start -->
 
 ### Commits
+
+- `39aede701979` feat(w3-15): port app sorting and Exec parsing
+<!-- docket:commit hash=39aede701979fcb527453d49b627e652ed9f5700 -->
 
 ### Implementation Notes
 
@@ -100,5 +105,8 @@ Doubts: Exec is unescaped to one string as in zig; quoting and splitting into ar
 
 - 2026-12-18T18:26:45.321Z — claude claimed task
 <!-- docket:event id=claim-2026-12-18T18:26:45.321Z -->
+
+- 2026-12-18 — task closed by claude
+<!-- docket:event id=close-2026-12-18 -->
 
 <!-- docket:task-log:end -->
