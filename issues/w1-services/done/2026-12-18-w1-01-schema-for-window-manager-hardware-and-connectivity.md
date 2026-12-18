@@ -1,14 +1,14 @@
 ---
 id: w1-01-schema-for-window-manager-hardware-and-connectivity
 title: W1-01 Schema for window manager hardware and connectivity
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w1-services, c1, ipc]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-18
 ---
 
 ## Context
@@ -57,11 +57,16 @@ Files:
 
 ## Notes
 
+Also part of this task on master: 781aa61.
+
 ## Task Log
 
 <!-- docket:task-log:start -->
 
 ### Commits
+
+- `88e287284ec5` feat(w1-01): add window manager, hardware and connectivity payloads
+<!-- docket:commit hash=88e287284ec5b08e166fa9c0ab8223d62784a24e -->
 
 ### Implementation Notes
 
@@ -93,5 +98,8 @@ Doubts: The log of the run that wrote the files is lost: I edited my run helper 
 
 - 2026-12-18T18:26:43.943Z — claude claimed task
 <!-- docket:event id=claim-2026-12-18T18:26:43.943Z -->
+
+- 2026-12-18 — task closed by claude
+<!-- docket:event id=close-2026-12-18 -->
 
 <!-- docket:task-log:end -->
