@@ -1,14 +1,14 @@
 ---
 id: w0-07-sdk-package-scaffold
 title: W0-07 SDK package scaffold
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c1, sdk]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-18
 ---
 
 ## Context
@@ -67,6 +67,9 @@ Files:
 
 ### Commits
 
+- `b049db1b9fc5` feat(w0-07): add the bun workspace with the sdk and svelte packages
+<!-- docket:commit hash=b049db1b9fc50a81db86962c9db1c504286d1070 -->
+
 ### Implementation Notes
 
 #### 2026-12-17 21:25 UTC — needs-review — gemini
@@ -100,5 +103,8 @@ Doubts: tsc skips test/ folders, because bun:test types need @types/bun (new dep
 
 - 2026-12-18T18:26:27.388Z — claude claimed task
 <!-- docket:event id=claim-2026-12-18T18:26:27.388Z -->
+
+- 2026-12-18 — task closed by claude
+<!-- docket:event id=close-2026-12-18 -->
 
 <!-- docket:task-log:end -->

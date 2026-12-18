@@ -469,7 +469,7 @@
   lease_until: 2026-12-18T00:09:27.500Z
   released_at: 2026-12-17T22:11:09.376Z
 - task_id: w0-07-sdk-package-scaffold
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -479,4 +479,4 @@
   base_commit: 5f0471769a948b604618fdd339454277cd5aba30
   claimed_at: 2026-12-18T18:26:27.388Z
   lease_until: 2026-12-18T18:56:27.381Z
-  released_at: null
+  released_at: 2026-12-18T18:26:29.824Z
