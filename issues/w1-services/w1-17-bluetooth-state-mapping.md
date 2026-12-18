@@ -1,11 +1,11 @@
 ---
 id: w1-17-bluetooth-state-mapping
 title: W1-17 Bluetooth state mapping
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w1-services, c1, services]
 created_at: 2026-12-17
 closed_at: null
@@ -47,10 +47,10 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] The 2 tests in `types.zig` are ported
-- [ ] Interfaces added, changed and removed are tested
-- [ ] A device with no battery gives null
-- [ ] `cargo test -p splinter-services bluetooth::` passes
+- [x] The 2 tests in `types.zig` are ported
+- [x] Interfaces added, changed and removed are tested
+- [x] A device with no battery gives null
+- [x] `cargo test -p splinter-services bluetooth::` passes
 
 ## References
 
@@ -93,5 +93,8 @@ Doubts: state is built up from signals instead of re-reading everything on each 
 
 - 2026-12-17T22:11:08.931Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T22:11:08.931Z -->
+
+- 2026-12-18T18:26:44.937Z — claude claimed task
+<!-- docket:event id=claim-2026-12-18T18:26:44.937Z -->
 
 <!-- docket:task-log:end -->
