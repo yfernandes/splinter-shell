@@ -1,14 +1,14 @@
 ---
 id: w1-15-network-state-mapping
 title: W1-15 Network state mapping
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w1-services, c1, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-18
 ---
 
 ## Context
@@ -66,6 +66,9 @@ Files:
 
 ### Commits
 
+- `c901d6adc466` feat(w1-15): port the network state mapping
+<!-- docket:commit hash=c901d6adc4663fa05a850b96e03dafe47ab294d9 -->
+
 ### Implementation Notes
 
 #### 2026-12-17 22:11 UTC — needs-review — gemini
@@ -96,5 +99,8 @@ Doubts: network.state is not mapped here (it isn't in the zig functions the issu
 
 - 2026-12-18T18:26:44.810Z — claude claimed task
 <!-- docket:event id=claim-2026-12-18T18:26:44.810Z -->
+
+- 2026-12-18 — task closed by claude
+<!-- docket:event id=close-2026-12-18 -->
 
 <!-- docket:task-log:end -->
