@@ -1,11 +1,11 @@
 ---
 id: w0-07-sdk-package-scaffold
 title: W0-07 SDK package scaffold
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w0-runtime, c1, sdk]
 created_at: 2026-12-17
 closed_at: null
@@ -48,11 +48,11 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] `@splinter-shell/sdk` exports `.`, `./fixtures` and `./dom`, and has no UI framework dependency
-- [ ] `@splinter-shell/svelte` exports `.` and `./vite`, with `@splinter-shell/sdk` and `svelte` as peer dependencies
-- [ ] Scripts `typecheck` and `test` exist in each package and at the root, where they cover both, and pass in both empty packages
-- [ ] Dependency versions match `../svelte-shell/package.json` for svelte, vite and typescript
-- [ ] `bun install && bun run typecheck` passes
+- [x] `@splinter-shell/sdk` exports `.`, `./fixtures` and `./dom`, and has no UI framework dependency
+- [x] `@splinter-shell/svelte` exports `.` and `./vite`, with `@splinter-shell/sdk` and `svelte` as peer dependencies
+- [x] Scripts `typecheck` and `test` exist in each package and at the root, where they cover both, and pass in both empty packages
+- [x] Dependency versions match `../svelte-shell/package.json` for svelte, vite and typescript
+- [x] `bun install && bun run typecheck` passes
 
 ## References
 
@@ -97,5 +97,8 @@ Doubts: tsc skips test/ folders, because bun:test types need @types/bun (new dep
 
 - 2026-12-17T21:25:12.343Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T21:25:12.343Z -->
+
+- 2026-12-18T18:26:27.388Z — claude claimed task
+<!-- docket:event id=claim-2026-12-18T18:26:27.388Z -->
 
 <!-- docket:task-log:end -->
