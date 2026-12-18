@@ -85,12 +85,39 @@ pub fn parse_line(line: &str) -> Result<Event, ParseError> {
         "createworkspace" => Event::CreateWorkspace {
             name: data.to_owned(),
         },
+        "createworkspacev2" => {
+            let [id, name] = split_args::<2>(data);
+            match id.parse() {
+                Ok(id) => Event::CreateWorkspaceV2 {
+                    id,
+                    name: name.to_owned(),
+                },
+                Err(_) => Event::Unknown,
+            }
+        }
+        "movewindow" => {
+            let [address, workspace] = split_args::<2>(data);
+            Event::MoveWindow {
+                address: address.to_owned(),
+                workspace: workspace.to_owned(),
+            }
+        }
         "destroyworkspace" => Event::DestroyWorkspace {
             name: data.to_owned(),
         },
         "monitoradded" => Event::MonitorAdded {
             name: data.to_owned(),
         },
+        "monitoraddedv2" => {
+            let [id, name, _description] = split_args::<3>(data);
+            match id.parse() {
+                Ok(id) => Event::MonitorAddedV2 {
+                    id,
+                    name: name.to_owned(),
+                },
+                Err(_) => Event::Unknown,
+            }
+        }
         "monitorremoved" => Event::MonitorRemoved {
             name: data.to_owned(),
         },
@@ -227,5 +254,34 @@ mod tests {
     #[test]
     fn parse_line_unknown_events_return_unknown() {
         assert_eq!(parse_line("someunknownevent>>data\n"), Ok(Event::Unknown));
+    }
+
+    #[test]
+    fn parses_v2_creation_events_and_window_moves() {
+        assert_eq!(
+            parse_line("createworkspacev2>>3,3\n").unwrap(),
+            Event::CreateWorkspaceV2 {
+                id: 3,
+                name: "3".to_owned()
+            }
+        );
+        assert_eq!(
+            parse_line("monitoraddedv2>>2,DP-2,Dell, Inc. U2720Q\n").unwrap(),
+            Event::MonitorAddedV2 {
+                id: 2,
+                name: "DP-2".to_owned()
+            }
+        );
+        assert_eq!(
+            parse_line("movewindow>>5678,web, mail\n").unwrap(),
+            Event::MoveWindow {
+                address: "5678".to_owned(),
+                workspace: "web, mail".to_owned()
+            }
+        );
+        assert_eq!(
+            parse_line("createworkspacev2>>x,3\n").unwrap(),
+            Event::Unknown
+        );
     }
 }

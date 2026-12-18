@@ -111,6 +111,20 @@ pub enum Event {
         /// Workspace name.
         name: String,
     },
+    /// A workspace was created, with its id (`createworkspacev2`).
+    CreateWorkspaceV2 {
+        /// Workspace id.
+        id: i64,
+        /// Workspace name.
+        name: String,
+    },
+    /// A window moved to another workspace.
+    MoveWindow {
+        /// Window address.
+        address: String,
+        /// Name of the workspace it moved to.
+        workspace: String,
+    },
     /// A workspace was destroyed.
     DestroyWorkspace {
         /// Workspace name.
@@ -118,6 +132,13 @@ pub enum Event {
     },
     /// A monitor was added.
     MonitorAdded {
+        /// Monitor name.
+        name: String,
+    },
+    /// A monitor was added, with its id (`monitoraddedv2`).
+    MonitorAddedV2 {
+        /// Monitor id.
+        id: i64,
         /// Monitor name.
         name: String,
     },

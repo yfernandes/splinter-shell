@@ -49,6 +49,18 @@ impl State {
         let mut changed = self.monitors != next_monitors;
         self.monitors = next_monitors;
 
+        if self.monitors.is_empty() {
+            if !self.focused_monitor_name.is_empty() || !self.active_workspace_name.is_empty() {
+                self.focused_monitor_name.clear();
+                self.active_workspace_name.clear();
+                changed = true;
+            }
+            if self.sync_workspace_active_flags() {
+                changed = true;
+            }
+            return changed;
+        }
+
         if let Some(focused) = monitors.iter().find(|m| m.focused) {
             if self.focused_monitor_name != focused.name {
                 self.focused_monitor_name = focused.name.clone();
@@ -79,11 +91,12 @@ impl State {
             })
             .collect();
 
-        if self.workspaces == next_workspaces {
-            return false;
-        }
+        let mut changed = self.workspaces != next_workspaces;
         self.workspaces = next_workspaces;
-        true
+        if self.sync_monitor_workspace_ids() {
+            changed = true;
+        }
+        changed
     }
 
     /// Replaces the mapped client list from a `j/clients` reply.
@@ -120,8 +133,11 @@ impl State {
             } => self.apply_open_window(address, workspace, class, title),
             Event::CloseWindow { address } => self.apply_close_window(address),
             Event::CreateWorkspace { name } => self.apply_create_workspace(name),
+            Event::CreateWorkspaceV2 { id, name } => self.apply_create_workspace_v2(*id, name),
+            Event::MoveWindow { address, workspace } => self.apply_move_window(address, workspace),
             Event::DestroyWorkspace { name } => self.apply_destroy_workspace(name),
             Event::MonitorAdded { name } => self.apply_monitor_added(name),
+            Event::MonitorAddedV2 { id, name } => self.apply_monitor_added_v2(*id, name),
             Event::MonitorRemoved { name } => self.apply_monitor_removed(name),
             Event::Unknown => false,
         }
@@ -140,20 +156,14 @@ impl State {
             changed = true;
         }
 
-        let ws_id = self.find_workspace_id(name);
+        let ws_id = self.known_workspace_id(name);
         if let Some(mon) = self
             .monitors
             .iter_mut()
             .find(|m| m.name == self.focused_monitor_name)
+            && set_monitor_workspace(mon, name, ws_id)
         {
-            if mon.active_workspace_name != name {
-                mon.active_workspace_name = name.to_owned();
-                changed = true;
-            }
-            if mon.active_workspace_id != ws_id {
-                mon.active_workspace_id = ws_id;
-                changed = true;
-            }
+            changed = true;
         }
 
         changed
@@ -175,22 +185,15 @@ impl State {
             changed = true;
         }
 
-        let ws_id = self.find_workspace_id(workspace);
+        let ws_id = self.known_workspace_id(workspace);
         for mon in &mut self.monitors {
             let is_focused = mon.name == monitor;
             if mon.focused != is_focused {
                 mon.focused = is_focused;
                 changed = true;
             }
-            if is_focused {
-                if mon.active_workspace_name != workspace {
-                    mon.active_workspace_name = workspace.to_owned();
-                    changed = true;
-                }
-                if mon.active_workspace_id != ws_id {
-                    mon.active_workspace_id = ws_id;
-                    changed = true;
-                }
+            if is_focused && set_monitor_workspace(mon, workspace, ws_id) {
+                changed = true;
             }
         }
 
@@ -269,6 +272,52 @@ impl State {
         true
     }
 
+    /// Adds a workspace with its id, or fills in the id of one `createworkspace` added.
+    pub fn apply_create_workspace_v2(&mut self, id: i64, name: &str) -> bool {
+        let mut changed = match self.workspaces.iter_mut().find(|ws| ws.name == name) {
+            Some(ws) if ws.id == id => false,
+            Some(ws) => {
+                ws.id = id;
+                true
+            }
+            None => {
+                self.workspaces.push(HyprlandWorkspace {
+                    id,
+                    name: name.to_owned(),
+                    monitor: String::new(),
+                    windows: 0,
+                    active: name == self.active_workspace_name,
+                });
+                true
+            }
+        };
+        if self.sync_monitor_workspace_ids() {
+            changed = true;
+        }
+        changed
+    }
+
+    /// Moves a tracked window to another workspace and updates both window counts.
+    pub fn apply_move_window(&mut self, address: &str, workspace: &str) -> bool {
+        let norm_addr = normalize_address(address);
+        let Some(client) = self.clients.iter_mut().find(|cl| cl.address == norm_addr) else {
+            return false;
+        };
+        if client.workspace_name == workspace {
+            return false;
+        }
+        let old = std::mem::replace(&mut client.workspace_name, workspace.to_owned());
+
+        for ws in &mut self.workspaces {
+            if ws.name == old {
+                ws.windows = ws.windows.saturating_sub(1);
+            } else if ws.name == workspace {
+                ws.windows = ws.windows.saturating_add(1);
+            }
+        }
+        true
+    }
+
     /// Removes a workspace by name while preserving workspace order.
     pub fn apply_destroy_workspace(&mut self, name: &str) -> bool {
         let Some(pos) = self.workspaces.iter().position(|ws| ws.name == name) else {
@@ -293,6 +342,27 @@ impl State {
             focused: false,
         });
         true
+    }
+
+    /// Adds a monitor with its id, or fills in the id of one `monitoradded` added.
+    pub fn apply_monitor_added_v2(&mut self, id: i64, name: &str) -> bool {
+        match self.monitors.iter_mut().find(|m| m.name == name) {
+            Some(mon) if mon.id == id => false,
+            Some(mon) => {
+                mon.id = id;
+                true
+            }
+            None => {
+                self.monitors.push(HyprlandMonitor {
+                    id,
+                    name: name.to_owned(),
+                    active_workspace_id: 0,
+                    active_workspace_name: String::new(),
+                    focused: false,
+                });
+                true
+            }
+        }
     }
 
     /// Removes a monitor by name while preserving monitor order.
@@ -368,6 +438,26 @@ impl State {
             .unwrap_or(0)
     }
 
+    /// The id of a workspace by name, if known with a real id (`createworkspace` leaves 0).
+    fn known_workspace_id(&self, name: &str) -> Option<i64> {
+        Some(self.find_workspace_id(name)).filter(|&id| id != 0)
+    }
+
+    /// Fills in each monitor's active workspace id from the workspace list.
+    fn sync_monitor_workspace_ids(&mut self) -> bool {
+        let mut changed = false;
+        for i in 0..self.monitors.len() {
+            let name = &self.monitors[i].active_workspace_name;
+            if let Some(id) = self.known_workspace_id(name)
+                && self.monitors[i].active_workspace_id != id
+            {
+                self.monitors[i].active_workspace_id = id;
+                changed = true;
+            }
+        }
+        changed
+    }
+
     fn sync_workspace_active_flags(&mut self) -> bool {
         let mut changed = false;
         for ws in &mut self.workspaces {
@@ -379,6 +469,24 @@ impl State {
         }
         changed
     }
+}
+
+/// Points `mon` at workspace `name`. An unknown id keeps the old one if the name is unchanged,
+/// so a focus event can't replace a hydrated id with 0.
+fn set_monitor_workspace(mon: &mut HyprlandMonitor, name: &str, id: Option<i64>) -> bool {
+    let mut changed = false;
+    if mon.active_workspace_name != name {
+        mon.active_workspace_name = name.to_owned();
+        mon.active_workspace_id = id.unwrap_or(0);
+        return true;
+    }
+    if let Some(id) = id
+        && mon.active_workspace_id != id
+    {
+        mon.active_workspace_id = id;
+        changed = true;
+    }
+    changed
 }
 
 fn normalize_address(address: &str) -> String {
@@ -758,5 +866,95 @@ mod tests {
         assert!(state.apply(&Event::MonitorRemoved {
             name: "DP-1".to_owned(),
         }));
+    }
+
+    fn workspace_windows(state: &State, name: &str) -> u32 {
+        state
+            .workspaces()
+            .workspaces
+            .iter()
+            .find(|ws| ws.name == name)
+            .map_or(0, |ws| ws.windows)
+    }
+
+    #[test]
+    fn moving_a_window_updates_its_workspace_and_both_counts() {
+        let mut state = State::new();
+        state.ingest_workspaces(&sample_workspaces());
+        state.ingest_clients(&sample_clients());
+
+        assert!(state.apply(&Event::MoveWindow {
+            address: "aaa".to_owned(),
+            workspace: "2".to_owned(),
+        }));
+        assert_eq!(workspace_windows(&state, "1"), 1);
+        assert_eq!(workspace_windows(&state, "2"), 2);
+        let client = &state.clients().clients[0];
+        assert_eq!(
+            (client.workspace_id, client.workspace_name.as_str()),
+            (2, "2")
+        );
+
+        state.apply(&Event::CloseWindow {
+            address: "0xaaa".to_owned(),
+        });
+        assert_eq!(workspace_windows(&state, "1"), 1);
+        assert_eq!(workspace_windows(&state, "2"), 1);
+    }
+
+    #[test]
+    fn v2_events_give_created_workspaces_and_monitors_their_ids() {
+        let mut state = State::new();
+        state.ingest_monitors(&sample_monitors());
+        state.apply(&Event::CreateWorkspace {
+            name: "3".to_owned(),
+        });
+        state.apply(&Event::CreateWorkspaceV2 {
+            id: 3,
+            name: "3".to_owned(),
+        });
+        state.apply(&Event::Workspace {
+            name: "3".to_owned(),
+        });
+        assert_eq!(state.active_workspace().id, 3);
+        assert_eq!(state.monitors().monitors[0].active_workspace_id, 3);
+
+        state.apply(&Event::MonitorAdded {
+            name: "DP-2".to_owned(),
+        });
+        state.apply(&Event::MonitorAddedV2 {
+            id: 2,
+            name: "DP-2".to_owned(),
+        });
+        assert_eq!(state.monitors().monitors[2].id, 2);
+    }
+
+    #[test]
+    fn workspace_hydration_repairs_monitor_ids_and_focus_keeps_them() {
+        let mut state = State::new();
+        state.ingest_monitors(&sample_monitors());
+        assert!(state.apply(&Event::FocusedMon {
+            monitor: "HDMI-A-1".to_owned(),
+            workspace: "2".to_owned(),
+        }));
+        // No workspaces hydrated yet: the monitor keeps the id it was hydrated with.
+        assert_eq!(state.monitors().monitors[1].active_workspace_id, 2);
+
+        state.apply(&Event::Workspace {
+            name: "1".to_owned(),
+        });
+        assert_eq!(state.monitors().monitors[1].active_workspace_id, 0);
+        state.ingest_workspaces(&sample_workspaces());
+        assert_eq!(state.monitors().monitors[1].active_workspace_id, 1);
+    }
+
+    #[test]
+    fn losing_all_monitors_clears_the_active_workspace() {
+        let mut state = State::new();
+        state.ingest_monitors(&sample_monitors());
+        state.ingest_workspaces(&sample_workspaces());
+        assert!(state.ingest_monitors(&[]));
+        assert_eq!(state.active_workspace().name, "");
+        assert!(state.workspaces().workspaces.iter().all(|ws| !ws.active));
     }
 }
