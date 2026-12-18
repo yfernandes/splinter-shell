@@ -1,11 +1,14 @@
 //! Perceptual and linear PipeWire volume conversions.
 
-/// Convert a linear PipeWire volume to a perceptual `0.0..=1.0` value.
+/// Convert a linear PipeWire volume to a perceptual value.
+///
+/// The linear value is clamped to `0.0..=1.5`, the range [`linear_volume`] produces, so a
+/// bogus infinite reading can't reach the bus, where JSON would write it as `null`.
 pub fn perceptual_volume(linear: f32) -> f64 {
     if linear.is_nan() || linear <= 0.0 {
         return 0.0;
     }
-    f64::from(linear).cbrt()
+    f64::from(linear.min(1.5)).cbrt()
 }
 
 /// Convert a perceptual UI volume to a linear PipeWire volume clamped to `0.0..=1.5`.
@@ -31,6 +34,12 @@ mod tests {
                 "expected {linear}, got {back}"
             );
         }
+    }
+
+    #[test]
+    fn perceptual_volume_stays_finite() {
+        assert!(perceptual_volume(f32::INFINITY).is_finite());
+        assert!((perceptual_volume(f32::INFINITY) - perceptual_volume(1.5)).abs() < 1e-9);
     }
 
     #[test]
