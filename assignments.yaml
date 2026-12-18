@@ -564,3 +564,15 @@
   claimed_at: 2026-12-18T18:26:43.710Z
   lease_until: 2026-12-18T18:56:43.704Z
   released_at: null
+- task_id: w0-35-shared-ui-state-channel
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter
+  branch: master
+  claim_id: 39d92d3d-bb3a-439d-aa5b-4b8e4439d3fe
+  base_commit: 5f0471769a948b604618fdd339454277cd5aba30
+  claimed_at: 2026-12-18T18:26:43.826Z
+  lease_until: 2026-12-18T18:56:43.821Z
+  released_at: null

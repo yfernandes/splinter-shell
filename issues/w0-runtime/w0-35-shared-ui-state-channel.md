@@ -1,11 +1,11 @@
 ---
 id: w0-35-shared-ui-state-channel
 title: W0-35 Shared UI state channel
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w0-runtime, c1, ipc, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -45,12 +45,12 @@ Owns: `ui.<key>` events, `ui.set`, `ui.toggle`
 
 ## Acceptance Criteria
 
-- [ ] `ui.set { key, value }` stores any JSON value and publishes it on `ui.<key>`; setting the same value again publishes nothing
-- [ ] `ui.toggle { key }` flips a boolean, treats a missing key as `false`, and fails with `invalid_payload` on any other type
-- [ ] Keys are snake_case; `set` and `toggle` are reserved
-- [ ] A late subscriber gets the current value
-- [ ] Keys and value sizes have a limit, with a clear error
-- [ ] `cargo test -p splinter-ipc ui_state::` passes
+- [x] `ui.set { key, value }` stores any JSON value and publishes it on `ui.<key>`; setting the same value again publishes nothing
+- [x] `ui.toggle { key }` flips a boolean, treats a missing key as `false`, and fails with `invalid_payload` on any other type
+- [x] Keys are snake_case; `set` and `toggle` are reserved
+- [x] A late subscriber gets the current value
+- [x] Keys and value sizes have a limit, with a clear error
+- [x] `cargo test -p splinter-ipc ui_state::` passes
 
 ## References
 
@@ -98,5 +98,8 @@ Doubts: the owner of the broker must call UiState::run after Broker::handle, or 
 
 - 2026-12-17T21:52:18.235Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T21:52:18.235Z -->
+
+- 2026-12-18T18:26:43.826Z — claude claimed task
+<!-- docket:event id=claim-2026-12-18T18:26:43.826Z -->
 
 <!-- docket:task-log:end -->
