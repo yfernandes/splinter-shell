@@ -1,14 +1,14 @@
 ---
 id: w1-02-schema-for-audio-media-notifications-and-tray
 title: W1-02 Schema for audio media notifications and tray
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w1-services, c1, ipc]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-18
 ---
 
 ## Context
@@ -56,11 +56,16 @@ Files:
 
 ## Notes
 
+Also part of this task on master: 39d62a4 93960af.
+
 ## Task Log
 
 <!-- docket:task-log:start -->
 
 ### Commits
+
+- `242c7ab01a96` feat(w1-02): add audio, media, notification and tray payloads
+<!-- docket:commit hash=242c7ab01a968734f556d7a02840f23279acfa93 -->
 
 ### Implementation Notes
 
@@ -92,5 +97,8 @@ Doubts: audio.sink.default keeps a whole-number percentage while other volumes a
 
 - 2026-12-18T18:26:44.065Z — claude claimed task
 <!-- docket:event id=claim-2026-12-18T18:26:44.065Z -->
+
+- 2026-12-18 — task closed by claude
+<!-- docket:event id=close-2026-12-18 -->
 
 <!-- docket:task-log:end -->
