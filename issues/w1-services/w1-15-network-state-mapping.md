@@ -1,11 +1,11 @@
 ---
 id: w1-15-network-state-mapping
 title: W1-15 Network state mapping
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w1-services, c1, services]
 created_at: 2026-12-17
 closed_at: null
@@ -47,10 +47,10 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] The 2 tests in `types.zig` are ported
-- [ ] SSIDs that are not UTF-8 are covered
-- [ ] The active access point is marked
-- [ ] `cargo test -p splinter-services network::` passes
+- [x] The 2 tests in `types.zig` are ported
+- [x] SSIDs that are not UTF-8 are covered
+- [x] The active access point is marked
+- [x] `cargo test -p splinter-services network::` passes
 
 ## References
 
@@ -93,5 +93,8 @@ Doubts: network.state is not mapped here (it isn't in the zig functions the issu
 
 - 2026-12-17T22:11:08.679Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T22:11:08.679Z -->
+
+- 2026-12-18T18:26:44.810Z — claude claimed task
+<!-- docket:event id=claim-2026-12-18T18:26:44.810Z -->
 
 <!-- docket:task-log:end -->
