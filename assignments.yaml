@@ -492,3 +492,15 @@
   claimed_at: 2026-12-18T18:26:43.035Z
   lease_until: 2026-12-18T18:56:43.030Z
   released_at: null
+- task_id: w0-06-generated-typescript-channel-types
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter
+  branch: master
+  claim_id: 0a4de214-bb67-4c55-8290-3d603dd63cfb
+  base_commit: 5f0471769a948b604618fdd339454277cd5aba30
+  claimed_at: 2026-12-18T18:26:43.144Z
+  lease_until: 2026-12-18T18:56:43.139Z
+  released_at: null

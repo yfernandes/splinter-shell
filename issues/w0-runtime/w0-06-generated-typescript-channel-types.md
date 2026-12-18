@@ -1,11 +1,11 @@
 ---
 id: w0-06-generated-typescript-channel-types
 title: W0-06 Generated TypeScript channel types
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w0-runtime, c2, ipc, sdk]
 created_at: 2026-12-17
 closed_at: null
@@ -48,12 +48,12 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] `IPC_VERSION`, `EventChannel`, `CommandChannel`, `PayloadOf`, `ArgsOf`, `ReplyOf` and the envelope types are exported
-- [ ] `cargo xtask ipc-types` writes the file with `ts-rs`; a test fails when the committed file is stale
-- [ ] `cargo xtask build-release` regenerates the file, says so if it changed, then runs `cargo build --release`; there is no `build.rs` for this
-- [ ] 64-bit integers come out as `number`, not `bigint`
-- [ ] The file starts with a "generated, do not edit" header
-- [ ] `cargo test -p splinter-ipc types::` passes
+- [x] `IPC_VERSION`, `EventChannel`, `CommandChannel`, `PayloadOf`, `ArgsOf`, `ReplyOf` and the envelope types are exported
+- [x] `cargo xtask ipc-types` writes the file with `ts-rs`; a test fails when the committed file is stale
+- [x] `cargo xtask build-release` regenerates the file, says so if it changed, then runs `cargo build --release`; there is no `build.rs` for this
+- [x] 64-bit integers come out as `number`, not `bigint`
+- [x] The file starts with a "generated, do not edit" header
+- [x] `cargo test -p splinter-ipc types::` passes
 
 ## References
 
@@ -61,6 +61,8 @@ Files:
 
 
 ## Notes
+
+Known limit (Codex review 2026-12-18): a generic payload type cannot be registered twice. Follow-up undecided.
 
 ## Task Log
 
@@ -99,5 +101,8 @@ Doubt: ts-rs is a normal dependency of splinter-ipc, so the daemon links the gen
 
 - 2026-12-17T21:50:06.204Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T21:50:06.204Z -->
+
+- 2026-12-18T18:26:43.144Z — claude claimed task
+<!-- docket:event id=claim-2026-12-18T18:26:43.144Z -->
 
 <!-- docket:task-log:end -->
