@@ -1,11 +1,11 @@
 ---
 id: w0-14-config-structs-and-validation
 title: W0-14 Config structs and validation
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w0-runtime, c1, config]
 created_at: 2026-12-17
 closed_at: null
@@ -47,13 +47,13 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] Every field in the `docs/config.md` example exists, with the same names and defaults
-- [ ] `app_id` accepts only `[a-z0-9-]+`; the zig `validateAppId` tests are ported
-- [ ] `surfaces` and `plugins` are maps keyed by name, with `enabled` (default true) on both and `order` (default 0) on surfaces
-- [ ] Unknown anchors, layers and keyboard modes are rejected with a message naming the field
-- [ ] Tests deserialize from `serde_json`, so they do not depend on D-01
-- [ ] Presence of a field is kept, so layers can merge by presence
-- [ ] `cargo test -p splinter config::` passes
+- [x] Every field in the `docs/config.md` example exists, with the same names and defaults
+- [x] `app_id` accepts only `[a-z0-9-]+`; the zig `validateAppId` tests are ported
+- [x] `surfaces` and `plugins` are maps keyed by name, with `enabled` (default true) on both and `order` (default 0) on surfaces
+- [x] Unknown anchors, layers and keyboard modes are rejected with a message naming the field
+- [x] Tests deserialize from `serde_json`, so they do not depend on D-01
+- [x] Presence of a field is kept, so layers can merge by presence
+- [x] `cargo test -p splinter config::` passes
 
 ## References
 
@@ -117,5 +117,8 @@ Correction: clippy was not clean at 3022b10. The re-exports were unused. Fixed i
 
 - 2026-12-17T21:21:38.503Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T21:21:38.503Z -->
+
+- 2026-12-18T18:26:43.477Z — claude claimed task
+<!-- docket:event id=claim-2026-12-18T18:26:43.477Z -->
 
 <!-- docket:task-log:end -->
