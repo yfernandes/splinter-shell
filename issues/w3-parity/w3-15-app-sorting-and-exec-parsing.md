@@ -1,11 +1,11 @@
 ---
 id: w3-15-app-sorting-and-exec-parsing
 title: W3-15 App sorting and exec parsing
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c1, services]
 created_at: 2026-12-17
 closed_at: null
@@ -49,10 +49,10 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] The 3 `processExec` tests are ported
-- [ ] New tests cover wildcards and the order: favourites, launch count, name
-- [ ] Favourite patterns are a parameter
-- [ ] `cargo test -p splinter-services apps::` passes
+- [x] The 3 `processExec` tests are ported
+- [x] New tests cover wildcards and the order: favourites, launch count, name
+- [x] Favourite patterns are a parameter
+- [x] `cargo test -p splinter-services apps::` passes
 
 ## References
 
@@ -61,6 +61,8 @@ Files:
 
 
 ## Notes
+
+Codex review 2026-12-18 (5f04717): zig's unescape test was replaced by one showing backslashes pass through, since freedesktop-desktop-entry already unescapes Exec. The 3 tests are ported in spirit.
 
 ## Task Log
 
@@ -95,5 +97,8 @@ Doubts: Exec is unescaped to one string as in zig; quoting and splitting into ar
 
 - 2026-12-17T22:11:09.427Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T22:11:09.427Z -->
+
+- 2026-12-18T18:26:45.321Z — claude claimed task
+<!-- docket:event id=claim-2026-12-18T18:26:45.321Z -->
 
 <!-- docket:task-log:end -->

@@ -708,3 +708,15 @@
   claimed_at: 2026-12-18T18:26:45.190Z
   lease_until: 2026-12-18T18:56:45.184Z
   released_at: null
+- task_id: w3-15-app-sorting-and-exec-parsing
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter
+  branch: master
+  claim_id: 70c9892c-7c04-4849-b7ec-863a80249e10
+  base_commit: 5f0471769a948b604618fdd339454277cd5aba30
+  claimed_at: 2026-12-18T18:26:45.321Z
+  lease_until: 2026-12-18T18:56:45.316Z
+  released_at: null
