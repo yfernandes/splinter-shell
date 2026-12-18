@@ -12,6 +12,8 @@ Canonical tracker for planning and execution state.
 ### Deferred
 
 ## Agent Queue
+- [-] [W0-04 Broker core](issues/w0-runtime/w0-04-broker-core.md) (id:w0-04-broker-core) — claude since 2026-12-18
+
 ## Issue Scratchpad
 
 ## Meeting Notes

@@ -1,11 +1,11 @@
 ---
 id: w0-04-broker-core
 title: W0-04 Broker core
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w0-runtime, c2, ipc]
 created_at: 2026-12-17
 closed_at: null
@@ -45,10 +45,10 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] These 7 tests from `broker_tests.zig` are ported and pass: matching, publish to exact and prefix subscribers, cached replay to the new subscriber only, correlated replies, handler failures, unknown channel and invalid payload, invalid command payload
-- [ ] Local (in-process) and remote clients use the same subscription path
-- [ ] A command handler can answer later, from another thread, by correlation id
-- [ ] `cargo test -p splinter-ipc broker::` passes
+- [x] These 7 tests from `broker_tests.zig` are ported and pass: matching, publish to exact and prefix subscribers, cached replay to the new subscriber only, correlated replies, handler failures, unknown channel and invalid payload, invalid command payload
+- [x] Local (in-process) and remote clients use the same subscription path
+- [x] A command handler can answer later, from another thread, by correlation id
+- [x] `cargo test -p splinter-ipc broker::` passes
 
 ## References
 
@@ -93,5 +93,8 @@ Doubts: a command nobody completes stays pending until its client leaves (the SD
 
 - 2026-12-17T21:32:02.291Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T21:32:02.291Z -->
+
+- 2026-12-18T18:26:43.035Z — claude claimed task
+<!-- docket:event id=claim-2026-12-18T18:26:43.035Z -->
 
 <!-- docket:task-log:end -->
