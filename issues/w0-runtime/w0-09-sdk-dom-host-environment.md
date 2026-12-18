@@ -1,11 +1,11 @@
 ---
 id: w0-09-sdk-dom-host-environment
 title: W0-09 SDK DOM host environment
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w0-runtime, c1, sdk, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -46,10 +46,10 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] `runTimers` and `runFrame` are exported for the host
-- [ ] Tests with fake `__now`, `__wake` and `__frame` cover timer order, clearing inside a callback, intervals and cancelled frames
-- [ ] `host.d.ts` also declares `__busSend`
-- [ ] `cd packages/sdk && bun run typecheck && bun test` passes
+- [x] `runTimers` and `runFrame` are exported for the host
+- [x] Tests with fake `__now`, `__wake` and `__frame` cover timer order, clearing inside a callback, intervals and cancelled frames
+- [x] `host.d.ts` also declares `__busSend`
+- [x] `cd packages/sdk && bun run typecheck && bun test` passes
 
 ## References
 
@@ -91,5 +91,8 @@ Doubts: a 0 ms interval first fires after 0 ms and only then every 1 ms; kept fr
 
 - 2026-12-17T21:29:05.933Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T21:29:05.933Z -->
+
+- 2026-12-18T18:26:43.367Z — claude claimed task
+<!-- docket:event id=claim-2026-12-18T18:26:43.367Z -->
 
 <!-- docket:task-log:end -->
