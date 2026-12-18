@@ -1,14 +1,14 @@
 ---
 id: w1-12-brightness-sysfs-access
 title: W1-12 Brightness sysfs access
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w1-services, c1, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-18
 ---
 
 ## Context
@@ -60,11 +60,16 @@ Files:
 
 ## Notes
 
+Also part of this task on master: e55cde6.
+
 ## Task Log
 
 <!-- docket:task-log:start -->
 
 ### Commits
+
+- `238944b1ab0d` feat(w1-12): port the brightness sysfs access
+<!-- docket:commit hash=238944b1ab0d8d2d7d0fbc7d4d1d84c5e5ac7b4b -->
 
 ### Implementation Notes
 
@@ -96,5 +101,8 @@ Doubts: a raw value above max is clamped to 1 (zig returns an error); writing is
 
 - 2026-12-18T18:26:44.687Z — claude claimed task
 <!-- docket:event id=claim-2026-12-18T18:26:44.687Z -->
+
+- 2026-12-18 — task closed by claude
+<!-- docket:event id=close-2026-12-18 -->
 
 <!-- docket:task-log:end -->
