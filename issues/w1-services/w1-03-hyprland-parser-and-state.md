@@ -1,11 +1,11 @@
 ---
 id: w1-03-hyprland-parser-and-state
 title: W1-03 Hyprland parser and state
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w1-services, c1, services]
 created_at: 2026-12-17
 closed_at: null
@@ -51,11 +51,11 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] The 13 tests in `parse.zig` are ported and pass
-- [ ] New tests cover each `apply*` and `ingest*` function of `state.zig`, which has none
-- [ ] State produces the five channel payloads
-- [ ] Unknown events are ignored
-- [ ] `cargo test -p splinter-services hyprland::` passes
+- [x] The 13 tests in `parse.zig` are ported and pass
+- [x] New tests cover each `apply*` and `ingest*` function of `state.zig`, which has none
+- [x] State produces the five channel payloads
+- [x] Unknown events are ignored
+- [x] `cargo test -p splinter-services hyprland::` passes
 
 ## References
 
@@ -98,5 +98,8 @@ Doubts: a workspace created by an event has id 0 and no monitor until the next h
 
 - 2026-12-17T22:01:14.158Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T22:01:14.158Z -->
+
+- 2026-12-18T18:26:44.186Z — claude claimed task
+<!-- docket:event id=claim-2026-12-18T18:26:44.186Z -->
 
 <!-- docket:task-log:end -->

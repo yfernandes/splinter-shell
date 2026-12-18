@@ -600,3 +600,15 @@
   claimed_at: 2026-12-18T18:26:44.065Z
   lease_until: 2026-12-18T18:56:44.060Z
   released_at: null
+- task_id: w1-03-hyprland-parser-and-state
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter
+  branch: master
+  claim_id: 2ddf83ff-99e8-45fa-8820-40925a9c3b0f
+  base_commit: 5f0471769a948b604618fdd339454277cd5aba30
+  claimed_at: 2026-12-18T18:26:44.186Z
+  lease_until: 2026-12-18T18:56:44.181Z
+  released_at: null
