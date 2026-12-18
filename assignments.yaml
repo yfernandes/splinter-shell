@@ -636,3 +636,15 @@
   claimed_at: 2026-12-18T18:26:44.431Z
   lease_until: 2026-12-18T18:56:44.426Z
   released_at: null
+- task_id: w1-10-power-state-mapping
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter
+  branch: master
+  claim_id: 1120c39f-51ae-4f6b-bdb3-c3f3fda05eba
+  base_commit: 5f0471769a948b604618fdd339454277cd5aba30
+  claimed_at: 2026-12-18T18:26:44.559Z
+  lease_until: 2026-12-18T18:56:44.553Z
+  released_at: null

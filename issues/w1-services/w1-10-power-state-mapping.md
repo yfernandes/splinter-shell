@@ -1,11 +1,11 @@
 ---
 id: w1-10-power-state-mapping
 title: W1-10 Power state mapping
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w1-services, c1, services]
 created_at: 2026-12-17
 closed_at: null
@@ -47,10 +47,10 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] The 3 tests in `types.zig` are ported
-- [ ] No battery gives `present: false`
-- [ ] Profiles map to the `power.profile` payload
-- [ ] `cargo test -p splinter-services power::` passes
+- [x] The 3 tests in `types.zig` are ported
+- [x] No battery gives `present: false`
+- [x] Profiles map to the `power.profile` payload
+- [x] `cargo test -p splinter-services power::` passes
 
 ## References
 
@@ -93,5 +93,8 @@ Doubts: without a battery all other fields are null and the state is unknown; a 
 
 - 2026-12-17T22:06:16.483Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T22:06:16.483Z -->
+
+- 2026-12-18T18:26:44.559Z — claude claimed task
+<!-- docket:event id=claim-2026-12-18T18:26:44.559Z -->
 
 <!-- docket:task-log:end -->

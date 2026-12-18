@@ -25,6 +25,7 @@ Canonical tracker for planning and execution state.
 - [-] [W1-03 Hyprland parser and state](issues/w1-services/w1-03-hyprland-parser-and-state.md) (id:w1-03-hyprland-parser-and-state) — claude since 2026-12-18
 - [-] [W1-05 Audio volume and node state](issues/w1-services/w1-05-audio-volume-and-node-state.md) (id:w1-05-audio-volume-and-node-state) — claude since 2026-12-18
 - [-] [W1-08 MPRIS player state](issues/w1-services/w1-08-mpris-player-state.md) (id:w1-08-mpris-player-state) — claude since 2026-12-18
+- [-] [W1-10 Power state mapping](issues/w1-services/w1-10-power-state-mapping.md) (id:w1-10-power-state-mapping) — claude since 2026-12-18
 
 ## Issue Scratchpad
 
