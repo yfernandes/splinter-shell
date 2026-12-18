@@ -612,3 +612,15 @@
   claimed_at: 2026-12-18T18:26:44.186Z
   lease_until: 2026-12-18T18:56:44.181Z
   released_at: null
+- task_id: w1-05-audio-volume-and-node-state
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter
+  branch: master
+  claim_id: 1b8c2450-0035-4fa1-b739-4b9e17def934
+  base_commit: 5f0471769a948b604618fdd339454277cd5aba30
+  claimed_at: 2026-12-18T18:26:44.308Z
+  lease_until: 2026-12-18T18:56:44.302Z
+  released_at: null

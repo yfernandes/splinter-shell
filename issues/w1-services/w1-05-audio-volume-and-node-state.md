@@ -1,11 +1,11 @@
 ---
 id: w1-05-audio-volume-and-node-state
 title: W1-05 Audio volume and node state
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w1-services, c1, services]
 created_at: 2026-12-17
 closed_at: null
@@ -48,10 +48,10 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] The 3 volume tests are ported and pass
-- [ ] Node add, update, remove and default change are tested
-- [ ] Output order is stable, so an unchanged state compares equal
-- [ ] `cargo test -p splinter-services audio::` passes
+- [x] The 3 volume tests are ported and pass
+- [x] Node add, update, remove and default change are tested
+- [x] Output order is stable, so an unchanged state compares equal
+- [x] `cargo test -p splinter-services audio::` passes
 
 ## References
 
@@ -94,5 +94,8 @@ Doubts: audio.sink.default has no zig source: it's the default sink's volume as 
 
 - 2026-12-17T22:06:15.973Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T22:06:15.973Z -->
+
+- 2026-12-18T18:26:44.308Z — claude claimed task
+<!-- docket:event id=claim-2026-12-18T18:26:44.308Z -->
 
 <!-- docket:task-log:end -->
