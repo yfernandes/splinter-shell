@@ -673,7 +673,7 @@
   lease_until: 2026-12-18T18:56:44.804Z
   released_at: 2026-12-18T18:27:22.090Z
 - task_id: w1-17-bluetooth-state-mapping
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -683,7 +683,7 @@
   base_commit: 5f0471769a948b604618fdd339454277cd5aba30
   claimed_at: 2026-12-18T18:26:44.937Z
   lease_until: 2026-12-18T18:56:44.931Z
-  released_at: null
+  released_at: 2026-12-18T18:27:22.216Z
 - task_id: w1-21-notification-store
   status: active
   owner: claude

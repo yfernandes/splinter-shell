@@ -1,14 +1,14 @@
 ---
 id: w1-17-bluetooth-state-mapping
 title: W1-17 Bluetooth state mapping
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w1-services, c1, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-18
 ---
 
 ## Context
@@ -60,11 +60,16 @@ Files:
 
 ## Notes
 
+Also part of this task on master: 0f5ede3.
+
 ## Task Log
 
 <!-- docket:task-log:start -->
 
 ### Commits
+
+- `3e7ed0b445e4` feat(w1-17): port the bluetooth state mapping
+<!-- docket:commit hash=3e7ed0b445e452f95ab0397a5bb860c678e0d8fd -->
 
 ### Implementation Notes
 
@@ -96,5 +101,8 @@ Doubts: state is built up from signals instead of re-reading everything on each 
 
 - 2026-12-18T18:26:44.937Z — claude claimed task
 <!-- docket:event id=claim-2026-12-18T18:26:44.937Z -->
+
+- 2026-12-18 — task closed by claude
+<!-- docket:event id=close-2026-12-18 -->
 
 <!-- docket:task-log:end -->
