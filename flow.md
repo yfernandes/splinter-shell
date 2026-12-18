@@ -32,6 +32,7 @@ Canonical tracker for planning and execution state.
 - [-] [W1-21 Notification store](issues/w1-services/w1-21-notification-store.md) (id:w1-21-notification-store) — claude since 2026-12-18
 - [-] [W3-02 Schema for desktop and media services](issues/w3-parity/w3-02-schema-for-desktop-and-media-services.md) (id:w3-02-schema-for-desktop-and-media-services) — claude since 2026-12-18
 - [-] [W3-15 App sorting and exec parsing](issues/w3-parity/w3-15-app-sorting-and-exec-parsing.md) (id:w3-15-app-sorting-and-exec-parsing) — claude since 2026-12-18
+- [-] [W4-01 Version policy check](issues/w4-release/w4-01-version-policy-check.md) (id:w4-01-version-policy-check) — claude since 2026-12-18
 
 ## Issue Scratchpad
 

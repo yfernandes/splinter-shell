@@ -1,11 +1,11 @@
 ---
 id: w4-01-version-policy-check
 title: W4-01 Version policy check
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w4-release, c1, sdk, config]
 created_at: 2026-12-17
 closed_at: null
@@ -39,9 +39,9 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] Fails when any `packages/*/package.json` and the Cargo workspace version differ
-- [ ] The policy is stated in `packages/sdk/README.md`
-- [ ] `cargo test -p splinter --test version` passes
+- [x] Fails when any `packages/*/package.json` and the Cargo workspace version differ
+- [x] The policy is stated in `packages/sdk/README.md`
+- [x] `cargo test -p splinter --test version` passes
 
 ## References
 
@@ -82,5 +82,8 @@ Doubts: none. Outside "Files": a Versions section in packages/sdk/README.md, whi
 
 - 2026-12-17T21:34:06.628Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T21:34:06.628Z -->
+
+- 2026-12-18T18:26:45.452Z — claude claimed task
+<!-- docket:event id=claim-2026-12-18T18:26:45.452Z -->
 
 <!-- docket:task-log:end -->
