@@ -1,14 +1,14 @@
 ---
 id: w3-02-schema-for-desktop-and-media-services
 title: W3-02 Schema for desktop and media services
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w3-parity, c1, ipc]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-18
 ---
 
 ## Context
@@ -62,6 +62,9 @@ Files:
 
 ### Commits
 
+- `f65024c197f8` feat(w3-02): add app, file and image payloads
+<!-- docket:commit hash=f65024c197f89c53c6fc83f9f312c4cb14513b7c -->
+
 ### Implementation Notes
 
 #### 2026-12-17 22:00 UTC — needs-review — gemini
@@ -92,5 +95,8 @@ Doubts: apps.list stays a top-level array, as in the reference; fill_mode is a p
 
 - 2026-12-18T18:26:45.190Z — claude claimed task
 <!-- docket:event id=claim-2026-12-18T18:26:45.190Z -->
+
+- 2026-12-18 — task closed by claude
+<!-- docket:event id=close-2026-12-18 -->
 
 <!-- docket:task-log:end -->
