@@ -1,11 +1,11 @@
 ---
 id: w1-21-notification-store
 title: W1-21 Notification store
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w1-services, c1, services]
 created_at: 2026-12-17
 closed_at: null
@@ -47,10 +47,10 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] Tests cover new, `replaces_id`, expiry, user close, action invoke and an unknown id
-- [ ] Close reasons match `types.zig`
-- [ ] Time is passed in
-- [ ] `cargo test -p splinter-services notifications::` passes
+- [x] Tests cover new, `replaces_id`, expiry, user close, action invoke and an unknown id
+- [x] Close reasons match `types.zig`
+- [x] Time is passed in
+- [x] `cargo test -p splinter-services notifications::` passes
 
 ## References
 
@@ -93,5 +93,8 @@ Doubts: no 64 notification limit (the store has no limit at all); invoking an ac
 
 - 2026-12-17T22:11:09.177Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T22:11:09.177Z -->
+
+- 2026-12-18T18:26:45.064Z — claude claimed task
+<!-- docket:event id=claim-2026-12-18T18:26:45.064Z -->
 
 <!-- docket:task-log:end -->
