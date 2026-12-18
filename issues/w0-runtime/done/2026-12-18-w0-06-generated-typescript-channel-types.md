@@ -1,14 +1,14 @@
 ---
 id: w0-06-generated-typescript-channel-types
 title: W0-06 Generated TypeScript channel types
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c2, ipc, sdk]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-18
 ---
 
 ## Context
@@ -62,6 +62,8 @@ Files:
 
 ## Notes
 
+Also part of this task on master: 653e785 7220987.
+
 Known limit (Codex review 2026-12-18): a generic payload type cannot be registered twice. Follow-up undecided.
 
 ## Task Log
@@ -69,6 +71,9 @@ Known limit (Codex review 2026-12-18): a generic payload type cannot be register
 <!-- docket:task-log:start -->
 
 ### Commits
+
+- `01dad20daf9e` feat(w0-06): generate the TypeScript channel types
+<!-- docket:commit hash=01dad20daf9e1ae57880a0356be01ac0a4ba17b4 -->
 
 ### Implementation Notes
 
@@ -104,5 +109,8 @@ Doubt: ts-rs is a normal dependency of splinter-ipc, so the daemon links the gen
 
 - 2026-12-18T18:26:43.144Z — claude claimed task
 <!-- docket:event id=claim-2026-12-18T18:26:43.144Z -->
+
+- 2026-12-18 — task closed by claude
+<!-- docket:event id=close-2026-12-18 -->
 
 <!-- docket:task-log:end -->
