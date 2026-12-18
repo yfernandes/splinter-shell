@@ -1,8 +1,11 @@
 //! Desktop entry `Exec` command-line processing.
 
 /// Strips XDG desktop entry field codes (`%f`, `%u`, `%F`, `%U`, `%d`, `%D`,
-/// `%n`, `%N`, `%v`, `%m`, `%i`, `%c`, `%k`), turns `%%` into `%`, and unescapes
-/// `\n`, `\t`, `\r`, and `\\`.
+/// `%n`, `%N`, `%v`, `%m`, `%i`, `%c`, `%k`) and turns `%%` into `%`.
+///
+/// `raw` is the value `freedesktop-desktop-entry` returns, which has already decoded the
+/// string escapes (`\\`, `\n`, ...). Unlike zig-shell, which read the file itself, this leaves
+/// backslashes alone: decoding them again would corrupt quoted arguments.
 pub fn process_exec(raw: &str) -> String {
     let mut out = String::with_capacity(raw.len());
     let mut chars = raw.chars();
@@ -21,25 +24,6 @@ pub fn process_exec(raw: &str) -> String {
                 }
                 _ => out.push('%'),
             },
-            '\\' => match chars.as_str().chars().next() {
-                Some('n') => {
-                    chars.next();
-                    out.push('\n');
-                }
-                Some('t') => {
-                    chars.next();
-                    out.push('\t');
-                }
-                Some('r') => {
-                    chars.next();
-                    out.push('\r');
-                }
-                Some('\\') => {
-                    chars.next();
-                    out.push('\\');
-                }
-                _ => out.push('\\'),
-            },
             _ => out.push(c),
         }
     }
@@ -57,8 +41,9 @@ mod tests {
     }
 
     #[test]
-    fn unescapes_backslash_sequences() {
-        assert_eq!(process_exec("echo \\n\\t\\r\\\\"), "echo \n\t\r\\");
+    fn leaves_decoded_backslashes_alone() {
+        // zig's test unescaped here; the library has already decoded the value.
+        assert_eq!(process_exec(r#"app "C:\\" \n"#), r#"app "C:\\" \n"#);
     }
 
     #[test]
