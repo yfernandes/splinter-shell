@@ -1,11 +1,11 @@
 ---
 id: w0-16-manifest-file-loading
 title: W0-16 Manifest file loading
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w0-runtime, c1, config]
 created_at: 2026-12-17
 closed_at: null
@@ -47,11 +47,11 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] The `docs/config.md` example loads unchanged
-- [ ] The `manifest:` tests in `tests.zig` are ported for `ui`, `css`, `fonts` and `lua` paths
-- [ ] A missing `config.toml` is fine; a malformed one returns an error with file and line
-- [ ] User config may not set `app_id`, `name`, `version` or `ui`
-- [ ] `cargo test -p splinter config::load::` passes
+- [x] The `docs/config.md` example loads unchanged
+- [x] The `manifest:` tests in `tests.zig` are ported for `ui`, `css`, `fonts` and `lua` paths
+- [x] A missing `config.toml` is fine; a malformed one returns an error with file and line
+- [x] User config may not set `app_id`, `name`, `version` or `ui`
+- [x] `cargo test -p splinter config::load::` passes
 
 ## References
 
@@ -96,5 +96,8 @@ Doubts: relative css, fonts and lua paths in config.toml resolve against its own
 
 - 2026-12-17T21:28:22.873Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T21:28:22.873Z -->
+
+- 2026-12-18T18:26:43.710Z — claude claimed task
+<!-- docket:event id=claim-2026-12-18T18:26:43.710Z -->
 
 <!-- docket:task-log:end -->

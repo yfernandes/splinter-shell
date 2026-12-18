@@ -552,3 +552,15 @@
   claimed_at: 2026-12-18T18:26:43.592Z
   lease_until: 2026-12-18T18:56:43.586Z
   released_at: null
+- task_id: w0-16-manifest-file-loading
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter
+  branch: master
+  claim_id: 47c457a3-a9c2-4c1f-9dd5-0f0b21ad34ac
+  base_commit: 5f0471769a948b604618fdd339454277cd5aba30
+  claimed_at: 2026-12-18T18:26:43.710Z
+  lease_until: 2026-12-18T18:56:43.704Z
+  released_at: null
