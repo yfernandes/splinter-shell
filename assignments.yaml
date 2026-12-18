@@ -613,7 +613,7 @@
   lease_until: 2026-12-18T18:56:44.181Z
   released_at: 2026-12-18T18:27:21.491Z
 - task_id: w1-05-audio-volume-and-node-state
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -623,7 +623,7 @@
   base_commit: 5f0471769a948b604618fdd339454277cd5aba30
   claimed_at: 2026-12-18T18:26:44.308Z
   lease_until: 2026-12-18T18:56:44.302Z
-  released_at: null
+  released_at: 2026-12-18T18:27:21.625Z
 - task_id: w1-08-mpris-player-state
   status: active
   owner: claude

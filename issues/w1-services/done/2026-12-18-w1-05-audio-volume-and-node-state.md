@@ -1,14 +1,14 @@
 ---
 id: w1-05-audio-volume-and-node-state
 title: W1-05 Audio volume and node state
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w1-services, c1, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-18
 ---
 
 ## Context
@@ -61,11 +61,16 @@ Files:
 
 ## Notes
 
+Also part of this task on master: 3f06e32.
+
 ## Task Log
 
 <!-- docket:task-log:start -->
 
 ### Commits
+
+- `4a438c8ea995` feat(w1-05): port the audio volume curve and node state
+<!-- docket:commit hash=4a438c8ea99511ce9c4777a3309de107c679231f -->
 
 ### Implementation Notes
 
@@ -97,5 +102,8 @@ Doubts: audio.sink.default has no zig source: it's the default sink's volume as 
 
 - 2026-12-18T18:26:44.308Z — claude claimed task
 <!-- docket:event id=claim-2026-12-18T18:26:44.308Z -->
+
+- 2026-12-18 — task closed by claude
+<!-- docket:event id=close-2026-12-18 -->
 
 <!-- docket:task-log:end -->
