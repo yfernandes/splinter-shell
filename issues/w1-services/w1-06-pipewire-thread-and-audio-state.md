@@ -81,6 +81,12 @@ Owns: `audio.sinks`, `audio.sources`, `audio.default`, `audio.sink.default`
 
 ### Implementation Notes
 
+#### 2026-12-21 19:26 UTC — comment — human
+
+<!-- docket:note id=note-2026-12-21T19:26:04.230Z kind=comment -->
+
+From W0-18: pipewire::channel holds its mutex while the receiver callback runs, so keep that callback short; a slow one blocks whoever sends to it. A panic inside a callback called from C aborts the process and the runtime cannot catch it.
+
 ### History
 
 - 2026-12-17T02:53:24.566Z — task created by human
