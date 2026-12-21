@@ -72,6 +72,12 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-21 18:39 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-21T18:39:09.259Z kind=comment -->
+
+Scope addition: js.rs now uses crate::ime (Edit, Field) from G1-02, so ../blitz-spike/src/ime.rs moves to crates/splinter-ui/src/ime.rs with its tests. page.rs contributes new_document plus the attr_qual and qual helpers. Prerequisite manifest changes in crates/splinter-ui/Cargo.toml and lib.rs mod lines are in scope.
+
 ### History
 
 - 2026-12-17T02:53:54.518Z — task created by human
