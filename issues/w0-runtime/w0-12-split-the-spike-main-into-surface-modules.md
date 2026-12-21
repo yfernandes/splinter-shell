@@ -81,6 +81,12 @@ From W0-11: the host paints no page background any more, so surfaces are transpa
 
 Scope addition: a crates/splinter-ui/examples/ program that draws the test fixture's bar, so the split can be run live before W0-19 wires the binary. Yago allowed live testing by agents on 2026-12-21 and is watching remotely. ime.rs is wired to its Wayland object here, as in the spike's main.rs.
 
+#### 2026-12-21 19:54 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-21T19:54:55.211Z kind=comment -->
+
+Yago ran the fixture example live on 2026-12-21 (rail, osd, search) and all checks passed. Transparent page backgrounds are intended. CPU idle: 0 frames and 0 CPU ticks over 10 s. Two Codex reviews; leftovers are noted on W0-20.
+
 ### History
 
 - 2026-12-17T02:53:54.657Z — task created by human
