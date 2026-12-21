@@ -12,11 +12,16 @@
   },
   "peerDependencies": {
     "@splinter-shell/sdk": "workspace:*",
-    "svelte": "^5.56.1"
+    "svelte": "^5.56.1",
+    "vite": "^8.0.16"
   },
   "devDependencies": {
     "@splinter-shell/sdk": "workspace:*",
+    "@types/node": "^26.6.12",
     "svelte": "^5.56.1",
     "vite": "^8.0.16"
+  },
+  "dependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.3"
   }
 }
