@@ -66,6 +66,12 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-21 18:49 UTC — comment — human
+
+<!-- docket:note id=note-2026-12-21T18:49:22.458Z kind=comment -->
+
+From W0-11: an async start that rejects, and unhandled rejections in handlers, are silent: JsPage::new returns Ok and the surface stays blank. Add a runtime rejection tracker.
+
 ### History
 
 - 2026-12-17T17:47:41.330Z — task created by human
