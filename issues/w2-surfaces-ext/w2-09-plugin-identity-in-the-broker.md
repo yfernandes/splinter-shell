@@ -1,11 +1,11 @@
 ---
 id: w2-09-plugin-identity-in-the-broker
 title: W2-09 Plugin identity in the broker
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: codex
+owner_type: agent
+agent_id: codex
 tags: [w2-surfaces-ext, c2, ipc]
 created_at: 2026-12-17
 closed_at: null
@@ -76,5 +76,8 @@ Files:
 
 - 2026-12-17T02:54:02.848Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:02.848Z -->
+
+- 2026-12-21T18:14:39.155Z — codex claimed task
+<!-- docket:event id=claim-2026-12-21T18:14:39.155Z -->
 
 <!-- docket:task-log:end -->

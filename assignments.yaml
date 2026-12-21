@@ -744,3 +744,15 @@
   claimed_at: 2026-12-18T18:36:48.816Z
   lease_until: 2026-12-18T19:06:48.807Z
   released_at: 2026-12-18T18:36:48.894Z
+- task_id: w2-09-plugin-identity-in-the-broker
+  status: active
+  owner: codex
+  owner_type: agent
+  agent_id: codex
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter
+  branch: null
+  claim_id: e00583cb-8596-415c-b0e9-91be4e047bf4
+  base_commit: 8ddea25c3fca05954ddd92d49d45bedae2ef1013
+  claimed_at: 2026-12-21T18:14:39.155Z
+  lease_until: 2026-12-21T20:14:39.148Z
+  released_at: null
