@@ -1,11 +1,11 @@
 ---
 id: w0-11-move-the-js-host-and-renderers-into-splinter-ui
 title: W0-11 Move the JS host and renderers into splinter-ui
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w0-runtime, c3, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -79,5 +79,8 @@ Files:
 
 - 2026-12-17T02:53:54.590Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:53:54.590Z -->
+
+- 2026-12-21T18:39:09.206Z — claude claimed task
+<!-- docket:event id=claim-2026-12-21T18:39:09.206Z -->
 
 <!-- docket:task-log:end -->

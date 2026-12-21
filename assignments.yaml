@@ -778,3 +778,15 @@
   claimed_at: 2026-12-21T18:39:09.151Z
   lease_until: 2026-12-21T22:39:09.145Z
   released_at: null
+- task_id: w0-11-move-the-js-host-and-renderers-into-splinter-ui
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w0-11
+  branch: w0-11-js-host
+  claim_id: 4d7aa71d-9ed5-4da5-a565-6db41d6d2ac7
+  base_commit: 8ddea25c3fca05954ddd92d49d45bedae2ef1013
+  claimed_at: 2026-12-21T18:39:09.206Z
+  lease_until: 2026-12-22T02:39:09.201Z
+  released_at: null
