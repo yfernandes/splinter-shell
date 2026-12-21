@@ -1,7 +1,7 @@
 ---
 id: w2-15-spp-package-resolution-and-config-migration
 title: W2-15 SPP package resolution and config migration
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
@@ -59,5 +59,8 @@ Files: crates/splinter/src/config/, reload.rs, plugin fixtures, docs/config.md a
 
 - 2026-12-21T18:17:01.295Z — task created by human
 <!-- docket:event id=create-2026-12-21T18:17:01.295Z -->
+
+- 2026-12-21T18:17:01.346Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-21T18:17:01.346Z -->
 
 <!-- docket:task-log:end -->
