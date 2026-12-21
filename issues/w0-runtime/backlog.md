@@ -38,10 +38,10 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 - [x] [W0-07](done/2026-12-18-w0-07-sdk-package-scaffold.md) SDK package scaffold — `c1`, done
 - [x] [W0-08](done/2026-12-18-w0-08-sdk-bus-client-on-the-host-transport.md) SDK bus client on the host transport — `c1`, done
 - [x] [W0-09](done/2026-12-18-w0-09-sdk-dom-host-environment.md) SDK DOM host environment — `c1`, done
-- [ ] [W0-10](w0-10-sdk-svelte-renderer-and-vite-preset.md) SDK Svelte renderer and Vite preset — `c2`, ready-for-agent
+- [x] [W0-10](done/2026-12-21-w0-10-sdk-svelte-renderer-and-vite-preset.md) SDK Svelte renderer and Vite preset — `c2`, done
 - [x] [W0-11](done/2026-12-21-w0-11-move-the-js-host-and-renderers-into-splinter-ui.md) Move the JS host and renderers into splinter-ui — `c3`, done
 - [x] [W0-12](done/2026-12-21-w0-12-split-the-spike-main-into-surface-modules.md) Split the spike main into surface modules — `c3`, `live-session`, done
-- [ ] [W0-13](w0-13-bus-bridge-in-the-js-host.md) Bus bridge in the JS host — `c3`, ready-for-agent
+- [x] [W0-13](done/2026-12-21-w0-13-bus-bridge-in-the-js-host.md) Bus bridge in the JS host — `c3`, done
 - [x] [W0-14](done/2026-12-18-w0-14-config-structs-and-validation.md) Config structs and validation — `c1`, done
 - [x] [W0-15](done/2026-12-18-w0-15-config-paths-and-shell-resolution.md) Config paths and shell resolution — `c1`, done
 - [x] [W0-16](done/2026-12-18-w0-16-manifest-file-loading.md) Manifest file loading — `c1`, done

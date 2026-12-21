@@ -40,7 +40,7 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 - [ ] [W1-11](w1-11-power-service.md) Power service — `c2`, `live-session`, ready-for-agent
 - [x] [W1-12](done/2026-12-18-w1-12-brightness-sysfs-access.md) Brightness sysfs access — `c1`, done
 - [ ] [W1-13](w1-13-brightness-service.md) Brightness service — `c2`, `live-session`, ready-for-agent
-- [ ] [W1-14](w1-14-system-stats-service.md) System stats service — `c2`, ready-for-agent
+- [x] [W1-14](done/2026-12-21-w1-14-system-stats-service.md) System stats service — `c2`, done
 - [x] [W1-15](done/2026-12-18-w1-15-network-state-mapping.md) Network state mapping — `c1`, done
 - [ ] [W1-16](w1-16-network-service.md) Network service — `c2`, `live-session`, ready-for-agent
 - [x] [W1-17](done/2026-12-18-w1-17-bluetooth-state-mapping.md) Bluetooth state mapping — `c1`, done
