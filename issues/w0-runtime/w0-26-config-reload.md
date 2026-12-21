@@ -70,6 +70,12 @@ Owns: `config.error`
 
 ### Implementation Notes
 
+#### 2026-12-21 18:17 UTC — spp-scope — codex
+
+<!-- docket:note id=note-2026-12-21T18:17:25.002Z kind=spp-scope -->
+
+SPP planning update (docs/plugins.md). Keep the pure plugin diff and existing reload work. No SPP runtime dependency in Wave 0. W2-15 migrates the named plugin fields and W2-10 applies the supervisor lifecycle. This does not settle the existing ctl reload question.
+
 ### History
 
 - 2026-12-17T02:53:56.653Z — task created by human
