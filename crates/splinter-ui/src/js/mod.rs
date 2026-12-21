@@ -18,6 +18,8 @@ mod functions;
 mod host;
 mod page;
 #[cfg(test)]
+mod svelte_tests;
+#[cfg(test)]
 mod tests;
 
 pub use bundle::{Bundle, font_context};
