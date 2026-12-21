@@ -79,6 +79,12 @@ Owns: `notifications.posted`, `notifications.closed`, `notifications.invoke`, `n
 
 ### Implementation Notes
 
+#### 2026-12-21 19:54 UTC — comment — human
+
+<!-- docket:note id=note-2026-12-21T19:54:55.313Z kind=comment -->
+
+Blocked on a small decision from W0-18: every declared event needs an unavailable payload today, so a crash would publish a fake-looking notifications.posted and notifications.closed. Recommendation: let a service declare a one-off event without one. Also applies to image.ready and fs.changed.
+
 ### History
 
 - 2026-12-17T02:54:00.775Z — task created by human
