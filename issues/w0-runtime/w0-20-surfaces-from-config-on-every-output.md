@@ -70,6 +70,12 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-21 19:19 UTC — comment — human
+
+<!-- docket:note id=note-2026-12-21T19:19:21.076Z kind=comment -->
+
+From W0-12: App::new_output is an empty hook, so this task owns creating surfaces on discovered and hotplugged outputs. Pass the WlOutput to add_surface so start gets the connector name. A surface added before its output's metadata arrives keeps output = null. Two GPU-only gaps: anyrender_vello skips a present silently on timeout or occlusion, which can stall redraws because the frame callback is never committed, and a GPU init failure panics.
+
 ### History
 
 - 2026-12-17T02:53:55.797Z — task created by human
