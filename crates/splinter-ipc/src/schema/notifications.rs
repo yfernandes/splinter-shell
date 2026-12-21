@@ -3,11 +3,11 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::{CommandSpec, EventSpec, command, event};
+use super::{CommandSpec, EventSpec, command, ephemeral};
 
 pub(super) const EVENTS: &[EventSpec] = &[
-    event::<NotificationPosted>("notifications.posted"),
-    event::<NotificationClosed>("notifications.closed"),
+    ephemeral::<NotificationPosted>("notifications.posted"),
+    ephemeral::<NotificationClosed>("notifications.closed"),
 ];
 
 pub(super) const COMMANDS: &[CommandSpec] = &[

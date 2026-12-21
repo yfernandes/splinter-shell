@@ -3,9 +3,9 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::{CommandSpec, EventSpec, command, event};
+use super::{CommandSpec, EventSpec, command, ephemeral};
 
-pub(super) const EVENTS: &[EventSpec] = &[event::<ImageReadyEvent>("image.ready")];
+pub(super) const EVENTS: &[EventSpec] = &[ephemeral::<ImageReadyEvent>("image.ready")];
 
 pub(super) const COMMANDS: &[CommandSpec] = &[
     command::<ImageCacheArgs, ImageCacheReply>("image.cache"),

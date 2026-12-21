@@ -135,7 +135,8 @@ impl Broker {
         self.interest.watchers(channel)
     }
 
-    /// Validates, caches, and broadcasts an event payload on an exact event channel.
+    /// Validates and broadcasts an event payload on an exact event channel, and caches it unless
+    /// the channel is ephemeral.
     pub fn publish(&mut self, channel: &str, payload: Value) -> Result<(), SchemaError> {
         if !channel::is_valid_channel(channel) {
             return Err(SchemaError {
@@ -160,11 +161,14 @@ impl Broker {
             self.enqueue_event(client, channel, payload.clone());
         }
 
-        self.last_values.insert(channel.to_owned(), payload);
+        if !schema::is_ephemeral(channel) {
+            self.last_values.insert(channel.to_owned(), payload);
+        }
         Ok(())
     }
 
-    /// Returns the most recently published payload on `channel`, if any.
+    /// Returns the most recently published payload on `channel`, if any. Always `None` for
+    /// ephemeral channels.
     pub fn last_value(&self, channel: &str) -> Option<&Value> {
         self.last_values.get(channel)
     }
@@ -1362,5 +1366,24 @@ mod tests {
             decode_error(&err_ver.envelope).code,
             ErrorCode::UnsupportedVersion
         );
+    }
+
+    #[test]
+    fn ephemeral_events_reach_current_subscribers_only() {
+        let mut broker = Broker::new();
+        let early = broker.connect();
+        broker.subscribe(early, "notifications.*").unwrap();
+        let closed = json!({ "id": 7, "reason": "expired" });
+        broker
+            .publish("notifications.closed", closed.clone())
+            .unwrap();
+        let out = broker.drain_one().unwrap();
+        assert_eq!((out.client, out.envelope.payload), (early, closed));
+
+        let late = broker.connect();
+        broker.subscribe(late, "notifications.*").unwrap();
+        broker.subscribe(late, "notifications.closed").unwrap();
+        assert_eq!(broker.drain_one(), None);
+        assert_eq!(broker.last_value("notifications.closed"), None);
     }
 }

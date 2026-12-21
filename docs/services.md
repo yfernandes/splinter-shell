@@ -28,6 +28,8 @@ stop     → on shutdown or last unsubscriber (polling services only)
 ```
 
 - Publish whole snapshots, not diffs. Last-value cache makes late subscribers correct for free.
+- Ephemeral events are the exception: they aren't cached. If shells need the current notifications,
+  that is a state channel of its own.
 - Pure parsing and reducing lives in its own file with tests (`parse.rs`, `reducer.rs`), as in
   zig-shell. D-Bus, Wayland and PipeWire glue is not unit-tested.
 - Polling services start on first subscriber and stop on last. Nothing polls at idle.

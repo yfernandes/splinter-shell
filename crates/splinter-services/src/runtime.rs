@@ -8,7 +8,8 @@
 //! # Writing a service
 //!
 //! A module exposes one function that declares the service, and one `async fn` that runs it.
-//! Each event channel is declared with the payload that means "unavailable".
+//! Each state channel is declared with the payload that means "unavailable". Ephemeral channels,
+//! which report things that happen, have none: see [`Service::ephemeral`].
 //!
 //! ```no_run
 //! use std::time::Duration;
@@ -145,7 +146,7 @@
 //! 2. **While running**, commands arrive in order and each gets exactly one answer. A service can
 //!    have 256 unanswered commands, counting the held ones; more fail at once.
 //! 3. **When a run fails** (a panic or an `Err`), it is logged. Its unanswered commands are failed,
-//!    then its channels get their unavailable payloads. Anything it published earlier is already
+//!    then its state channels get their unavailable payloads. Anything it published earlier is already
 //!    applied; anything it still sends, from a leftover task or thread, is ignored. So the
 //!    unavailable payload stays until a new run publishes.
 //! 4. **While it is down**, waiting to restart or for good, commands fail at once. They are not held,
@@ -293,7 +294,8 @@ enum Start {
 /// A service's declaration: its name, channels, commands and how to run it.
 pub struct Service {
     name: &'static str,
-    events: Vec<(String, Result<Value, serde_json::Error>)>,
+    /// Channels and their unavailable payloads, which ephemeral ones don't have.
+    events: Vec<(String, Option<Result<Value, serde_json::Error>>)>,
     commands: Vec<String>,
     restart: Option<Backoff>,
     start: Start,
@@ -374,14 +376,23 @@ impl Service {
         }
     }
 
-    /// Declares an event channel and the payload that means it is unavailable.
+    /// Declares a state channel and the payload that means it is unavailable.
     ///
     /// The runtime publishes `unavailable` when the service fails. The service publishes the same
     /// thing itself when only its backend is missing.
     #[must_use]
     pub fn event<T: Serialize + ?Sized>(mut self, channel: &str, unavailable: &T) -> Self {
         self.events
-            .push((channel.to_owned(), serde_json::to_value(unavailable)));
+            .push((channel.to_owned(), Some(serde_json::to_value(unavailable))));
+        self
+    }
+
+    /// Declares a channel the schema marks as ephemeral, such as `notifications.posted`.
+    ///
+    /// Nothing is published on it when the service fails: that would look like a real event.
+    #[must_use]
+    pub fn ephemeral(mut self, channel: &str) -> Self {
+        self.events.push((channel.to_owned(), None));
         self
     }
 
@@ -442,7 +453,7 @@ enum Link {
 /// Main-thread state of one service.
 struct Slot {
     name: &'static str,
-    events: Vec<(String, Value)>,
+    events: Vec<(String, Option<Value>)>,
     link: Link,
     /// The current run, or the last one when down.
     origin: Arc<Origin>,
@@ -569,8 +580,22 @@ impl Services {
         let mut checked = Vec::with_capacity(events.len());
         for (channel, unavailable) in events {
             let unavailable = unavailable
+                .transpose()
                 .map_err(|err| error(format!("unavailable payload of '{channel}': {err}")))?;
-            schema::validate_event(&channel, &unavailable).map_err(|err| error(err.message))?;
+            match &unavailable {
+                Some(_) if schema::is_ephemeral(&channel) => {
+                    return Err(error(format!(
+                        "'{channel}' is ephemeral, so it has no unavailable payload"
+                    )));
+                }
+                Some(payload) => {
+                    schema::validate_event(&channel, payload).map_err(|err| error(err.message))?;
+                }
+                None if !schema::is_ephemeral(&channel) => {
+                    return Err(error(format!("'{channel}' is not an ephemeral event")));
+                }
+                None => {}
+            }
             if self.owners.contains_key(&channel) || !seen.insert(channel.clone()) {
                 return Err(error(format!("event '{channel}' is already declared")));
             }
@@ -724,6 +749,9 @@ impl Services {
                 }
                 if failed {
                     for (channel, unavailable) in &slot.events {
+                        let Some(unavailable) = unavailable else {
+                            continue;
+                        };
                         // A service that keeps failing doesn't repeat itself.
                         if broker.last_value(channel) == Some(unavailable) {
                             continue;
@@ -1481,6 +1509,28 @@ mod tests {
     // On one thread with paused time.
 
     #[test]
+    fn a_failure_publishes_nothing_on_ephemeral_channels() {
+        testing::run(async |mut h: Harness| {
+            const CLOSED: &str = "notifications.closed";
+            let closed = json!({ "id": 7, "reason": "expired" });
+            let event = closed.clone();
+            h.subscribe(CLOSED);
+            h.subscribe(SCREEN);
+            h.register(
+                Service::new("new", move |ctx, _commands| {
+                    ctx.publish(CLOSED, &event);
+                    async { Err("backend lost".into()) }
+                })
+                .ephemeral(CLOSED)
+                .event(SCREEN, &unavailable()),
+            );
+            h.settle().await;
+            let payloads: Vec<Value> = h.received().into_iter().map(|e| e.payload).collect();
+            assert_eq!(payloads, [closed, unavailable()]);
+        });
+    }
+
+    #[test]
     fn a_panic_marks_channels_unavailable_and_spares_the_others() {
         testing::run(async |mut h: Harness| {
             h.register(fake_service());
@@ -1651,6 +1701,12 @@ mod tests {
                 (base().event(CPU, &json!({})), "invalid payload"),
                 (base().event(SET, &json!({})), "not an event"),
                 (base().event(SCREEN, &unavailable()), "already declared"),
+                (base().ephemeral("brightness.keyboard"), "not an ephemeral"),
+                (base().ephemeral("notifications.nope"), "not an ephemeral"),
+                (
+                    base().event("notifications.closed", &json!({ "id": 0, "reason": "" })),
+                    "is ephemeral",
+                ),
                 (
                     base().event(CPU, &cpu(0.0)).event(CPU, &cpu(0.0)),
                     "already declared",
