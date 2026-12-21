@@ -30,6 +30,10 @@ zbus.workspace = true
 zbus_polkit.workspace = true
 zbus_systemd.workspace = true
 
+# Paused time in tests.
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }
+
 # Only turns on a feature for pam-sys; see the workspace Cargo.toml.
 [build-dependencies]
 bindgen-pam-sys.workspace = true
