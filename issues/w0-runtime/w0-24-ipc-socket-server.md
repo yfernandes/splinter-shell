@@ -64,6 +64,12 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-21 18:17 UTC — spp-scope — codex
+
+<!-- docket:note id=note-2026-12-21T18:17:24.947Z kind=spp-scope -->
+
+SPP planning update (docs/plugins.md). Keep the native Unix socket on Envelope v1 for ctl and other native clients. Test that identify cannot register a plugin or claim ext.*. SPP hello belongs on the supervised child connection in W2-10. No SPP dependency here.
+
 ### History
 
 - 2026-12-17T02:53:56.371Z — task created by human
