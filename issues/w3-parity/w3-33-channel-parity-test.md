@@ -62,6 +62,12 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-21 18:17 UTC — spp-scope — codex
+
+<!-- docket:note id=note-2026-12-21T18:17:25.274Z kind=spp-scope -->
+
+SPP planning update (docs/plugins.md). For possible-plugin rows identify an exec-accessible tool or supported SPP capability. Mark missing grants or host facilities explicitly. A typed internal channel alone does not imply plugin access. Keep the existing parity scope.
+
 ### History
 
 - 2026-12-17T02:54:06.770Z — task created by human
