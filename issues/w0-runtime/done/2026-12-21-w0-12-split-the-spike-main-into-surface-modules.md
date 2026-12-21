@@ -1,14 +1,14 @@
 ---
 id: w0-12-split-the-spike-main-into-surface-modules
 title: W0-12 Split the spike main into surface modules
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c3, live-session, ui]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-21
 ---
 
 ## Context
@@ -46,13 +46,13 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] `splinter-ui` exposes an app that runs on a caller-owned calloop loop
-- [ ] Surface geometry comes from a plain struct, not from `View`
-- [ ] Vello CPU by default; `cpu`/`gpu` is a parameter
-- [ ] The renderer is still dropped before its Wayland surface
-- [ ] One bar still renders on a live session and idles without frames
-- [ ] `cargo build` passes
-- [ ] Yago has run it on a live session
+- [x] `splinter-ui` exposes an app that runs on a caller-owned calloop loop
+- [x] Surface geometry comes from a plain struct, not from `View`
+- [x] Vello CPU by default; `cpu`/`gpu` is a parameter
+- [x] The renderer is still dropped before its Wayland surface
+- [x] One bar still renders on a live session and idles without frames
+- [x] `cargo build` passes
+- [x] Yago has run it on a live session
 
 ## References
 
@@ -66,6 +66,9 @@ Files:
 <!-- docket:task-log:start -->
 
 ### Commits
+
+- `b3a667850159` feat(w0-12): run layer-shell surfaces on a caller-owned loop
+<!-- docket:commit hash=b3a6678501596a46a70d1ca98007baca5b6123bc -->
 
 ### Implementation Notes
 
@@ -97,5 +100,8 @@ Yago ran the fixture example live on 2026-12-21 (rail, osd, search) and all chec
 
 - 2026-12-21T19:09:34.638Z — claude claimed task
 <!-- docket:event id=claim-2026-12-21T19:09:34.638Z -->
+
+- 2026-12-21 — task closed by claude
+<!-- docket:event id=close-2026-12-21 -->
 
 <!-- docket:task-log:end -->
