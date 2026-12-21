@@ -1,11 +1,11 @@
 ---
 id: w2-09-plugin-identity-in-the-broker
 title: W2-09 Plugin identity in the broker
-status: in-progress
+status: open
 priority: P2
-owner: codex
-owner_type: agent
-agent_id: codex
+owner: human
+owner_type: human
+agent_id: null
 tags: [w2-surfaces-ext, c2, ipc]
 created_at: 2026-12-17
 closed_at: null
@@ -85,5 +85,8 @@ SPP planning update (docs/plugins.md). Revised objective and acceptance replace 
 
 - 2026-12-21T18:14:39.155Z — codex claimed task
 <!-- docket:event id=claim-2026-12-21T18:14:39.155Z -->
+
+- 2026-12-21T18:17:25.389Z — codex released task
+<!-- docket:event id=release-2026-12-21T18:17:25.389Z -->
 
 <!-- docket:task-log:end -->
