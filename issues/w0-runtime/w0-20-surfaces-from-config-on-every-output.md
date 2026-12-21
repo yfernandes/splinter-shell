@@ -76,6 +76,12 @@ Files:
 
 From W0-12: App::new_output is an empty hook, so this task owns creating surfaces on discovered and hotplugged outputs. Pass the WlOutput to add_surface so start gets the connector name. A surface added before its output's metadata arrives keeps output = null. Two GPU-only gaps: anyrender_vello skips a present silently on timeout or occlusion, which can stall redraws because the frame callback is never committed, and a GPU init failure panics.
 
+#### 2026-12-21 19:26 UTC — comment — human
+
+<!-- docket:note id=note-2026-12-21T19:26:04.171Z kind=comment -->
+
+Input device gaps left by W0-12, rare hotplug cases found in review: (1) a keyboard unplugged while a key is held can leave SCTK 0.21.1's repeat timer running, waking the loop and possibly repeating into the next focused surface; SCTK has no public cancel, so this needs our own repeat timer. (2) When the first seat goes away, a second seat's existing devices are not picked up. (3) Removed seats are not released (wl_seat v5+). (4) Many unreleased 8K buffers could overflow the shm pool size.
+
 ### History
 
 - 2026-12-17T02:53:55.797Z — task created by human
