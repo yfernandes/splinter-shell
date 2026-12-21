@@ -68,6 +68,12 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-21 18:49 UTC — comment — human
+
+<!-- docket:note id=note-2026-12-21T18:49:22.311Z kind=comment -->
+
+From W0-11: its host tests use a plain TypeScript fixture that imitates Svelte's call patterns, so real Svelte on the splinter-ui host is untested. Cover it here. Also: docs/sdk.md shows dispatch exported by the SDK, but packages/sdk/src/dom exports only runTimers, runFrame, dispatchToWindow and errorText; dispatch belongs to this renderer. JsPage::new now refuses a bundle without dispatch, runTimers and runFrame.
+
 ### History
 
 - 2026-12-17T02:53:54.379Z — task created by human
