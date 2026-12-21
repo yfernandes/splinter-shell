@@ -64,6 +64,12 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-21 18:17 UTC — spp-scope — codex
+
+<!-- docket:note id=note-2026-12-21T18:17:25.167Z kind=spp-scope -->
+
+SPP planning update (docs/plugins.md). After W2-10 and W2-16. Replace the stdout-only shell script and line-count requirement with one standard-library Python exec package including plugin.toml, hello.py and the headless plugin_hello integration test. Exercise actual handshake, ready, public greeting state on ext.hello.greeting, command reply, transient event without replay, denied private access and crash/restart invalidation. Run through the real supervisor and broker with no compositor, sibling repos, Lune or Bun runner. Keep cargo test -p splinter --test plugin_hello.
+
 ### History
 
 - 2026-12-17T02:54:03.048Z — task created by human
