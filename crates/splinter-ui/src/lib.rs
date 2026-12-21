@@ -1,10 +1,23 @@
 //! Wayland surfaces (SCTK), Blitz documents, the rquickjs host and the Vello renderers.
 //!
-//! Runs on the main thread inside calloop.
+//! Runs on the main thread, on the caller's calloop loop: see [`App`].
 //! Spec: `docs/architecture.md` → Surfaces.
 
-pub mod frames;
-pub mod ime;
-pub mod input;
-pub mod js;
-pub mod shm;
+mod app;
+mod backend;
+mod frames;
+mod ime;
+mod input;
+mod js;
+mod seat;
+mod shm;
+mod surface;
+mod text_input;
+mod timers;
+
+pub use app::{App, AppConfig};
+pub use backend::Renderer;
+pub use blitz_dom::FontContext;
+pub use js::{Bundle, font_context};
+pub use smithay_client_toolkit::shell::wlr_layer::{Anchor, KeyboardInteractivity, Layer};
+pub use surface::{InputRegion, SurfaceSpec};

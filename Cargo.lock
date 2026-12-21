@@ -4037,6 +4037,7 @@ dependencies = [
  "rquickjs",
  "smithay-client-toolkit",
  "tracing",
+ "tracing-subscriber",
  "wgpu",
 ]
 

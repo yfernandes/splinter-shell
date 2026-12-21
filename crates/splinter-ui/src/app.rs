@@ -1,0 +1,631 @@
+//! SCTK state and handlers: outputs, seat input, and the surfaces they drive.
+
+use std::ffi::c_void;
+use std::ptr::NonNull;
+use std::rc::Rc;
+use std::time::{Duration, Instant};
+
+use blitz_dom::FontContext;
+use blitz_traits::events::{KeyState, MouseEventButton, UiEvent, UiEventData};
+use smithay_client_toolkit::{
+    compositor::{CompositorHandler, CompositorState},
+    delegate_dispatch2, delegate_registry,
+    output::{OutputHandler, OutputState},
+    reexports::{
+        calloop::LoopHandle,
+        calloop_wayland_source::WaylandSource,
+        client::{
+            Connection, Proxy, QueueHandle,
+            globals::registry_queue_init,
+            protocol::{wl_keyboard, wl_output, wl_pointer, wl_seat, wl_surface},
+        },
+        protocols::wp::text_input::zv3::client::zwp_text_input_manager_v3::ZwpTextInputManagerV3,
+        protocols_wlr::layer_shell::v1::client::zwlr_layer_shell_v1::ZwlrLayerShellV1,
+    },
+    registry::{ProvidesRegistryState, RegistryState},
+    registry_handlers,
+    seat::{
+        Capability, SeatHandler, SeatState,
+        keyboard::{KeyEvent, KeyboardHandler, Keysym, Modifiers, RawModifiers},
+        pointer::{PointerEvent, PointerEventKind, PointerHandler, ThemeSpec, ThemedPointer},
+    },
+    shell::{
+        WaylandSurface,
+        wlr_layer::{LayerShell, LayerShellHandler, LayerSurface, LayerSurfaceConfigure},
+    },
+    shm::{Shm, ShmHandler},
+};
+
+use crate::backend::Renderer;
+use crate::ime::Edit;
+use crate::input::{self, Clock};
+use crate::js::Bundle;
+use crate::seat::SeatInput;
+use crate::surface::{ShellSurface, SurfaceSpec};
+use crate::text_input::{TextInput, bind_manager};
+use crate::timers::loop_timeout;
+
+/// What every surface is made from.
+pub struct AppConfig {
+    pub bundle: Bundle,
+    /// From [`font_context`](crate::font_context). `None` leaves only the system's fonts.
+    pub fonts: Option<FontContext>,
+    pub renderer: Renderer,
+    /// Log how long each animation's frames took.
+    pub frame_stats: bool,
+}
+
+/// The UI: a Wayland connection and the shell's surfaces. It runs on the caller's event loop,
+/// as the loop's data:
+///
+/// ```no_run
+/// # fn run(config: splinter_ui::AppConfig, bar: splinter_ui::SurfaceSpec)
+/// # -> Result<(), Box<dyn std::error::Error>> {
+/// let mut event_loop = calloop::EventLoop::try_new()?;
+/// let mut app = splinter_ui::App::new(event_loop.handle(), config)?;
+/// app.add_surface(bar, None)?;
+/// while app.has_surfaces() {
+///     event_loop.dispatch(app.timeout(), &mut app)?;
+///     app.after_dispatch();
+/// }
+/// # Ok(())
+/// # }
+/// ```
+pub struct App {
+    // Fields drop in order: the surfaces and their renderers go before the connection.
+    surfaces: Vec<ShellSurface>,
+
+    pub(crate) config: AppConfig,
+    pub(crate) qh: QueueHandle<App>,
+    loop_handle: LoopHandle<'static, App>,
+    registry_state: RegistryState,
+    output_state: OutputState,
+    seat_state: SeatState,
+    pub(crate) compositor: CompositorState,
+    pub(crate) layer_shell: LayerShell,
+    layer_shell_version: u32,
+    pub(crate) shm: Shm,
+    pub(crate) clock: Rc<Clock>,
+
+    /// The first seat's devices, each with the seat it belongs to. The text input goes with the
+    /// keyboard.
+    keyboard: Option<(wl_seat::WlSeat, wl_keyboard::WlKeyboard)>,
+    pointer: Option<(wl_seat::WlSeat, ThemedPointer)>,
+    input: SeatInput<wl_surface::WlSurface>,
+    /// Missing if the compositor doesn't support input methods.
+    text_input_manager: Option<ZwpTextInputManagerV3>,
+    pub(crate) text_input: Option<TextInput>,
+
+    display_ptr: NonNull<c_void>,
+    conn: Connection,
+}
+
+impl App {
+    /// Connect to the compositor and listen to it on `loop_handle`'s loop. JS and frame times
+    /// count from here.
+    pub fn new(loop_handle: LoopHandle<'static, App>, config: AppConfig) -> Result<Self, String> {
+        let clock = Rc::new(Clock::new(Instant::now()));
+        let conn =
+            Connection::connect_to_env().map_err(|e| format!("no Wayland compositor: {e}"))?;
+        let (globals, event_queue) =
+            registry_queue_init(&conn).map_err(|e| format!("reading the Wayland globals: {e}"))?;
+        let qh = event_queue.handle();
+
+        let compositor =
+            CompositorState::bind(&globals, &qh).map_err(|e| format!("wl_compositor: {e}"))?;
+        let shm = Shm::bind(&globals, &qh).map_err(|e| format!("wl_shm: {e}"))?;
+        let layer_shell =
+            LayerShell::bind(&globals, &qh).map_err(|e| format!("zwlr_layer_shell_v1: {e}"))?;
+        // `LayerShell` doesn't say which version it bound. It takes up to 4.
+        let layer_shell_version = globals.contents().with_list(|list| {
+            let name = ZwlrLayerShellV1::interface().name;
+            let global = list.iter().find(|global| global.interface == name);
+            global.map_or(1, |global| global.version.min(4))
+        });
+        let text_input_manager = bind_manager(&globals, &qh);
+        let display_ptr =
+            NonNull::new(conn.backend().display_ptr().cast()).expect("null wl_display");
+
+        let app = Self {
+            surfaces: Vec::new(),
+            config,
+            registry_state: RegistryState::new(&globals),
+            output_state: OutputState::new(&globals, &qh),
+            seat_state: SeatState::new(&globals, &qh),
+            qh,
+            loop_handle: loop_handle.clone(),
+            compositor,
+            layer_shell,
+            layer_shell_version,
+            shm,
+            clock,
+            keyboard: None,
+            pointer: None,
+            input: SeatInput::new(),
+            text_input_manager,
+            text_input: None,
+            display_ptr,
+            conn: conn.clone(),
+        };
+        WaylandSource::new(conn, event_queue)
+            .insert(loop_handle)
+            .map_err(|e| format!("adding Wayland to the event loop: {e}"))?;
+        Ok(app)
+    }
+
+    /// Create a surface on `output`, or on the one the compositor picks. Its page starts once
+    /// the compositor has given it a size.
+    pub fn add_surface(
+        &mut self,
+        spec: SurfaceSpec,
+        output: Option<wl_output::WlOutput>,
+    ) -> Result<(), String> {
+        spec.check(self.layer_shell_version)?;
+        let output_name = output
+            .as_ref()
+            .and_then(|output| self.output_state.info(output)?.name);
+        let surface = ShellSurface::new(self, spec, output, output_name);
+        self.surfaces.push(surface);
+        Ok(())
+    }
+
+    /// Whether any surface is left: the shell, the compositor and unplugged outputs remove them.
+    pub fn has_surfaces(&self) -> bool {
+        !self.surfaces.is_empty()
+    }
+
+    /// Frames presented so far by the surfaces that are left.
+    pub fn frames(&self) -> u64 {
+        self.surfaces.iter().map(|surface| surface.frames).sum()
+    }
+
+    /// How long the event loop may sleep before a surface has something due. Pass it to
+    /// `EventLoop::dispatch`.
+    pub fn timeout(&self) -> Option<Duration> {
+        let due = self.surfaces.iter().filter_map(ShellSurface::next_due);
+        loop_timeout(due, self.clock.elapsed())
+    }
+
+    /// Finish a turn of the event loop: run due timers, update the input method and drop
+    /// surfaces that JS closed. Call it after each `EventLoop::dispatch`.
+    pub fn after_dispatch(&mut self) {
+        for surface in &mut self.surfaces {
+            surface.run_due(&self.qh, &self.compositor);
+        }
+        self.sync_text_input();
+        while let Some(index) = self.surfaces.iter().position(ShellSurface::is_closed) {
+            self.remove_surface(index);
+        }
+    }
+
+    pub(crate) fn surface_index(&self, surface: &wl_surface::WlSurface) -> Option<usize> {
+        self.surfaces
+            .iter()
+            .position(|shown| shown.wl_surface() == surface)
+    }
+
+    fn dispatch_key(&mut self, data: UiEventData) {
+        if let Some(index) = self.input.keyboard_on().and_then(|s| self.surface_index(s)) {
+            self.user_input();
+            let event = UiEvent::new(data, self.clock.now());
+            self.surfaces[index].dispatch(event, &self.qh, &self.compositor);
+        }
+    }
+
+    fn user_input(&mut self) {
+        if let Some(text_input) = &mut self.text_input {
+            text_input.session.user_input();
+        }
+    }
+
+    /// Tell the input method about the focused field, if anything changed. Focus, text and
+    /// layout change in events, timers and frames, so this runs after each turn of the loop.
+    fn sync_text_input(&mut self) {
+        let Some(text_input) = &mut self.text_input else {
+            return;
+        };
+        let Some(surface) = &text_input.surface else {
+            return;
+        };
+        let field = self
+            .surfaces
+            .iter_mut()
+            .find(|shown| shown.wl_surface() == surface)
+            .and_then(ShellSurface::text_field);
+        for request in text_input.session.sync(field.as_ref()) {
+            text_input.send(request);
+        }
+    }
+
+    pub(crate) fn apply_ime(&mut self, edit: &Edit) {
+        let surface = self.text_input.as_ref().and_then(|t| t.surface.as_ref());
+        if let Some(index) = surface.and_then(|surface| self.surface_index(surface)) {
+            self.surfaces[index].apply_ime(edit, &self.qh, &self.compositor);
+        }
+    }
+
+    fn repeat(&mut self, event: KeyEvent) {
+        let event = input::repeated(event, self.input.last_press());
+        let mut key = input::key_event(&event, KeyState::Pressed, self.input.mods());
+        key.is_auto_repeating = true;
+        self.dispatch_key(UiEventData::KeyDown(key));
+    }
+
+    fn remove_surface(&mut self, index: usize) {
+        let removed = self.surfaces.remove(index);
+        self.input.surface_removed(removed.wl_surface());
+        if let Some(text_input) = &mut self.text_input
+            && text_input.surface.as_ref() == Some(removed.wl_surface())
+        {
+            text_input.leave();
+        }
+    }
+
+    /// Let go of the keyboard and its text input, if they belong to `seat`.
+    fn drop_keyboard(&mut self, seat: &wl_seat::WlSeat) {
+        let Some((_, keyboard)) = self.keyboard.take_if(|(owner, _)| owner == seat) else {
+            return;
+        };
+        self.input.keyboard_leave();
+        if keyboard.version() >= 3 {
+            keyboard.release();
+        }
+        self.apply_ime(&Edit::default());
+        if let Some(text_input) = self.text_input.take() {
+            text_input.destroy();
+        }
+    }
+
+    /// Let go of the pointer, if it belongs to `seat`.
+    fn drop_pointer(&mut self, seat: &wl_seat::WlSeat) {
+        // ThemedPointer releases the wl_pointer on drop.
+        if self.pointer.take_if(|(owner, _)| owner == seat).is_some() {
+            self.input.pointer_leave();
+        }
+    }
+}
+
+impl LayerShellHandler for App {
+    fn closed(&mut self, _: &Connection, _: &QueueHandle<Self>, layer: &LayerSurface) {
+        if let Some(index) = self.surface_index(layer.wl_surface()) {
+            self.remove_surface(index);
+        }
+    }
+
+    fn configure(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        layer: &LayerSurface,
+        configure: LayerSurfaceConfigure,
+        _serial: u32,
+    ) {
+        if let Some(index) = self.surface_index(layer.wl_surface()) {
+            self.surfaces[index].on_configure(
+                &self.qh,
+                &self.compositor,
+                self.display_ptr,
+                &self.config,
+                configure.new_size,
+            );
+        }
+    }
+}
+
+impl CompositorHandler for App {
+    fn scale_factor_changed(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_surface::WlSurface,
+        _: i32,
+    ) {
+    }
+
+    fn transform_changed(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_surface::WlSurface,
+        _: wl_output::Transform,
+    ) {
+    }
+
+    fn frame(
+        &mut self,
+        _: &Connection,
+        qh: &QueueHandle<Self>,
+        surface: &wl_surface::WlSurface,
+        _: u32,
+    ) {
+        if let Some(index) = self.surface_index(surface) {
+            self.surfaces[index].on_frame(qh, &self.compositor);
+        }
+    }
+
+    fn surface_enter(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_surface::WlSurface,
+        _: &wl_output::WlOutput,
+    ) {
+    }
+
+    fn surface_leave(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_surface::WlSurface,
+        _: &wl_output::WlOutput,
+    ) {
+    }
+}
+
+impl OutputHandler for App {
+    fn output_state(&mut self) -> &mut OutputState {
+        &mut self.output_state
+    }
+    /// Surfaces are only added through [`App::add_surface`], so a new output shows none by itself.
+    fn new_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {}
+    fn update_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {}
+    fn output_destroyed(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        output: wl_output::WlOutput,
+    ) {
+        while let Some(index) = self
+            .surfaces
+            .iter()
+            .position(|shown| shown.output.as_ref() == Some(&output))
+        {
+            self.remove_surface(index);
+        }
+    }
+}
+
+impl ProvidesRegistryState for App {
+    fn registry(&mut self) -> &mut RegistryState {
+        &mut self.registry_state
+    }
+    registry_handlers![OutputState, SeatState];
+}
+
+impl ShmHandler for App {
+    fn shm_state(&mut self) -> &mut Shm {
+        &mut self.shm
+    }
+}
+
+impl SeatHandler for App {
+    fn seat_state(&mut self) -> &mut SeatState {
+        &mut self.seat_state
+    }
+
+    fn new_seat(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat) {}
+
+    fn new_capability(
+        &mut self,
+        _: &Connection,
+        qh: &QueueHandle<Self>,
+        seat: wl_seat::WlSeat,
+        capability: Capability,
+    ) {
+        if capability == Capability::Keyboard && self.keyboard.is_none() {
+            // Before wl_seat 10 the client repeats held keys itself, with a timer on the loop.
+            let repeat = Box::new(|app: &mut App, _: &_, event| app.repeat(event));
+            let handle = self.loop_handle.clone();
+            match self
+                .seat_state
+                .get_keyboard_with_repeat(qh, &seat, None, handle, repeat)
+            {
+                Ok(keyboard) => {
+                    self.text_input = self
+                        .text_input_manager
+                        .as_ref()
+                        .map(|manager| TextInput::new(manager, &seat, qh));
+                    self.keyboard = Some((seat.clone(), keyboard));
+                }
+                Err(err) => tracing::warn!("no keyboard: {err}"),
+            }
+        }
+        if capability == Capability::Pointer && self.pointer.is_none() {
+            // A themed pointer uses wp_cursor_shape_v1 when the compositor has it,
+            // and falls back to the XCURSOR theme on its own surface.
+            let cursor_surface = self.compositor.create_surface(qh);
+            match self.seat_state.get_pointer_with_theme::<_, ()>(
+                qh,
+                &seat,
+                self.shm.wl_shm(),
+                cursor_surface,
+                ThemeSpec::default(),
+            ) {
+                Ok(pointer) => self.pointer = Some((seat, pointer)),
+                Err(err) => tracing::warn!("no pointer: {err}"),
+            }
+        }
+    }
+
+    fn remove_capability(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        seat: wl_seat::WlSeat,
+        capability: Capability,
+    ) {
+        match capability {
+            Capability::Keyboard => self.drop_keyboard(&seat),
+            Capability::Pointer => self.drop_pointer(&seat),
+            _ => {}
+        }
+    }
+
+    /// SCTK doesn't report a removed seat's capabilities as removed.
+    fn remove_seat(&mut self, _: &Connection, _: &QueueHandle<Self>, seat: wl_seat::WlSeat) {
+        self.drop_keyboard(&seat);
+        self.drop_pointer(&seat);
+    }
+}
+
+impl PointerHandler for App {
+    fn pointer_frame(
+        &mut self,
+        _: &Connection,
+        qh: &QueueHandle<Self>,
+        _: &wl_pointer::WlPointer,
+        events: &[PointerEvent],
+    ) {
+        for event in events {
+            let Some(index) = self.surface_index(&event.surface) else {
+                continue;
+            };
+            match event.kind {
+                PointerEventKind::Enter { .. } => self.input.pointer_enter(event.surface.clone()),
+                PointerEventKind::Press { button, .. } => {
+                    if let Some(button) = input::mouse_button(button) {
+                        self.input.button_down(button);
+                    }
+                }
+                PointerEventKind::Release { button, .. } => {
+                    if let Some(button) = input::mouse_button(button) {
+                        self.input.button_up(button);
+                    }
+                }
+                _ => {}
+            }
+            let (buttons, mods) = (self.input.buttons(), self.input.mods());
+            let pointer = |button| input::pointer_event(event.position, button, buttons, mods);
+            let main = MouseEventButton::Main;
+            let data = match event.kind {
+                PointerEventKind::Enter { .. } | PointerEventKind::Motion { .. } => {
+                    UiEventData::PointerMove(pointer(main))
+                }
+                PointerEventKind::Leave { .. } => UiEventData::PointerLeave(pointer(main)),
+                PointerEventKind::Press { button, .. } => {
+                    let Some(button) = input::mouse_button(button) else {
+                        continue;
+                    };
+                    UiEventData::PointerDown(pointer(button))
+                }
+                PointerEventKind::Release { button, .. } => {
+                    let Some(button) = input::mouse_button(button) else {
+                        continue;
+                    };
+                    UiEventData::PointerUp(pointer(button))
+                }
+                PointerEventKind::Axis {
+                    horizontal,
+                    vertical,
+                    ..
+                } => {
+                    let Some(wheel) =
+                        input::wheel_event(event.position, horizontal, vertical, buttons, mods)
+                    else {
+                        continue;
+                    };
+                    UiEventData::Wheel(wheel)
+                }
+            };
+            if matches!(event.kind, PointerEventKind::Press { .. }) {
+                self.user_input();
+            }
+            let target = &mut self.surfaces[index];
+            let ui_event = UiEvent::new(data, self.clock.now());
+            target.dispatch(ui_event, qh, &self.compositor);
+            let cursor = target.bridge.take_cursor();
+            if let Some(icon) = cursor {
+                target.cursor = icon.unwrap_or_default();
+            }
+            if !matches!(event.kind, PointerEventKind::Leave { .. })
+                && (cursor.is_some() || matches!(event.kind, PointerEventKind::Enter { .. }))
+                && let Some((_, pointer)) = &self.pointer
+                && let Err(err) = pointer.set_cursor(&self.conn, target.cursor)
+            {
+                tracing::warn!("setting the cursor to {:?} failed: {err}", target.cursor);
+            }
+            if matches!(event.kind, PointerEventKind::Leave { .. }) {
+                self.input.pointer_leave();
+            }
+        }
+    }
+}
+
+impl KeyboardHandler for App {
+    fn enter(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_keyboard::WlKeyboard,
+        surface: &wl_surface::WlSurface,
+        _: u32,
+        _: &[u32],
+        _: &[Keysym],
+    ) {
+        let ours = self.surface_index(surface).map(|_| surface.clone());
+        self.input.keyboard_enter(ours);
+    }
+
+    fn leave(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_keyboard::WlKeyboard,
+        _: &wl_surface::WlSurface,
+        _: u32,
+    ) {
+        self.input.keyboard_leave();
+    }
+
+    fn press_key(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_keyboard::WlKeyboard,
+        _: u32,
+        event: KeyEvent,
+    ) {
+        let key = input::key_event(&event, KeyState::Pressed, self.input.mods());
+        self.input.key_down(event);
+        self.dispatch_key(UiEventData::KeyDown(key));
+    }
+
+    fn repeat_key(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_keyboard::WlKeyboard,
+        _: u32,
+        event: KeyEvent,
+    ) {
+        self.repeat(event);
+    }
+
+    fn release_key(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_keyboard::WlKeyboard,
+        _: u32,
+        event: KeyEvent,
+    ) {
+        let key = input::key_event(&event, KeyState::Released, self.input.mods());
+        self.dispatch_key(UiEventData::KeyUp(key));
+    }
+
+    fn update_modifiers(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_keyboard::WlKeyboard,
+        _: u32,
+        modifiers: Modifiers,
+        _: RawModifiers,
+        _: u32,
+    ) {
+        self.input.set_mods(input::modifiers(&modifiers));
+    }
+}
+
+delegate_registry!(App);
+delegate_dispatch2!(App);

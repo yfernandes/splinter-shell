@@ -250,8 +250,9 @@ pub(super) fn install(ctx: &Ctx<'_>, state: &Rc<HostState>) -> rquickjs::Result<
         rquickjs::Result::Ok(s.clock.elapsed().as_secs_f64() * 1000.0)
     });
     host!("__wake", |_ctx, s, deadline: f64| {
+        // Negative means never. So do NaN and times too far off for a `Duration`.
         s.wake
-            .set((deadline >= 0.0).then(|| Duration::from_secs_f64(deadline / 1000.0)));
+            .set(Duration::try_from_secs_f64(deadline / 1000.0).ok());
         rquickjs::Result::Ok(())
     });
     host!("__frame", |_ctx, s, wanted: bool| {
