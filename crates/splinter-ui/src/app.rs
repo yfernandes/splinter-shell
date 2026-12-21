@@ -35,11 +35,12 @@ use smithay_client_toolkit::{
     },
     shm::{Shm, ShmHandler},
 };
+use splinter_ipc::broker::{Broker, Outbound};
 
 use crate::backend::Renderer;
 use crate::ime::Edit;
 use crate::input::{self, Clock};
-use crate::js::Bundle;
+use crate::js::{Bundle, Bus};
 use crate::seat::SeatInput;
 use crate::surface::{ShellSurface, SurfaceSpec};
 use crate::text_input::{TextInput, bind_manager};
@@ -86,6 +87,9 @@ pub struct App {
     layer_shell_version: u32,
     pub(crate) shm: Shm,
     pub(crate) clock: Rc<Clock>,
+    pub(crate) bus: Rc<Bus>,
+    /// The last [`pump_bus`](Self::pump_bus) left something for the next turn.
+    bus_behind: bool,
 
     /// The first seat's devices, each with the seat it belongs to. The text input goes with the
     /// keyboard.
@@ -139,6 +143,8 @@ impl App {
             layer_shell_version,
             shm,
             clock,
+            bus: Rc::default(),
+            bus_behind: false,
             keyboard: None,
             pointer: None,
             input: SeatInput::new(),
@@ -182,6 +188,9 @@ impl App {
     /// How long the event loop may sleep before a surface has something due. Pass it to
     /// `EventLoop::dispatch`.
     pub fn timeout(&self) -> Option<Duration> {
+        if self.bus_behind {
+            return Some(Duration::ZERO);
+        }
         let due = self.surfaces.iter().filter_map(ShellSurface::next_due);
         loop_timeout(due, self.clock.elapsed())
     }
@@ -192,9 +201,73 @@ impl App {
         for surface in &mut self.surfaces {
             surface.run_due(&self.qh, &self.compositor);
         }
+        self.finish_turn();
+    }
+
+    fn finish_turn(&mut self) {
         self.sync_text_input();
         while let Some(index) = self.surfaces.iter().position(ShellSurface::is_closed) {
             self.remove_surface(index);
+        }
+    }
+
+    /// Connect the surfaces' JS with the broker: apply what JS sent, give it what the broker has
+    /// for it, and disconnect the surfaces that are gone. Nothing crosses in between, so call it
+    /// in every turn of the loop, after [`after_dispatch`](Self::after_dispatch), and also when
+    /// only a service published something.
+    ///
+    /// Each surface is a bus client of its own. The caller owns the broker and keeps two jobs:
+    ///
+    /// - `settle` runs at the start and after each thing a surface asked for. Do there what may
+    ///   follow from a changed broker: drain `Broker::drain_transition` and forward each
+    ///   transition to its service, which is how services learn that someone subscribed or left,
+    ///   and run main-thread services that queue their commands, such as `UiState::run`. What
+    ///   they publish or answer is delivered in the same call.
+    /// - `others` gets the envelopes for clients that aren't surfaces. This call drains
+    ///   `Broker::drain_one`, so don't drain it elsewhere.
+    ///
+    /// ```no_run
+    /// # use splinter_ipc::{broker::Broker, ui_state::UiState};
+    /// # fn turn(app: &mut splinter_ui::App, broker: &mut Broker, ui: &mut UiState) {
+    /// app.after_dispatch();
+    /// app.pump_bus(
+    ///     broker,
+    ///     |broker| {
+    ///         ui.run(broker);
+    ///         while let Some(transition) = broker.drain_transition() {
+    ///             // services.forward(&transition)
+    ///         }
+    ///     },
+    ///     |outbound| { /* the socket server's clients */ },
+    /// );
+    /// # }
+    /// ```
+    ///
+    /// It delivers a limited number of envelopes per call. If more may be waiting,
+    /// [`timeout`](Self::timeout) is zero and the next turn goes on.
+    pub fn pump_bus(
+        &mut self,
+        broker: &mut Broker,
+        mut settle: impl FnMut(&mut Broker),
+        mut others: impl FnMut(Outbound),
+    ) {
+        loop {
+            let surfaces = &mut self.surfaces;
+            self.bus_behind = self.bus.pump(broker, &mut settle, |outbound| {
+                let client = Some(outbound.client);
+                match surfaces.iter_mut().find(|s| s.bus_client() == client) {
+                    Some(surface) => surface.receive(&outbound.envelope),
+                    None => others(outbound),
+                }
+            });
+            for surface in &mut self.surfaces {
+                surface.finish_bus(&self.qh, &self.compositor);
+            }
+            // A message can close its surface, which then has to leave the bus.
+            self.finish_turn();
+            if self.bus_behind || !self.bus.has_requests() {
+                return;
+            }
         }
     }
 

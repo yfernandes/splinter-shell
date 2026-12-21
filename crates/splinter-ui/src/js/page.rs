@@ -11,9 +11,12 @@ use blitz_traits::events::{BlitzImeEvent, BlitzKeyEvent, UiEvent, UiEventData};
 use blitz_traits::shell::{ColorScheme, ShellProvider, Viewport};
 use blitz_traits::time::Timestamp;
 use rquickjs::function::IntoArgs;
+use splinter_ipc::Envelope;
+use splinter_ipc::broker::ClientId;
 
 use super::JsResult;
 use super::bundle::Bundle;
+use super::bus::{Bus, BusPort};
 use super::dom::{caret_area, is_composing, qual, scroll_to_caret, text_input};
 use super::events::{Detail, JsEvents, RecordedEvent};
 use super::host::JsHost;
@@ -74,7 +77,20 @@ pub struct JsPage {
 }
 
 impl JsPage {
+    /// A page on a bus of its own, for tests that don't use it.
+    #[cfg(test)]
     pub fn new(
+        doc: BaseDocument,
+        bundle: &Bundle,
+        surface: &str,
+        output: Option<&str>,
+        clock: Rc<Clock>,
+    ) -> JsResult<Self> {
+        Self::on_bus(&Rc::default(), doc, bundle, surface, output, clock)
+    }
+
+    pub fn on_bus(
+        bus: &Rc<Bus>,
         mut doc: BaseDocument,
         bundle: &Bundle,
         surface: &str,
@@ -83,7 +99,7 @@ impl JsPage {
     ) -> JsResult<Self> {
         let body = build_shell(&mut doc, &bundle.css);
         let doc = Rc::new(RefCell::new(doc));
-        let host = JsHost::new(doc.clone(), clock)?;
+        let host = JsHost::new(doc.clone(), clock, BusPort::new(bus, surface))?;
         host.start(bundle, body, surface, output)?;
         // The host's first configure paints the mounted tree anyway.
         host.take_dirty();
@@ -287,6 +303,21 @@ impl JsPage {
             self.host.state.frame_wanted.set(true);
         }
         run
+    }
+
+    /// The page's identity on the bus, once it has used it.
+    pub fn bus_client(&self) -> Option<ClientId> {
+        self.host.state.bus.client()
+    }
+
+    /// Hand the bundle an envelope the broker addressed to [`bus_client`](Self::bus_client).
+    /// Returns whether the document needs a new frame.
+    pub fn receive(&mut self, envelope: &Envelope) -> bool {
+        let json = envelope.encode_string().map_err(|e| e.to_string());
+        if let Err(err) = json.and_then(|json| self.host.receive(&json)) {
+            tracing::warn!("{err}");
+        }
+        self.host.take_dirty()
     }
 
     /// Call into the bundle.
