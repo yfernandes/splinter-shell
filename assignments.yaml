@@ -803,7 +803,7 @@
   lease_until: 2026-12-22T03:09:34.631Z
   released_at: 2026-12-21T19:54:55.386Z
 - task_id: w0-18-services-thread-and-servicectx
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -813,4 +813,4 @@
   base_commit: d9a049184286b85b6d42a0233308c82fe3db7e81
   claimed_at: 2026-12-21T19:09:34.694Z
   lease_until: 2026-12-22T03:09:34.689Z
-  released_at: null
+  released_at: 2026-12-21T19:54:55.470Z

@@ -1,14 +1,14 @@
 ---
 id: w0-18-services-thread-and-servicectx
 title: W0-18 Services thread and ServiceCtx
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c3, services, ipc]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-21
 ---
 
 ## Context
@@ -42,13 +42,13 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] One current-thread tokio runtime on its own thread; events go out on `calloop::channel`, commands come in on `tokio::sync::mpsc`
-- [ ] `ServiceCtx` offers `publish`, `reply`, `on_first_subscriber`, `on_last_unsubscriber`
-- [ ] A panicking service is logged, its channels are marked unavailable and the others keep running
-- [ ] A restart-with-backoff helper exists, with a paused-time test
-- [ ] A fake service in the tests covers publish, command, reply and clean shutdown
-- [ ] Module docs show the pattern W1 services copy
-- [ ] `cargo test -p splinter-services runtime::` passes
+- [x] One current-thread tokio runtime on its own thread; events go out on `calloop::channel`, commands come in on `tokio::sync::mpsc`
+- [x] `ServiceCtx` offers `publish`, `reply`, `on_first_subscriber`, `on_last_unsubscriber`
+- [x] A panicking service is logged, its channels are marked unavailable and the others keep running
+- [x] A restart-with-backoff helper exists, with a paused-time test
+- [x] A fake service in the tests covers publish, command, reply and clean shutdown
+- [x] Module docs show the pattern W1 services copy
+- [x] `cargo test -p splinter-services runtime::` passes
 
 ## References
 
@@ -63,6 +63,9 @@ Files:
 <!-- docket:task-log:start -->
 
 ### Commits
+
+- `93762865dec6` feat(w0-18): add the services thread and ServiceCtx
+<!-- docket:commit hash=93762865dec6f9b892e9f704b9b8e00171713a5c -->
 
 ### Implementation Notes
 
@@ -88,5 +91,8 @@ Two Codex reviews. The last fixes (own-thread stop and watched delivery) are tes
 
 - 2026-12-21T19:09:34.694Z — claude claimed task
 <!-- docket:event id=claim-2026-12-21T19:09:34.694Z -->
+
+- 2026-12-21 — task closed by claude
+<!-- docket:event id=close-2026-12-21 -->
 
 <!-- docket:task-log:end -->
