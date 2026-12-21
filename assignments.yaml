@@ -767,7 +767,7 @@
   lease_until: null
   released_at: 2026-12-21T18:39:09.095Z
 - task_id: w0-05-subscriber-counts-and-service-hooks
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -777,7 +777,7 @@
   base_commit: 8ddea25c3fca05954ddd92d49d45bedae2ef1013
   claimed_at: 2026-12-21T18:39:09.151Z
   lease_until: 2026-12-21T22:39:09.145Z
-  released_at: null
+  released_at: 2026-12-21T19:07:18.332Z
 - task_id: w0-11-move-the-js-host-and-renderers-into-splinter-ui
   status: active
   owner: claude
