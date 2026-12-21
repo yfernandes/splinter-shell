@@ -78,6 +78,12 @@ Files:
 
 Scope addition: js.rs now uses crate::ime (Edit, Field) from G1-02, so ../blitz-spike/src/ime.rs moves to crates/splinter-ui/src/ime.rs with its tests. page.rs contributes new_document plus the attr_qual and qual helpers. Prerequisite manifest changes in crates/splinter-ui/Cargo.toml and lib.rs mod lines are in scope.
 
+#### 2026-12-21 19:07 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-21T19:07:18.265Z kind=comment -->
+
+Dropped tests. js.rs: dump_launcher, profile_osd_slide, profile_rail_hover (ignored dump and profiles); the window title, compact-rail, Tailwind and "No results" assertions (svelte-shell content). page.rs, all with the demo page: style_text_added_through_mutator_becomes_author_stylesheet and style_rules_reach_computed_style (covered by caller_css_applies...), click_on_counter_changes_its_text and click_elsewhere_leaves_counter_alone (covered through JS), pointer_move_applies_hover_style (replaced by css_hover_repaints_on_enter_and_leave_only), keys_reach_the_focused_counter (click-to-focus on a tabindex element is now untested), editing_style_text_later_restyles (the host never edits its stylesheet). shm.rs had no tests. Reviewed by a separate Opus reviewer; 58 tests pass. Deliberate change: the host paints no page background.
+
 ### History
 
 - 2026-12-17T02:53:54.518Z — task created by human
