@@ -16,13 +16,15 @@ use smithay_client_toolkit::{
         wlr_layer::{Anchor, KeyboardInteractivity, Layer, LayerSurface},
     },
 };
+use splinter_ipc::Envelope;
+use splinter_ipc::broker::ClientId;
 
 use crate::app::{App, AppConfig};
 use crate::backend::{Backend, SurfaceHandle};
 use crate::frames::{Frame, FrameStats};
 use crate::ime::{Edit, Field};
 use crate::input::{Clock, CursorIcon, ShellBridge};
-use crate::js::{JsPage, new_document, transformed_rect};
+use crate::js::{Bus, JsPage, new_document, transformed_rect};
 use crate::timers::{Backoff, FrameCallback};
 
 /// What a layer surface is: its place on the output and how it takes input.
@@ -140,9 +142,12 @@ pub(crate) struct ShellSurface {
     /// Entered around every call into the page, so its errors name the surface.
     span: tracing::Span,
     clock: Rc<Clock>,
+    bus: Rc<Bus>,
     pub bridge: Arc<ShellBridge>,
     pub cursor: CursorIcon,
     dirty: bool,
+    /// JS got a bus message since the last [`finish_bus`](Self::finish_bus).
+    received: bool,
     callback: FrameCallback,
     input_rects: Option<Vec<InputRect>>,
     timer_backoff: Backoff,
@@ -196,9 +201,11 @@ impl ShellSurface {
             output_name,
             span,
             clock: app.clock.clone(),
+            bus: app.bus.clone(),
             bridge: Arc::new(ShellBridge::default()),
             cursor: CursorIcon::Default,
             dirty: false,
+            received: false,
             callback: FrameCallback::default(),
             input_rects: None,
             timer_backoff: Backoff::default(),
@@ -287,7 +294,8 @@ impl ShellSurface {
             config.fonts.clone(),
         );
         let (name, output) = (&self.spec.name, self.output_name.as_deref());
-        let page = match JsPage::new(doc, &config.bundle, name, output, self.clock.clone()) {
+        let clock = self.clock.clone();
+        let page = match JsPage::on_bus(&self.bus, doc, &config.bundle, name, output, clock) {
             Ok(page) => page,
             Err(err) => {
                 tracing::error!("the shell's script could not start: {err}");
@@ -432,6 +440,27 @@ impl ShellSurface {
         }
         self.dirty |= self.bridge.take_redraw();
         self.schedule(qh, compositor);
+    }
+
+    /// The surface's identity on the bus, once its page has used it.
+    pub fn bus_client(&self) -> Option<ClientId> {
+        self.page.as_ref()?.bus_client()
+    }
+
+    /// Hand the page an envelope from the broker. Several can arrive in a turn of the loop, so
+    /// call [`finish_bus`](Self::finish_bus) after the last.
+    pub fn receive(&mut self, envelope: &Envelope) {
+        if let Some(page) = self.page.as_mut() {
+            self.dirty |= self.span.in_scope(|| page.receive(envelope));
+            self.received = true;
+        }
+    }
+
+    /// Show what the received envelopes changed, if anything.
+    pub fn finish_bus(&mut self, qh: &QueueHandle<App>, compositor: &CompositorState) {
+        if std::mem::take(&mut self.received) {
+            self.schedule(qh, compositor);
+        }
     }
 
     /// The focused text field, for the input method.

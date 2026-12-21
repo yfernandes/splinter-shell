@@ -8,7 +8,8 @@ use super::JsResult;
 
 /// A shell's built UI. The caller reads the files; nothing here knows where they are.
 pub struct Bundle {
-    /// One ES module without imports, exporting `start`, `dispatch`, `runTimers` and `runFrame`.
+    /// One ES module without imports, exporting `start`, `dispatch`, `runTimers` and `runFrame`,
+    /// plus `busReceive` if it uses the bus.
     pub js: String,
     /// The author stylesheet, added after the host's base rules.
     pub css: String,

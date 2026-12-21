@@ -267,6 +267,10 @@ pub(super) fn install(ctx: &Ctx<'_>, state: &Rc<HostState>) -> rquickjs::Result<
         *s.listening.borrow_mut().entry(ty).or_default() += delta;
         rquickjs::Result::Ok(())
     });
+    host!("__busSend", |_ctx, s, json: String| {
+        s.bus.send(&json);
+        rquickjs::Result::Ok(())
+    });
     g.set(
         "__log",
         Function::new(

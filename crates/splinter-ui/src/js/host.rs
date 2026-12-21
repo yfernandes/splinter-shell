@@ -13,6 +13,7 @@ use rquickjs::{
 
 use super::JsResult;
 use super::bundle::Bundle;
+use super::bus::BusPort;
 use super::dom::js_id;
 use super::events::{JsEvents, RecordedEvent, detail_object};
 use super::functions::install;
@@ -36,6 +37,7 @@ pub(super) struct HostState {
     pub stale: Cell<bool>,
     /// Set once JS asks for its surface to be closed.
     pub closed: Cell<bool>,
+    pub bus: BusPort,
 }
 
 impl HostState {
@@ -56,7 +58,12 @@ pub(super) struct JsHost {
     ctx: Context,
     _rt: Runtime,
     pub state: Rc<HostState>,
+    /// Whether to complain if a bus message arrives and the bundle can't receive it.
+    warn_deaf: Cell<bool>,
 }
+
+/// The export that takes bus messages. A bundle that doesn't use the bus can leave it out.
+const BUS_RECEIVE: &str = "busReceive";
 
 /// What every bundle has to export besides `start`.
 const HOOKS: [&str; 3] = ["dispatch", "runTimers", "runFrame"];
@@ -65,7 +72,7 @@ const HOOKS: [&str; 3] = ["dispatch", "runTimers", "runFrame"];
 const PREVENTED: i32 = 1;
 
 impl JsHost {
-    pub fn new(doc: Rc<RefCell<BaseDocument>>, clock: Rc<Clock>) -> JsResult<Self> {
+    pub fn new(doc: Rc<RefCell<BaseDocument>>, clock: Rc<Clock>, bus: BusPort) -> JsResult<Self> {
         let rt = Runtime::new().map_err(|e| e.to_string())?;
         let ctx = Context::full(&rt).map_err(|e| e.to_string())?;
         let state = Rc::new(HostState {
@@ -78,6 +85,7 @@ impl JsHost {
             frame_wanted: Cell::new(false),
             stale: Cell::new(true),
             closed: Cell::new(false),
+            bus,
         });
         ctx.with(|ctx| install(&ctx, &state))
             .map_err(|e| format!("installing host functions: {e}"))?;
@@ -86,6 +94,7 @@ impl JsHost {
             ctx,
             _rt: rt,
             state,
+            warn_deaf: Cell::new(true),
         })
     }
 
@@ -189,6 +198,29 @@ impl JsHost {
         })
     }
 
+    /// Hand an envelope from the broker to the bundle, then run the microtasks that queued.
+    pub fn receive(&self, json: &str) -> JsResult<()> {
+        let receives = self.ctx.with(|ctx| {
+            let exports = self.exports.get().ok_or("no bundle was evaluated")?;
+            exports
+                .clone()
+                .restore(&ctx)
+                .and_then(|exports| exports.get::<_, Option<Value>>(BUS_RECEIVE))
+                .map(|export| export.is_some())
+                .map_err(|e| e.to_string())
+        })?;
+        if receives {
+            return self.call(BUS_RECEIVE, (json,));
+        }
+        // Once: a subscription would repeat it for every event.
+        if self.warn_deaf.replace(false) {
+            return Err(format!(
+                "the bundle uses the bus but exports no `{BUS_RECEIVE}`, so it gets no messages"
+            ));
+        }
+        Ok(())
+    }
+
     /// Nodes created through the renderer that haven't been dropped yet.
     #[cfg(test)]
     pub fn live_nodes(&self) -> i64 {
@@ -205,6 +237,13 @@ impl JsHost {
     /// Whether JS flushed mutations since the last call.
     pub fn take_dirty(&self) -> bool {
         self.state.dirty.replace(false)
+    }
+}
+
+impl Drop for JsHost {
+    /// Also after a failed `start`, which may have subscribed already.
+    fn drop(&mut self) {
+        self.state.bus.disconnect();
     }
 }
 
