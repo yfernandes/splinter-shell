@@ -1,14 +1,14 @@
 ---
 id: w0-10-sdk-svelte-renderer-and-vite-preset
 title: W0-10 SDK Svelte renderer and Vite preset
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c2, sdk, ui]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-21
 ---
 
 ## Context
@@ -47,11 +47,11 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] A shell gets a working build from a short `vite.config.ts` using the preset
-- [ ] The bundle is one ES module exporting `start`, `dispatch`, `runTimers`, `runFrame` and `busReceive`
-- [ ] No fixtures, patches or demo code come along
-- [ ] The README lists the Svelte features and Blitz gaps from `docs/sdk.md` → What authors give up
-- [ ] `cd packages/svelte && bun run typecheck && bun test` passes
+- [x] A shell gets a working build from a short `vite.config.ts` using the preset
+- [x] The bundle is one ES module exporting `start`, `dispatch`, `runTimers`, `runFrame` and `busReceive`
+- [x] No fixtures, patches or demo code come along
+- [x] The README lists the Svelte features and Blitz gaps from `docs/sdk.md` → What authors give up
+- [x] `cd packages/svelte && bun run typecheck && bun test` passes
 
 ## References
 
@@ -65,6 +65,9 @@ Files:
 <!-- docket:task-log:start -->
 
 ### Commits
+
+- `922fc85e755d` feat(w0-10): add the Svelte renderer and Vite preset
+<!-- docket:commit hash=922fc85e755d0a79af48d2fc42490dc70522fb49 -->
 
 ### Implementation Notes
 
@@ -90,5 +93,8 @@ docs/sdk.md still needs updating: dispatch comes from @splinter-shell/svelte, an
 
 - 2026-12-21T20:09:07.382Z — claude claimed task
 <!-- docket:event id=claim-2026-12-21T20:09:07.382Z -->
+
+- 2026-12-21 — task closed by claude
+<!-- docket:event id=close-2026-12-21 -->
 
 <!-- docket:task-log:end -->

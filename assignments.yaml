@@ -839,7 +839,7 @@
   lease_until: 2026-12-22T00:09:07.314Z
   released_at: null
 - task_id: w0-10-sdk-svelte-renderer-and-vite-preset
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -849,4 +849,4 @@
   base_commit: ba37c085fa17f2b53456f545c7e169416f34b7da
   claimed_at: 2026-12-21T20:09:07.382Z
   lease_until: 2026-12-22T00:09:07.376Z
-  released_at: null
+  released_at: 2026-12-21T20:43:54.412Z
