@@ -75,6 +75,12 @@ Files:
 
 From W0-11: the host paints no page background any more, so surfaces are transparent unless the shell draws one. The spike's .blitz-input-region selector and View match lived in main.rs and were not ported. Narrow the pub modules in splinter-ui once they are used. Call font_context once and clone it per surface.
 
+#### 2026-12-21 19:09 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-21T19:09:34.786Z kind=comment -->
+
+Scope addition: a crates/splinter-ui/examples/ program that draws the test fixture's bar, so the split can be run live before W0-19 wires the binary. Yago allowed live testing by agents on 2026-12-21 and is watching remotely. ime.rs is wired to its Wayland object here, as in the spike's main.rs.
+
 ### History
 
 - 2026-12-17T02:53:54.657Z — task created by human
