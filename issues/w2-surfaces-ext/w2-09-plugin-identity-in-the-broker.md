@@ -1,7 +1,7 @@
 ---
 id: w2-09-plugin-identity-in-the-broker
 title: W2-09 Plugin identity in the broker
-status: open
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
@@ -88,5 +88,8 @@ SPP planning update (docs/plugins.md). Revised objective and acceptance replace 
 
 - 2026-12-21T18:17:25.389Z — codex released task
 <!-- docket:event id=release-2026-12-21T18:17:25.389Z -->
+
+- 2026-12-21T18:17:29.831Z — task triaged open -> ready-for-agent
+<!-- docket:event id=triage-2026-12-21T18:17:29.831Z -->
 
 <!-- docket:task-log:end -->
