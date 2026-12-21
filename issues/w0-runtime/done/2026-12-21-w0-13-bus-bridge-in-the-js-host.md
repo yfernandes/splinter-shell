@@ -1,14 +1,14 @@
 ---
 id: w0-13-bus-bridge-in-the-js-host
 title: W0-13 Bus bridge in the JS host
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c3, ui, ipc]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-21
 ---
 
 ## Context
@@ -41,12 +41,12 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] `__busSend(json)` reaches the broker as that surface's client
-- [ ] Events queue while JS is running and are delivered after it returns, in order
-- [ ] Dropping a surface removes its subscriptions
-- [ ] Invalid JSON from the bundle is logged with the surface name and does not panic
-- [ ] An offscreen test covers subscribe, cached replay, command and reply
-- [ ] `cargo test -p splinter-ui bus::` passes
+- [x] `__busSend(json)` reaches the broker as that surface's client
+- [x] Events queue while JS is running and are delivered after it returns, in order
+- [x] Dropping a surface removes its subscriptions
+- [x] Invalid JSON from the bundle is logged with the surface name and does not panic
+- [x] An offscreen test covers subscribe, cached replay, command and reply
+- [x] `cargo test -p splinter-ui bus::` passes
 
 ## References
 
@@ -61,6 +61,9 @@ Files:
 <!-- docket:task-log:start -->
 
 ### Commits
+
+- `77d46fbfffa8` feat(w0-13): connect each surface's JS to the broker
+<!-- docket:commit hash=77d46fbfffa8b0d86a9d92d2e83ac5b1a2f5b543 -->
 
 ### Implementation Notes
 
@@ -80,5 +83,8 @@ For W0-19: call App::pump_bus every loop turn after after_dispatch; its contract
 
 - 2026-12-21T20:09:07.254Z — claude claimed task
 <!-- docket:event id=claim-2026-12-21T20:09:07.254Z -->
+
+- 2026-12-21 — task closed by claude
+<!-- docket:event id=close-2026-12-21 -->
 
 <!-- docket:task-log:end -->
