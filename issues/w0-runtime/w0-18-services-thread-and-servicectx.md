@@ -66,6 +66,12 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-21 19:09 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-21T19:09:34.744Z kind=comment -->
+
+Design settled with Yago 2026-12-21: (1) each service declares an unavailable payload per event channel at registration, and the runtime publishes it when the service panics; no available field is added to payloads. (2) Commands pending in a service that dies fail at once instead of timing out. (3) ServiceCtx does not assume tokio, because the PipeWire thread (W1-06) uses it too. (4) tokio test-util as a dev-dependency of splinter-services; Cargo.toml and Cargo.lock are in scope for that.
+
 ### History
 
 - 2026-12-17T02:53:55.514Z — task created by human
