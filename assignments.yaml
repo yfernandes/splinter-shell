@@ -814,3 +814,15 @@
   claimed_at: 2026-12-21T19:09:34.694Z
   lease_until: 2026-12-22T03:09:34.689Z
   released_at: 2026-12-21T19:54:55.470Z
+- task_id: w0-13-bus-bridge-in-the-js-host
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w0-12
+  branch: w0-13-js-bus-bridge
+  claim_id: 2b000a88-83f3-4374-b146-4cdd7fc0caa8
+  base_commit: ba37c085fa17f2b53456f545c7e169416f34b7da
+  claimed_at: 2026-12-21T20:09:07.254Z
+  lease_until: 2026-12-22T00:09:07.246Z
+  released_at: null

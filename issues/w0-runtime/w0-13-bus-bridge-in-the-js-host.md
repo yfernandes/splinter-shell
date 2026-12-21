@@ -1,11 +1,11 @@
 ---
 id: w0-13-bus-bridge-in-the-js-host
 title: W0-13 Bus bridge in the JS host
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w0-runtime, c3, ui, ipc]
 created_at: 2026-12-17
 closed_at: null
@@ -71,5 +71,8 @@ Files:
 
 - 2026-12-17T02:53:54.873Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:53:54.873Z -->
+
+- 2026-12-21T20:09:07.254Z — claude claimed task
+<!-- docket:event id=claim-2026-12-21T20:09:07.254Z -->
 
 <!-- docket:task-log:end -->
