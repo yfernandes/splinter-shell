@@ -1,14 +1,14 @@
 ---
 id: w0-11-move-the-js-host-and-renderers-into-splinter-ui
 title: W0-11 Move the JS host and renderers into splinter-ui
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c3, ui]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-21
 ---
 
 ## Context
@@ -50,11 +50,11 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] The non-profiling tests from `js.rs`, `input.rs` and `shm.rs` pass, or a dropped one is named with a reason
-- [ ] Evaluates an ES module and calls `start({ root, surface, output })`
-- [ ] The `View` enum, demo flags and `page.rs` demos are gone
-- [ ] CSS and fonts come from the caller, not from a fixed bundle directory
-- [ ] `cargo test -p splinter-ui` passes
+- [x] The non-profiling tests from `js.rs`, `input.rs` and `shm.rs` pass, or a dropped one is named with a reason
+- [x] Evaluates an ES module and calls `start({ root, surface, output })`
+- [x] The `View` enum, demo flags and `page.rs` demos are gone
+- [x] CSS and fonts come from the caller, not from a fixed bundle directory
+- [x] `cargo test -p splinter-ui` passes
 
 ## References
 
@@ -69,6 +69,9 @@ Files:
 <!-- docket:task-log:start -->
 
 ### Commits
+
+- `75d072e21a23` feat(w0-11): move the JS host from blitz-spike into splinter-ui
+<!-- docket:commit hash=75d072e21a23307f2dcf39c8564f4bb2210e611b -->
 
 ### Implementation Notes
 
@@ -94,5 +97,8 @@ Dropped tests. js.rs: dump_launcher, profile_osd_slide, profile_rail_hover (igno
 
 - 2026-12-21T18:39:09.206Z — claude claimed task
 <!-- docket:event id=claim-2026-12-21T18:39:09.206Z -->
+
+- 2026-12-21 — task closed by claude
+<!-- docket:event id=close-2026-12-21 -->
 
 <!-- docket:task-log:end -->
