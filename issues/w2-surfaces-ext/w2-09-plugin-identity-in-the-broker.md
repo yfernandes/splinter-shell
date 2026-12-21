@@ -69,6 +69,12 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-21 18:17 UTC — spp-scope — codex
+
+<!-- docket:note id=note-2026-12-21T18:17:25.057Z kind=spp-scope -->
+
+SPP planning update (docs/plugins.md). Revised objective and acceptance replace the zig-shell identify port, min_core_version, socket dependency and config-only registration. After W0-04 and W0-05. Own the pure SPP session in splinter-ipc (plugin module, codec, broker integration and tests). Record the reviewed SPP revision and sample messages in the repo. Test host-bound identity, duplicate ids, handshake order, spoofing and wrong namespace, one granted major per capability, missing requirements, absent optionals and private defaults. Test remote handler conflicts, per-connection ids, deadlines, cancellation, disconnect, late replies, instance cleanup and ready gating. Preserve subscriber hooks for W2-16. Native identify grants no authority. Keep cargo test -p splinter-ipc plugin:: and the existing review and evidence requirements.
+
 ### History
 
 - 2026-12-17T02:54:02.779Z — task created by human
