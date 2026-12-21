@@ -12,6 +12,8 @@ Canonical tracker for planning and execution state.
 ### Deferred
 
 ## Agent Queue
+- [-] [W0-05 Subscriber counts and service hooks](issues/w0-runtime/w0-05-subscriber-counts-and-service-hooks.md) (id:w0-05-subscriber-counts-and-service-hooks) — claude since 2026-12-21
+
 ## Issue Scratchpad
 
 ## Meeting Notes
