@@ -790,3 +790,15 @@
   claimed_at: 2026-12-21T18:39:09.206Z
   lease_until: 2026-12-22T02:39:09.201Z
   released_at: 2026-12-21T19:07:18.403Z
+- task_id: w0-12-split-the-spike-main-into-surface-modules
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w0-12
+  branch: w0-12-surface-modules
+  claim_id: e9e04665-7d9b-480a-af1a-d56009b281c6
+  base_commit: d9a049184286b85b6d42a0233308c82fe3db7e81
+  claimed_at: 2026-12-21T19:09:34.638Z
+  lease_until: 2026-12-22T03:09:34.631Z
+  released_at: null

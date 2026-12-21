@@ -1,11 +1,11 @@
 ---
 id: w0-12-split-the-spike-main-into-surface-modules
 title: W0-12 Split the spike main into surface modules
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w0-runtime, c3, live-session, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -82,5 +82,8 @@ From W0-11: the host paints no page background any more, so surfaces are transpa
 
 - 2026-12-17T02:53:54.733Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:53:54.733Z -->
+
+- 2026-12-21T19:09:34.638Z — claude claimed task
+<!-- docket:event id=claim-2026-12-21T19:09:34.638Z -->
 
 <!-- docket:task-log:end -->
