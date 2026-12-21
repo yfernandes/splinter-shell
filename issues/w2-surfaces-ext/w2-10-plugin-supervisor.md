@@ -67,6 +67,12 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-21 18:17 UTC — spp-scope — codex
+
+<!-- docket:note id=note-2026-12-21T18:17:25.112Z kind=spp-scope -->
+
+SPP planning update (docs/plugins.md). After W0-18, W2-09 and W2-15. Replace config command registration and raw envelope logging with the SPP exec lifecycle. Include plugins.rs, services-thread and reload wiring, and tests. Launch the package entry in its own directory with SPP_PLUGIN, bind identity, enforce hello/welcome/reject and ready deadlines, deliver context, private config and logging. Bound UTF-8 lines and queues, omit malformed payloads from logs. Test startup rejection without retry, unexpected exits with configured 1–30 s backoff, suspend/resume, reasoned stop with cleanup and 3 s TERM / 2 s KILL escalation. Preserve existing nonblocking, shutdown, reload and test requirements. No system.exec capability required.
+
 ### History
 
 - 2026-12-17T02:54:02.916Z — task created by human
