@@ -1,7 +1,7 @@
 ---
 id: w2-16-spp-frontend-bridge-and-transient-events
 title: W2-16 SPP frontend bridge and transient events
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
@@ -59,5 +59,8 @@ Files: crates/splinter-ipc/src/, packages/sdk/, host wiring as needed and docs/s
 
 - 2026-12-21T18:17:01.394Z — task created by human
 <!-- docket:event id=create-2026-12-21T18:17:01.394Z -->
+
+- 2026-12-21T18:17:01.442Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-21T18:17:01.442Z -->
 
 <!-- docket:task-log:end -->
