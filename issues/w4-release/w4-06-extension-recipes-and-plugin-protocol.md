@@ -66,6 +66,12 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-21 18:17 UTC — spp-scope — codex
+
+<!-- docket:note id=note-2026-12-21T18:17:25.329Z kind=spp-scope -->
+
+SPP planning update (docs/plugins.md). Replace the zig-shell plugin protocol port with tested SPP exec authoring instructions from W2-11. Cover package vs alias, handshake, grants, frontend visibility, config, state vs events, cancellation, lifecycle and trusted execution limits. Keep SPLINTER_SOCKET for native clients only. Document the supported draft revision and actual capabilities. Keep the Lua, ctl, headless and live recipe checks.
+
 ### History
 
 - 2026-12-17T02:54:07.599Z — task created by human
