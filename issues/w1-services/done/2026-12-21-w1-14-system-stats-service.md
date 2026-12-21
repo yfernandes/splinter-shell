@@ -1,14 +1,14 @@
 ---
 id: w1-14-system-stats-service
 title: W1-14 System stats service
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w1-services, c2, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-21
 ---
 
 ## Context
@@ -57,10 +57,10 @@ Owns: `system.cpu`, `system.memory`, `system.disk`
 
 ## Acceptance Criteria
 
-- [ ] Reads go through `procfs`; only the CPU percentage maths is ported, with its 3 tests
-- [ ] Starts on the first subscriber and stops on the last, tested with the fake broker
-- [ ] An unchanged value is not republished
-- [ ] `cargo test -p splinter-services sysstat::` passes
+- [x] Reads go through `procfs`; only the CPU percentage maths is ported, with its 3 tests
+- [x] Starts on the first subscriber and stops on the last, tested with the fake broker
+- [x] An unchanged value is not republished
+- [x] `cargo test -p splinter-services sysstat::` passes
 
 ## References
 
@@ -76,6 +76,9 @@ Owns: `system.cpu`, `system.memory`, `system.disk`
 
 ### Commits
 
+- `739fd6f96f75` feat(w1-14): add the system stats service
+<!-- docket:commit hash=739fd6f96f75c0a22e7605a50d0de892a18942db -->
+
 ### Implementation Notes
 
 ### History
@@ -88,5 +91,8 @@ Owns: `system.cpu`, `system.memory`, `system.disk`
 
 - 2026-12-21T20:09:07.321Z — claude claimed task
 <!-- docket:event id=claim-2026-12-21T20:09:07.321Z -->
+
+- 2026-12-21 — task closed by claude
+<!-- docket:event id=close-2026-12-21 -->
 
 <!-- docket:task-log:end -->

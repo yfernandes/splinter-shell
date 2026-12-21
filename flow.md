@@ -12,8 +12,6 @@ Canonical tracker for planning and execution state.
 ### Deferred
 
 ## Agent Queue
-- [-] [W1-14 System stats service](issues/w1-services/w1-14-system-stats-service.md) (id:w1-14-system-stats-service) — claude since 2026-12-21
-
 ## Issue Scratchpad
 
 ## Meeting Notes
