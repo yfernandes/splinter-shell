@@ -6,6 +6,7 @@
 pub mod broker;
 pub mod channel;
 pub mod envelope;
+pub mod interest;
 pub mod schema;
 pub mod types;
 pub mod ui_state;

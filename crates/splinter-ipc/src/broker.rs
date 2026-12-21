@@ -9,6 +9,7 @@ use crate::channel;
 use crate::envelope::{
     Envelope, Error as EnvelopeError, ErrorCode, ErrorPayload, MessageType, VERSION,
 };
+use crate::interest::{Interest, Transition};
 use crate::schema::{self, SchemaError};
 
 /// Opaque identifier for a connected bus client.
@@ -57,6 +58,8 @@ pub struct Broker {
     commands: BTreeMap<String, CommandHandler>,
     pending: BTreeMap<RequestId, PendingRequest>,
     outbound: VecDeque<Outbound>,
+    interest: Interest,
+    transitions: VecDeque<Transition>,
 }
 
 impl Default for Broker {
@@ -88,6 +91,8 @@ impl Broker {
             commands: BTreeMap::new(),
             pending: BTreeMap::new(),
             outbound: VecDeque::new(),
+            interest: Interest::new(),
+            transitions: VecDeque::new(),
         }
     }
 
@@ -101,9 +106,11 @@ impl Broker {
 
     /// Removes a client alongside its subscriptions, queued outbound messages, and pending requests.
     pub fn disconnect(&mut self, client: ClientId) {
-        if self.clients.remove(&client).is_none() {
+        let Some(patterns) = self.clients.remove(&client) else {
             return;
-        }
+        };
+        let covered = Interest::covered(&patterns);
+        self.record_interest(&covered, &BTreeSet::new());
         self.outbound.retain(|item| item.client != client);
         self.pending.retain(|_, req| req.client != client);
     }
@@ -111,6 +118,21 @@ impl Broker {
     /// Pops the oldest queued outbound message in FIFO order.
     pub fn drain_one(&mut self) -> Option<Outbound> {
         self.outbound.pop_front()
+    }
+
+    /// Pops the oldest queued watched-state change in FIFO order.
+    ///
+    /// Each event channel yields one [`Edge::First`](crate::interest::Edge::First) when its first
+    /// watcher arrives and one `Last` when its last leaves, including through disconnect.
+    pub fn drain_transition(&mut self) -> Option<Transition> {
+        self.transitions.pop_front()
+    }
+
+    /// Returns how many connected clients currently watch event `channel`.
+    ///
+    /// Always 0 for shell-defined `ui.<key>` channels, which are not counted.
+    pub fn watchers(&self, channel: &str) -> usize {
+        self.interest.watchers(channel)
     }
 
     /// Validates, caches, and broadcasts an event payload on an exact event channel.
@@ -165,7 +187,10 @@ impl Broker {
         }
 
         if let Some(patterns) = self.clients.get_mut(&client) {
+            let before = Interest::covered(patterns);
             patterns.insert(pattern.to_owned());
+            let after = Interest::covered(patterns);
+            self.record_interest(&before, &after);
         }
 
         let cached: Vec<(String, Value)> = self
@@ -192,7 +217,10 @@ impl Broker {
                 "invalid subscription pattern '{pattern}'"
             )));
         }
+        let before = Interest::covered(patterns);
         patterns.remove(pattern);
+        let after = Interest::covered(patterns);
+        self.record_interest(&before, &after);
         Ok(())
     }
 
@@ -382,6 +410,11 @@ impl Broker {
             }
             None => Err(err),
         }
+    }
+
+    fn record_interest(&mut self, before: &BTreeSet<String>, after: &BTreeSet<String>) {
+        let changes = self.interest.update(before, after);
+        self.transitions.extend(changes);
     }
 
     fn enqueue_event(&mut self, client: ClientId, channel: &str, payload: Value) {
