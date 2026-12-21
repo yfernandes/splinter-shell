@@ -69,6 +69,12 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-21 18:49 UTC — comment — human
+
+<!-- docket:note id=note-2026-12-21T18:49:22.367Z kind=comment -->
+
+From W0-11: the host paints no page background any more, so surfaces are transparent unless the shell draws one. The spike's .blitz-input-region selector and View match lived in main.rs and were not ported. Narrow the pub modules in splinter-ui once they are used. Call font_context once and clone it per surface.
+
 ### History
 
 - 2026-12-17T02:53:54.657Z — task created by human
