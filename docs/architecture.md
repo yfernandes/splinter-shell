@@ -101,27 +101,27 @@ services.
 - **Envelope v1**, newline-delimited JSON on the socket: `{v, type, id?, channel?, payload?}`.
   Types: `subscribe`, `unsubscribe`, `event`, `command`, `reply`, `error`, `identify`.
 - **Channels** are dotted, service-first (`hyprland.workspaces`). A trailing `.*` subscribes to a
-  prefix. Plugins own `ext.<name>.*`.
-- **Events** are last-value cached; a new subscriber gets the cached value at once.
+  prefix. The SPP adapter controls public `ext.<alias>.*` projections.
+- **Native state events** are last-value cached; a new subscriber gets the cached value at once.
 - **Commands** are request/reply with a correlation id; the SDK times out after 5 s.
-- **One schema.** Rust types (serde) are the source of truth. TypeScript types are generated
+- **Native schema.** Rust types (serde) are the source of truth. TypeScript types are generated
   from them (`ts-rs`), so a wrong channel or payload fails to compile in the UI and is
-  rejected by the broker.
+  rejected by the broker. Dynamic plugin payloads follow the [adapter rules](plugins.md#mapping-to-the-typed-bus).
 - **In process**, the JS SDK talks to the broker through two host functions, not a socket.
   Envelopes cross as JSON strings first; switch to structured values only if profiling says so.
 
-**One bus, many adapters.** The broker doesn't know who is talking. Each adapter only carries the
-same envelopes, channels and commands to a caller:
+**One bus, many adapters.** Native clients use Envelope v1. The [SPP adapter](plugins.md)
+checks grants and translates a separate plugin protocol. It keeps private state scoped and
+transient events out of the replay cache. The native `identify` tag confers no authority.
 
 | Adapter                   | Carries envelopes over |
 | ------------------------- | ---------------------- |
 | TypeScript SDK            | host functions         |
 | Lua                       | in-process channels    |
-| Plugins Splinter starts   | stdin and stdout       |
-| Plugins started elsewhere | Unix socket            |
+| Supervised SPP services   | SPP over stdin/stdout  |
 | `splinter-shell ctl`      | Unix socket            |
 
-So anything the UI can do on the bus works from bash too:
+Public bus operations also work from bash within the caller’s grants.
 `splinter-shell ctl cmd audio.set_volume '{"id": 42, "volume": 0.5}'`. Never add a feature to one
 adapter only; add a channel or command.
 
@@ -140,9 +140,9 @@ Specs per module: [services.md](services.md). Crate picks: [dependencies.md](dep
 
 | Surface              | Language             | Can do                                                                   |
 | -------------------- | -------------------- | ------------------------------------------------------------------------ |
-| Shell UI             | TypeScript (primary) | everything on the bus, plus the DOM                                      |
+| Shell UI             | TypeScript (primary) | authorized bus access and the DOM                                      |
 | `shell.lua`          | Lua 5.4 (mlua)       | return config; `state.get`, `subscribe`, `command` on the bus            |
-| Plugins              | any, out of process  | publish `ext.<name>.*` events, handle `ext.<name>.*` commands, subscribe |
+| Plugins              | any, out of process  | SPP state, commands, transient events and granted capabilities |
 | `splinter-shell ctl` | shell                | get, subscribe, send commands; for keybinds and scripts                  |
 
 QuickJS and Lua bind the same broker API, so neither is second-class. Lua is config and ricing,
@@ -165,7 +165,7 @@ The framework owns no config namespace (zig-shell M17, kept). `app_id` from `she
   frame. If its script can't start, hangs or runs out of memory, the surface is rebuilt and picks
   its state up from the bus. After 3 crashes in 60 s it stays stopped and the core draws an error
   in its place (W0-36).
-- Plugins restart with backoff when `restart_on_exit`.
+- Unexpected plugin exits use backoff when `restart_on_exit`. See [lifecycle](plugins.md#lifecycle).
 - Dev mode (`SPLINTER_DEV=1`): watch the bundle, rebuild each surface's document and JS context on
   change (300 ms debounce, as zig-shell).
 

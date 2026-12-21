@@ -17,6 +17,10 @@ reproduce its behaviour exactly.
 | metrics scripts                  | `blitz-spike/metrics/scripts/`                                                      | Copy; the memory gate stays                                                        |
 | Docket tasks                     | `blitz-spike/tasks/issues/port/` (PORT-01, PORT-02)                                 | Recreate in `splinter/tasks`                                                       |
 
+The [Wave 2 plugin adapter](plugins.md) replaces zig-shell plugin registration. Port
+supervision lessons and tests. Retire socket `identify` and stdout-only event scripts
+from the plugin plan. The native socket and ctl keep Envelope v1.
+
 ## Dropped
 
 - GTK4, gtk4-layer-shell, WebKitGTK, GLib main loop, all C helpers (`src/shell/*.c`, `*_c` glue).
@@ -38,7 +42,7 @@ reproduce its behaviour exactly.
 
 ## Kept unless there is a better option
 
-Envelope v1 and plugin protocol, channel names and payload shapes (both become
+Native Envelope v1, channel names and payload shapes (both become
 snake_case, D-02: `audio.setVolume` → `audio.set_volume`),
 SDK `IpcClient`/`Store` API, config layering and `app_id` identity, Lua globals except
 `yaml()` → `toml()`.

@@ -28,7 +28,7 @@ what's best for Splinter and note the difference on the issue.
 - **The bus is the only boundary.** UI, Lua, plugins and `splinter-shell ctl` reach services through
   typed channels. Adding a feature means a service module plus channels.
 - **Keep the core small.** If a feature doesn't need native access or only some users want it, it's
-  a plugin on `ext.<name>.*`, not a service (`docs/services.md` → Core or plugin?).
+  an SPP plugin. See `docs/services.md` for placement and `docs/plugins.md` for the adapter.
 - **Message passing by default.** Components talk over the bus, not through shared state or direct
   calls. Only JS, drawing and input have to share the main thread.
 - **Rust types are the schema.** TS types are generated; never hand-edit them.
@@ -67,7 +67,9 @@ and interactive teardown.
 ## Task system
 
 Use Docket through `./task`. Never hand-edit Docket assignment state, rendered flow sections or
-issue frontmatter. Claude Code workflow: `tasks/skills/agents/claude-code.md`.
+issue frontmatter. For plugin work, read `docs/plugins.md` and `./task notes --kind spp-scope`.
+Those notes supersede conflicting zig-shell criteria in the original issues.
+Claude Code workflow: `tasks/skills/agents/claude-code.md`.
 
 ## Commits
 

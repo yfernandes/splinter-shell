@@ -144,7 +144,7 @@ From Caelestia's service map. These stay in the shell's TS, or become plugins:
 - weather, wallpaper picking, colour scheme generation (Caelestia's `caelestia` CLI), toasts,
   calculator (qalculate as a plugin if wanted), time formatting, search/fuzzy matching.
 - Shell TS has no network access: no `fetch`, no `http.get` (decided 2026-12-17, D-09). A plugin
-  fetches and publishes on `ext.<name>.*`, and the UI subscribes or sends it commands. A shell can
+  fetches and exports public state through `ext.<alias>.*`, and the UI subscribes or sends it commands. A shell can
   ship its plugins and declare them in `shell.toml`.
 
 **Core or plugin?** The core takes what needs privileged or native access (Wayland, PipeWire, PAM,
@@ -158,18 +158,7 @@ module on the same bus; don't invent a second kind of plugin.
 
 ## Plugins
 
-A plugin is any program that exchanges envelope v1 lines. Channels live under `ext.<name>.*`,
-enforced by the broker, with cached replay on subscribe.
-
-- **Started by Splinter** (listed in the config): one JSON line per message over stdin and stdout
-  (decided 2026-12-17, D-09). No socket and no `identify`: the config already gives the name,
-  channels and subscriptions. A shell script that prints lines is a complete plugin. stderr goes to
-  the log; a stdout line that isn't a valid envelope is logged and ignored. Restart with backoff.
-- **Started elsewhere** (a systemd service, a tool run by hand): the Unix socket, found through
-  `SPLINTER_SOCKET` or the usual path, with the `identify` handshake from zig-shell
-  `docs/plugin-protocol.md`.
-
-Splinter tells a plugin when one of its channels gets its first subscriber and loses its last, so a
-visualizer runs only while someone watches.
-
-Plugin config access (`plugin.get_config`) is still planned, not built.
+Wave 2 uses the [SPP adapter](plugins.md) for supervised executables. Package manifests
+declare capabilities. The host authorizes exports and translates public state and commands
+to the typed bus. Transient events bypass replay. Keep first and last subscriber hooks
+for demand-driven services. The Unix socket remains a native client transport.

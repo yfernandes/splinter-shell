@@ -38,7 +38,7 @@ keyboard = "on_demand"
 input = "none"
 visible = false
 
-[plugins.sysload]             # the table key is the plugin name
+[plugins.sysload]             # current parser, before W2-15
 enabled = true                # false = never started
 command = ["python3", "plugins/sysload.py"]
 events = ["ext.sysload.load"]
@@ -51,6 +51,23 @@ bar_count = 20
 favourite_apps = ["firefox", "foot"]
 ```
 
+### Plugin packages (Wave 2)
+
+W2-15 replaces the pre-supervisor command and channel lists above with a package path.
+This is the proposed target syntax. The current parser still requires `command`.
+
+```toml
+[plugins.hello]
+enabled = true
+package = "plugins/hello"    # directory relative to the shell
+restart_on_exit = true
+```
+
+Keep named overrides and merge before validation. Disabled entries need no installed
+package. Resolve the package's `plugin.toml` separately. The alias names public channels,
+while the package id identifies the service. Keep plugin settings separate from the
+shell's public `config.settings`. See [package rules](plugins.md#package-and-identity).
+
 ### Changes from zig-shell `shell.yaml`
 
 | zig-shell                                   | Splinter                                                              | Why                                                         |
@@ -62,7 +79,7 @@ favourite_apps = ["firefox", "foot"]
 | `bars_count`, `favourite_apps` at top level | `[settings]` table                                                    | Shell-specific data had leaked into the framework schema    |
 | `surfaces` and `plugins` lists              | named tables, plus `enabled` and `order`                              | Users override one field without copying the list           |
 | `binary` + `args`, nested `channels`        | `command = [...]`, flat `events`/`commands`                           | Flatter TOML                                                |
-| `min_core_version` in plugin config         | only in the `identify` handshake                                      | One place                                                   |
+| `min_core_version` in plugin config         | SPP spec and capability majors in Wave 2                              | Independent versioning                                       |
 | —                                           | `renderer`, `visible`, `singleton`                                    | New                                                         |
 
 ## Layering
@@ -111,5 +128,5 @@ enabled = false
 
 - `[settings]` changed → publish `config.settings`.
 - surfaces changed → recreate only the changed surfaces.
-- plugins changed → stop removed, start added.
+- plugins changed → compute a pure diff. Wave 2 applies the [plugin lifecycle](plugins.md#lifecycle).
 - invalid config → keep the running config, log the error, publish `config.error`.

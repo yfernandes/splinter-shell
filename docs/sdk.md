@@ -1,7 +1,7 @@
 # Author-facing API
 
 Everything a shell author touches: the TS SDK, the DOM the UI runs on, the Lua API, the CLI.
-Plugin protocol: [services.md](services.md#plugins). Manifest and config: [config.md](config.md).
+Plugin protocol: [SPP integration](plugins.md). Manifest and config: [config.md](config.md).
 
 ## TypeScript SDK
 
@@ -45,6 +45,13 @@ const ws = store(ipc, 'hyprland.workspaces'); ws.on(v => ...); ws.get(); ws.disp
     distro package build) never writes to the source tree.
   - Set the `ts-rs` large integer type to `number`: the default is `bigint`, but payloads arrive
     through `JSON.parse`.
+
+### Plugin clients (Wave 2)
+
+Keep native subscriptions and generated channel types intact. The planned
+[frontend bridge](plugins.md#mapping-to-the-typed-bus) distinguishes retained state,
+transient listeners and command replies. Dispose watches with the surface. Fixtures
+must cover absence, restart and late subscription without replaying transient events.
 
 ### Shell entry contract
 
@@ -97,8 +104,8 @@ Blitz gaps found so far (workarounds in `blitz-spike/docs/results.md`): `writing
 `filter`, CSS variables in SVG fills, hover media queries, `transitionend`/`animationend`,
 `preventDefault()` on default actions, capture phase, `Intl`. No `fetch`, no WebGL, no canvas.
 
-Keep a list of these in `packages/sdk/README.md` and update it as Blitz moves. Text input and IME are
-unknown until PORT-01.
+Keep a list of these in `packages/sdk/README.md` and update it as Blitz moves. Text input and IME
+work, with the gaps listed in `blitz-spike/docs/results.md` → Text input.
 
 ## Lua (`shell.lua`)
 

@@ -7,14 +7,15 @@ svelte-shell still runs and the memory gate still holds.
 `metrics/scripts` on a release build, 20-minute run, median of the last 10 minutes. Idle CPU
 wakeups stay near zero.
 
-## Gate G1: text input and IME (PORT-01), first
+## Gate G1: text input and IME (PORT-01), passed 2026-12-17
 
-Blitz's weakest area and the biggest open risk. Do it before anything else, in blitz-spike or
-right after the code moves (it's a Blitz question, not a Splinter one).
+Typing, cursor, selection, dead keys and Japanese input through fcitx5 work in blitz-spike's
+launcher. GPUI is not needed.
 
-- Launcher query field: typing, backspace, cursor, selection; fcitx5 compose and CJK.
-- Output: list of gaps with sizes. Any fix over a day → Yago chooses patch, wait, or GPUI.
-- Lock screen, greeter and launcher all depend on it.
+- Undo is the only gap over a day. Decided by Yago: do without it and wait for upstream.
+- The other gaps are a day or less each and none blocks the launcher. Sizes and workarounds:
+  `../blitz-spike/docs/results.md` → Text input.
+- The lock screen has to hide its input and draw dots, because Blitz shows password text.
 
 ## Wave 0: runtime
 
@@ -43,12 +44,13 @@ bluetooth, notifications, tray.
 
 ## Wave 2: surfaces and extension
 
-Exit: bar popouts and tray menus work; a Python plugin runs against the live bus.
+Exit: bar popouts and tray menus work; a Python SPP service exchanges state and commands through the live adapter.
 
 - PORT-02: bar popouts, stacking, clipping; decide popup protocol.
 - Merged shape element, for panels that melt together (D-12).
 - Session actions (logind), notifications DND.
-- Plugin supervisor (stdin/stdout, restart backoff) and socket plugins (`identify`), both on `ext.*`.
+- [SPP hosting](plugins.md#docket-delivery-order) with package config, exec supervision,
+  capability checks and an authorized frontend bridge. The native IPC socket stays separate.
 
 ## Wave 3: the rest of the core
 
@@ -72,7 +74,7 @@ Exit: every Caelestia feature is covered by the core or possible as a plugin; zi
 More framework packages (`@splinter-shell/solid`, `/preact`, ...), each with its own renderer.
 
 Wi-Fi connect and VPN (re-check nmrs), Bluetooth pairing agent, per-monitor DDC brightness, niri,
-plugin config access, Vello GPU memory fix.
+Luau and Noctalia compatibility, broader SPP capabilities, Vello GPU memory fix.
 
 ## Open decisions
 
@@ -88,7 +90,7 @@ Recommendations first. Nothing below blocks the scaffold.
 | 6   | User override of surfaces     | **Decided 2026-12-17:** named tables (`[surfaces.bar]`, `[plugins.x]`) merged by key, with `enabled` and `order`                                                                                 |
 | 7   | Lua `command()`               | **Decided 2026-12-17:** Lua gets its own thread; `command()` waits for the reply, 5 s limit. Lua moves to after wave 3                                                                           |
 | 8   | Cross-surface UI state        | **Decided 2026-12-17:** `ui.*` values on the bus with `ui.set` and `ui.toggle` (W0-35); no shared JS heap. One full-screen surface stays possible                                                |
-| 9   | HTTP for shell TS (weather)   | **Decided 2026-12-17:** none in the core: no `fetch`, no `http.get`. A plugin does it and publishes `ext.<name>.*`. Plugins Splinter starts talk over stdin/stdout                               |
+| 9   | HTTP for shell TS (weather)   | **Decided 2026-12-17:** none in the core: no `fetch`, no `http.get`. The plugin fetches. SPP uses stdio and projects public state under `ext.<alias>.*`                               |
 | 10  | Popups                        | Decided by PORT-02: `xdg_popup` on the layer surface if Blitz clips right, else a layer surface                                                                                                  |
 | 11  | Vello GPU                     | **Decided 2026-12-17:** CPU by default; `renderer = "gpu"` stays as an experimental setting. Reopen if W0-33 finds large surfaces too slow on the CPU. W0-33 also measures the newer `vello-gpu` |
 | 12  | Metaball blob                 | **Decided 2026-12-17:** must be possible. The core gets an opt-in merged shape element (W2-14), drawn as an outline on Vello CPU; if that is too slow, shells that want it opt in to the GPU     |
@@ -97,7 +99,7 @@ Recommendations first. Nothing below blocks the scaffold.
 
 ## Risks
 
-1. Text input and IME (G1).
+1. Text input and IME: G1 passed. Left: no undo, no clipboard, and password fields show their text.
 2. Blitz is a 0.3 beta: pin exact versions, one-day patch limit, send patches upstream.
 3. Large or HiDPI surfaces on Vello CPU: only small surfaces at scale 1 were measured. Check a
    full-screen drawer at scale 1.5–2 in wave 0. The metaball blob
