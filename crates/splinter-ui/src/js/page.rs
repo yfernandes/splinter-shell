@@ -1,0 +1,301 @@
+//! One surface's page: a Blitz document driven by the shell's bundle.
+
+use std::cell::RefCell;
+use std::num::NonZeroUsize;
+use std::rc::Rc;
+use std::sync::Arc;
+use std::time::Duration;
+
+use blitz_dom::{BaseDocument, DocumentConfig, FontContext, NodeId};
+use blitz_traits::events::{BlitzImeEvent, BlitzKeyEvent, UiEvent, UiEventData};
+use blitz_traits::shell::{ColorScheme, ShellProvider, Viewport};
+use blitz_traits::time::Timestamp;
+use rquickjs::function::IntoArgs;
+
+use super::JsResult;
+use super::bundle::Bundle;
+use super::dom::{caret_area, is_composing, qual, scroll_to_caret, text_input};
+use super::events::{Detail, JsEvents, RecordedEvent};
+use super::host::JsHost;
+use crate::ime::{Edit, Field};
+use crate::input::Clock;
+
+/// Page-level CSS the host adds ahead of the bundle's stylesheet. It paints no background:
+/// surfaces are see-through wherever the shell draws nothing.
+const BASE_CSS: &str = r#"
+html, body { margin: 0; padding: 0; height: 100%; }
+body {
+  color: #cdd6f4;
+  font-family: sans-serif;
+  font-size: 14px;
+  /* A bar is not a document: no I-beam over labels, no drag-selecting them. */
+  cursor: default;
+}
+* { user-select: none; }
+input { cursor: text; }
+"#;
+
+/// A document for a surface of `width` x `height` logical pixels. `font_ctx` holds the shell's
+/// own fonts (see [`font_context`](super::font_context)); `None` leaves only the system's.
+pub fn new_document(
+    width: u32,
+    height: u32,
+    scale: f32,
+    shell_provider: Option<Arc<dyn ShellProvider>>,
+    font_ctx: Option<FontContext>,
+) -> BaseDocument {
+    BaseDocument::new(DocumentConfig {
+        viewport: Some(Viewport::new(width, height, scale, ColorScheme::Dark)),
+        shell_provider,
+        font_ctx,
+        ..Default::default()
+    })
+}
+
+/// A host-built `<html><head><style/></head><body/></html>` shell, with `<body>` as the
+/// `root` the bundle mounts into.
+pub struct JsPage {
+    pub doc: Rc<RefCell<BaseDocument>>,
+    pub body: NodeId,
+    pub(super) host: JsHost,
+    events: JsEvents,
+    /// The field the input method last put a preedit in.
+    composing: Option<NodeId>,
+}
+
+impl JsPage {
+    pub fn new(
+        mut doc: BaseDocument,
+        bundle: &Bundle,
+        surface: &str,
+        output: Option<&str>,
+        clock: Rc<Clock>,
+    ) -> JsResult<Self> {
+        let body = build_shell(&mut doc, &bundle.css);
+        let doc = Rc::new(RefCell::new(doc));
+        let host = JsHost::new(doc.clone(), clock)?;
+        host.start(bundle, body, surface, output)?;
+        // The host's first configure paints the mounted tree anyway.
+        host.take_dirty();
+        let events = host.events();
+        Ok(Self {
+            doc,
+            body,
+            host,
+            events,
+            composing: None,
+        })
+    }
+
+    /// Run one UI event through Blitz (hit-testing, :hover, focus, click synthesis), then
+    /// through the JS listeners. Returns whether the document needs a new frame.
+    pub fn handle(&mut self, event: UiEvent) -> bool {
+        if let UiEventData::KeyDown(key) = &event.data
+            && self.key_down(key)
+        {
+            return self.host.take_dirty();
+        }
+        // Like a browser, a click keeps the composed text as it stands.
+        if matches!(event.data, UiEventData::PointerDown(_)) {
+            self.finish_compose();
+        }
+        let is_move = matches!(event.data, UiEventData::PointerMove(_));
+        let changed = {
+            let mut doc = self.doc.borrow_mut();
+            let hover_before = doc.get_hover_node_id();
+            blitz_dom::EventDriver::new(&mut *doc, &mut self.events).handle_ui_event(event);
+            // Moves are the common case: only repaint when the hovered node changed.
+            let changed = !is_move || doc.get_hover_node_id() != hover_before || doc.has_changes();
+            doc.clear_changes();
+            changed
+        };
+        if let Err(err) = self.host.dispatch(&mut self.events.queue) {
+            tracing::warn!("{err}");
+        }
+        // Hover, focus and active changes restyle without a host call.
+        if changed {
+            self.host.state.stale.set(true);
+        }
+        changed | self.host.take_dirty()
+    }
+
+    /// Run the `keydown` listeners of the focused node and its ancestors, before Blitz edits
+    /// text or moves focus. Returns whether one called `preventDefault()`.
+    fn key_down(&mut self, key: &BlitzKeyEvent) -> bool {
+        if !self.host.state.is_listening("keydown") {
+            return false;
+        }
+        let chain = {
+            let doc = self.doc.borrow();
+            // Blitz sends keys to the root element when nothing has focus.
+            let target = doc.get_focussed_node_id();
+            doc.node_chain(target.unwrap_or_else(|| doc.root_element().id))
+        };
+        let mut event = vec![RecordedEvent {
+            chain,
+            name: "keydown",
+            detail: Detail::Key(key.clone()),
+        }];
+        self.host.dispatch(&mut event).unwrap_or_else(|err| {
+            tracing::warn!("{err}");
+            false
+        })
+    }
+
+    /// Apply one step from the input method to the focused field, then tell JS if its text
+    /// changed. Returns whether the document needs a new frame.
+    pub fn apply_ime(&mut self, edit: &Edit, now: Timestamp) -> bool {
+        let Some(id) = self.doc.borrow().get_focussed_node_id() else {
+            return false;
+        };
+        {
+            let mut doc = self.doc.borrow_mut();
+            let Some(input) = text_input(&doc, id) else {
+                return false;
+            };
+            if edit.is_empty() && !input.editor.is_composing() {
+                return false;
+            }
+            let before = input.editor.raw_text().to_owned();
+            let mut send = |doc: &mut BaseDocument, event| {
+                let event = UiEvent::new(UiEventData::Ime(event), now);
+                blitz_dom::EventDriver::new(doc, &mut self.events).handle_ui_event(event);
+            };
+            send(&mut doc, BlitzImeEvent::Preedit(String::new(), None));
+            // Blitz ignores `BlitzImeEvent::DeleteSurrounding`.
+            doc.with_text_input(id, |mut driver| {
+                if let Some(len) = NonZeroUsize::new(edit.delete_before) {
+                    driver.delete_bytes_before_selection(len);
+                }
+                if let Some(len) = NonZeroUsize::new(edit.delete_after) {
+                    driver.delete_bytes_after_selection(len);
+                }
+            });
+            // An empty commit would still delete the selection.
+            if !edit.commit.is_empty() {
+                send(&mut doc, BlitzImeEvent::Commit(edit.commit.clone()));
+            }
+            if !edit.preedit.is_empty() {
+                let preedit = BlitzImeEvent::Preedit(edit.preedit.clone(), edit.cursor);
+                send(&mut doc, preedit);
+            }
+            self.composing = is_composing(&doc, id).then_some(id);
+            scroll_to_caret(&mut doc, id);
+            doc.clear_changes();
+
+            // Blitz sends `input` for a commit only. Browsers also send it for a preedit, which
+            // is part of `value`, and for a deletion. JS runs after the whole step, so one is
+            // enough, and only if the text really changed.
+            self.events.queue.retain(|event| event.name != "input");
+            let after = text_input(&doc, id).map(|input| input.editor.raw_text());
+            if after != Some(&before) && self.host.state.is_listening("input") {
+                self.events.queue.push(RecordedEvent {
+                    chain: doc.node_chain(id),
+                    name: "input",
+                    detail: Detail::None,
+                });
+            }
+        }
+        if let Err(err) = self.host.dispatch(&mut self.events.queue) {
+            tracing::warn!("{err}");
+        }
+        self.host.state.stale.set(true);
+        self.host.take_dirty();
+        true
+    }
+
+    /// Turn the preedit, if any, into ordinary text.
+    fn finish_compose(&mut self) {
+        if let Some(id) = self.composing.take() {
+            let mut doc = self.doc.borrow_mut();
+            doc.with_text_input(id, |mut driver| driver.finish_compose());
+        }
+    }
+
+    /// The focused text field, for the input method. `None` if something else has focus, or if
+    /// the field hasn't been laid out yet.
+    pub fn text_field(&mut self) -> Option<Field> {
+        let id = self.doc.borrow().get_focussed_node_id();
+        // JS moved the focus mid-composition.
+        if self.composing.is_some() && self.composing != id {
+            self.finish_compose();
+        }
+        let (id, doc) = (id?, self.doc.borrow());
+        let input = text_input(&doc, id)?;
+        let editor = &input.editor;
+        let selection = editor.raw_selection();
+        let (cursor, anchor) = match editor.raw_compose() {
+            Some(preedit) => (preedit.start, preedit.start),
+            None => (selection.focus().index(), selection.anchor().index()),
+        };
+        Some(Field {
+            id,
+            text: editor.text().to_string(),
+            cursor,
+            anchor,
+            composing: editor.is_composing(),
+            password: doc.get_node(id)?.attr("type".into()) == Some("password"),
+            area: caret_area(&doc, id, input)?,
+        })
+    }
+
+    /// Whether JS asked for this surface to be closed.
+    pub fn is_closed(&self) -> bool {
+        self.host.state.closed.get()
+    }
+
+    /// When [`run_timers`](Self::run_timers) is next due, on the host clock.
+    pub fn next_timer(&self) -> Option<Duration> {
+        self.host.state.wake.get()
+    }
+
+    /// Run the JS timers that are due. Returns whether the document needs a new frame.
+    pub fn run_timers(&mut self) -> bool {
+        self.enter("runTimers", ())
+    }
+
+    /// Whether `requestAnimationFrame` callbacks are waiting for a frame callback.
+    pub fn wants_frame(&self) -> bool {
+        self.host.state.frame_wanted.get()
+    }
+
+    /// Run the `requestAnimationFrame` callbacks for the frame at `now`. Returns whether
+    /// the document needs a new frame.
+    pub fn run_frame(&mut self, now: Timestamp) -> bool {
+        self.wants_frame() && self.enter("runFrame", (now.since_origin().as_secs_f64() * 1000.0,))
+    }
+
+    /// Call into the bundle. Returns whether the document needs a new frame.
+    fn enter<A>(&mut self, name: &str, args: A) -> bool
+    where
+        A: for<'js> IntoArgs<'js>,
+    {
+        if let Err(err) = self.host.call(name, args) {
+            tracing::warn!("{err}");
+        }
+        self.host.take_dirty()
+    }
+
+    /// Advance CSS animations to `now`, then run style and layout.
+    pub fn resolve(&self, now: Timestamp) {
+        self.doc.borrow_mut().resolve_frame(now);
+        self.host.state.stale.set(false);
+    }
+}
+
+/// Build the shell. The stylesheet goes into the `<style>` element at startup; Blitz turns
+/// `<style>` text into an author stylesheet when the mutator flushes.
+fn build_shell(doc: &mut BaseDocument, bundle_css: &str) -> NodeId {
+    let root = doc.root_node().id;
+    let mut m = doc.mutate();
+    let html = m.create_element(qual("html"), vec![]);
+    let head = m.create_element(qual("head"), vec![]);
+    let style = m.create_element(qual("style"), vec![]);
+    let body = m.create_element(qual("body"), vec![]);
+    m.append_children(root, &[html]);
+    m.append_children(html, &[head, body]);
+    m.append_children(head, &[style]);
+    let css = m.create_text_node(&format!("{BASE_CSS}\n{bundle_css}"));
+    m.append_children(style, &[css]);
+    body
+}
