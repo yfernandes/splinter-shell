@@ -14,6 +14,7 @@ use smithay_client_toolkit::seat::keyboard::{KeyEvent, Keysym};
 use smithay_client_toolkit::seat::pointer::AxisScroll;
 
 use super::dom::{attr_qual, js_id, qual, rust_id};
+use super::page::HookRun;
 use super::{Bundle, JsPage, font_context, new_document, transformed_rect};
 use crate::ime::{Edit, Field};
 use crate::input::{Clock, CursorIcon, key_event, pointer_event, wheel_event};
@@ -124,6 +125,59 @@ fn a_bundle_that_cannot_start_reports_why() {
         let rest = hooks.into_iter().filter(|&name| name != missing);
         let js: String = rest.chain(["start"]).map(export).collect();
         assert!(error(&js).contains(&format!("`{missing}`")), "{missing}");
+    }
+}
+
+/// Hooks that throw after asking to be called again right away.
+#[test]
+fn hooks_that_throw_report_failure_whatever_they_asked_for() {
+    let js = "export function start() { __wake(0); __frame(true); }
+              export function dispatch() { return 0; }
+              export function runTimers() { __wake(__now() + 1); __flush(); throw new Error('timers'); }
+              export function runFrame() { __frame(true); throw new Error('frame'); }";
+    let mut page = start_script(js).expect("mount");
+    let run = page.run_timers();
+    assert!(run.failed && run.dirty);
+    assert!(page.run_frame(at(0)).failed);
+}
+
+/// The callbacks of a frame hook that threw are still waiting, so it has to be called again.
+#[test]
+fn a_hook_that_fails_once_recovers() {
+    let js = "let calls = 0;
+              export function start() { __frame(true); }
+              export function dispatch() { return 0; }
+              export function runTimers() { __wake(-1); }
+              export function runFrame() {
+                  if (++calls === 1) throw new Error('once');
+                  __frame(false);
+              }";
+    let mut page = start_script(js).expect("mount");
+    assert!(page.run_frame(at(0)).failed);
+    assert!(page.wants_frame());
+    assert_eq!(page.run_frame(at(100)), HookRun::default());
+    assert!(!page.wants_frame());
+}
+
+/// A hook that returns but leaves its deadline in the past would be called again at once.
+#[test]
+fn a_timer_hook_that_leaves_its_deadline_overdue_failed() {
+    let js = "export function start() { __wake(0); }
+              export function dispatch() { return 0; }
+              export function runTimers() {}
+              export function runFrame() {}";
+    let mut page = start_script(js).expect("mount");
+    assert!(page.run_timers().failed);
+}
+
+#[test]
+fn deadlines_a_clock_cannot_hold_mean_never() {
+    let page = counter();
+    for deadline in ["Infinity", "NaN", "1e300", "-1", "-Infinity"] {
+        eval::<()>(&page, "__wake(5)");
+        assert_eq!(page.next_timer(), Some(Duration::from_millis(5)));
+        eval::<()>(&page, &format!("__wake({deadline})"));
+        assert_eq!(page.next_timer(), None, "{deadline}");
     }
 }
 
@@ -434,10 +488,10 @@ impl Osd {
             }
             let mut dirty = false;
             if self.page.next_timer().is_some_and(|due| due <= next) {
-                dirty |= self.page.run_timers();
+                dirty |= self.page.run_timers().dirty;
             }
             let now = self.clock.now();
-            dirty |= self.page.run_frame(now);
+            dirty |= self.page.run_frame(now).dirty;
             if dirty || self.page.doc.borrow().is_animating() {
                 self.page.resolve(now);
                 self.paints += 1;

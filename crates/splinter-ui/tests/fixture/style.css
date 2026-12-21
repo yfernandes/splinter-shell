@@ -3,13 +3,14 @@
 .counter:hover { background-color: #585b70; }
 
 .rail {
-  display: flex; flex-direction: column; align-items: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
   width: 48px; height: 100%; background-color: #191114;
 }
 .workspaces { display: flex; flex-direction: column; }
 .workspace { width: 24px; height: 24px; color: #808080; transition: color 200ms; }
 .workspace.active { color: #541d34; }
-.power { position: relative; width: 32px; height: 32px; }
+.toggle { cursor: pointer; }
+.power { position: relative; width: 32px; height: 32px; cursor: pointer; }
 .overlay { position: absolute; inset: 0; opacity: 0; transition: opacity 200ms; }
 .overlay.hovered { opacity: 0.08; }
 .icon { display: block; font-family: "Fixture Icons"; font-size: 24px; }

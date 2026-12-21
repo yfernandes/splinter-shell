@@ -52,11 +52,21 @@ pub fn new_document(
     })
 }
 
+/// What came of calling one of the bundle's hooks.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct HookRun {
+    /// The document needs a new frame.
+    pub dirty: bool,
+    /// The hook didn't do its job. Calling it again at once would likely fail again.
+    pub failed: bool,
+}
+
 /// A host-built `<html><head><style/></head><body/></html>` shell, with `<body>` as the
 /// `root` the bundle mounts into.
 pub struct JsPage {
     pub doc: Rc<RefCell<BaseDocument>>,
-    pub body: NodeId,
+    #[cfg(test)]
+    pub(super) body: NodeId,
     pub(super) host: JsHost,
     events: JsEvents,
     /// The field the input method last put a preedit in.
@@ -80,6 +90,7 @@ impl JsPage {
         let events = host.events();
         Ok(Self {
             doc,
+            #[cfg(test)]
             body,
             host,
             events,
@@ -249,9 +260,14 @@ impl JsPage {
         self.host.state.wake.get()
     }
 
-    /// Run the JS timers that are due. Returns whether the document needs a new frame.
-    pub fn run_timers(&mut self) -> bool {
-        self.enter("runTimers", ())
+    /// Run the JS timers that are due.
+    pub fn run_timers(&mut self) -> HookRun {
+        let started = self.host.state.clock.elapsed();
+        let mut run = self.enter("runTimers", ());
+        // A working hook runs everything that was due, so its next deadline is later: even a
+        // zero delay counts from the moment JS asks for it.
+        run.failed |= self.next_timer().is_some_and(|due| due <= started);
+        run
     }
 
     /// Whether `requestAnimationFrame` callbacks are waiting for a frame callback.
@@ -259,21 +275,33 @@ impl JsPage {
         self.host.state.frame_wanted.get()
     }
 
-    /// Run the `requestAnimationFrame` callbacks for the frame at `now`. Returns whether
-    /// the document needs a new frame.
-    pub fn run_frame(&mut self, now: Timestamp) -> bool {
-        self.wants_frame() && self.enter("runFrame", (now.since_origin().as_secs_f64() * 1000.0,))
+    /// Run the `requestAnimationFrame` callbacks for the frame at `now`.
+    pub fn run_frame(&mut self, now: Timestamp) -> HookRun {
+        // Calling the hook uses up the request.
+        if !self.host.state.frame_wanted.replace(false) {
+            return HookRun::default();
+        }
+        let run = self.enter("runFrame", (now.since_origin().as_secs_f64() * 1000.0,));
+        if run.failed {
+            // The callbacks may still be waiting, so the caller can try again.
+            self.host.state.frame_wanted.set(true);
+        }
+        run
     }
 
-    /// Call into the bundle. Returns whether the document needs a new frame.
-    fn enter<A>(&mut self, name: &str, args: A) -> bool
+    /// Call into the bundle.
+    fn enter<A>(&mut self, name: &str, args: A) -> HookRun
     where
         A: for<'js> IntoArgs<'js>,
     {
-        if let Err(err) = self.host.call(name, args) {
+        let result = self.host.call(name, args);
+        if let Err(err) = &result {
             tracing::warn!("{err}");
         }
-        self.host.take_dirty()
+        HookRun {
+            dirty: self.host.take_dirty(),
+            failed: result.is_err(),
+        }
     }
 
     /// Advance CSS animations to `now`, then run style and layout.
