@@ -64,6 +64,12 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-21 20:43 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-21T20:43:48.932Z kind=comment -->
+
+For W0-19: call App::pump_bus every loop turn after after_dispatch; its contract is in the rustdoc. App and ShellSurface bus code compiles but has not run in a live Wayland session, so check it there, including closing a surface from a bus message. busReceive is optional in the host (one warning if missing); the Svelte preset requires it. docs/sdk.md does not say so yet.
+
 ### History
 
 - 2026-12-17T02:53:54.800Z — task created by human
