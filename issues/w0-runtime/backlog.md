@@ -33,13 +33,13 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 - [x] [W0-02](done/2026-12-17-w0-02-envelope-codec-and-channel-names.md) Envelope codec and channel names — `c1`, done
 - [x] [W0-03](done/2026-12-17-w0-03-schema-registry-and-shell-channels.md) Schema registry and shell channels — `c2`, done
 - [x] [W0-04](done/2026-12-18-w0-04-broker-core.md) Broker core — `c2`, done
-- [ ] [W0-05](w0-05-subscriber-counts-and-service-hooks.md) Subscriber counts and service hooks — `c2`, ready-for-agent
+- [x] [W0-05](done/2026-12-21-w0-05-subscriber-counts-and-service-hooks.md) Subscriber counts and service hooks — `c2`, done
 - [x] [W0-06](done/2026-12-18-w0-06-generated-typescript-channel-types.md) Generated TypeScript channel types — `c2`, done
 - [x] [W0-07](done/2026-12-18-w0-07-sdk-package-scaffold.md) SDK package scaffold — `c1`, done
 - [x] [W0-08](done/2026-12-18-w0-08-sdk-bus-client-on-the-host-transport.md) SDK bus client on the host transport — `c1`, done
 - [x] [W0-09](done/2026-12-18-w0-09-sdk-dom-host-environment.md) SDK DOM host environment — `c1`, done
 - [ ] [W0-10](w0-10-sdk-svelte-renderer-and-vite-preset.md) SDK Svelte renderer and Vite preset — `c2`, ready-for-agent
-- [ ] [W0-11](w0-11-move-the-js-host-and-renderers-into-splinter-ui.md) Move the JS host and renderers into splinter-ui — `c3`, ready-for-agent
+- [x] [W0-11](done/2026-12-21-w0-11-move-the-js-host-and-renderers-into-splinter-ui.md) Move the JS host and renderers into splinter-ui — `c3`, done
 - [ ] [W0-12](w0-12-split-the-spike-main-into-surface-modules.md) Split the spike main into surface modules — `c3`, `live-session`, ready-for-agent
 - [ ] [W0-13](w0-13-bus-bridge-in-the-js-host.md) Bus bridge in the JS host — `c3`, ready-for-agent
 - [x] [W0-14](done/2026-12-18-w0-14-config-structs-and-validation.md) Config structs and validation — `c1`, done
