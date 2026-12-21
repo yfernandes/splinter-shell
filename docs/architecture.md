@@ -103,6 +103,10 @@ services.
 - **Channels** are dotted, service-first (`hyprland.workspaces`). A trailing `.*` subscribes to a
   prefix. The SPP adapter controls public `ext.<alias>.*` projections.
 - **Native state events** are last-value cached; a new subscriber gets the cached value at once.
+- **Ephemeral events** report something that happened: `notifications.posted`,
+  `notifications.closed`, `image.ready`, `fs.changed`. The schema marks them. Only current
+  subscribers get them, and nothing is published on them when their service fails (decided
+  2026-12-21).
 - **Commands** are request/reply with a correlation id; the SDK times out after 5 s.
 - **Native schema.** Rust types (serde) are the source of truth. TypeScript types are generated
   from them (`ts-rs`), so a wrong channel or payload fails to compile in the UI and is
@@ -159,7 +163,7 @@ The framework owns no config namespace (zig-shell M17, kept). `app_id` from `she
 
 ## Failure handling
 
-- A service panic or backend loss marks its channels unavailable; it does not take down the
+- A service panic or backend loss marks its state channels unavailable; it does not take down the
   process. Services restart with backoff where that makes sense (Hyprland socket, D-Bus names).
 - A JS exception in a handler or timer is logged with the surface name; the surface keeps its last
   frame. If its script can't start, hangs or runs out of memory, the surface is rebuilt and picks

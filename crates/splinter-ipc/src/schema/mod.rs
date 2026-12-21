@@ -79,6 +79,9 @@ impl std::error::Error for SchemaError {}
 pub struct EventSpec {
     /// Exact event channel name, or `prefix.*` for names the shell defines.
     pub channel: &'static str,
+    /// Whether an event reports something that happened, rather than how things are now.
+    /// The broker doesn't keep such an event for later subscribers.
+    pub ephemeral: bool,
     validate: fn(&Value) -> Result<(), serde_json::Error>,
     pub(crate) register_ts: crate::types::RegisterTypeFn,
     #[cfg(test)]
@@ -147,17 +150,30 @@ impl CommandSpec {
     }
 }
 
-/// Registers an event channel and its Rust payload type.
+/// Registers a state channel and its Rust payload type. Each event replaces the last one.
 pub const fn event<T>(channel: &'static str) -> EventSpec
 where
     T: Serialize + DeserializeOwned + TS + 'static,
 {
     EventSpec {
         channel,
+        ephemeral: false,
         validate: deserialize_value::<T>,
         register_ts: crate::types::register_type::<T>,
         #[cfg(test)]
         inspect: tests::inspect_type::<T>,
+    }
+}
+
+/// Registers a channel for things that happen, such as a notification arriving. Only clients
+/// subscribed at that moment get the event.
+pub const fn ephemeral<T>(channel: &'static str) -> EventSpec
+where
+    T: Serialize + DeserializeOwned + TS + 'static,
+{
+    EventSpec {
+        ephemeral: true,
+        ..event::<T>(channel)
     }
 }
 
@@ -235,6 +251,11 @@ pub fn find_event(channel: &str) -> Option<&'static EventSpec> {
     events().find(|spec| spec.channel == channel).or_else(|| {
         events().find(|spec| covers(spec.channel, channel) && !is_command_channel(channel))
     })
+}
+
+/// Returns `true` if `channel` is a registered event channel whose events are not kept.
+pub fn is_ephemeral(channel: &str) -> bool {
+    find_event(channel).is_some_and(|spec| spec.ephemeral)
 }
 
 fn covers(pattern: &str, channel: &str) -> bool {
@@ -1019,5 +1040,25 @@ mod tests {
 
         let reply_err = validate_reply("unknown.cmd", &json!({"ok": true})).unwrap_err();
         assert_eq!(reply_err.code, ErrorCode::UnknownCommand);
+    }
+
+    #[test]
+    fn only_things_that_happen_are_ephemeral() {
+        let mut names: Vec<&str> = events()
+            .filter(|spec| spec.ephemeral)
+            .map(|spec| spec.channel)
+            .collect();
+        names.sort_unstable();
+        assert_eq!(
+            names,
+            [
+                "fs.changed",
+                "image.ready",
+                "notifications.closed",
+                "notifications.posted"
+            ]
+        );
+        assert!(!super::is_ephemeral("ui.drawer"));
+        assert!(!super::is_ephemeral("no.such"));
     }
 }

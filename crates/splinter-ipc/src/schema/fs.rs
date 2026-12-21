@@ -4,9 +4,9 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::shell::OkReply;
-use super::{CommandSpec, EventSpec, command, event};
+use super::{CommandSpec, EventSpec, command, ephemeral};
 
-pub(super) const EVENTS: &[EventSpec] = &[event::<FsChangedEvent>("fs.changed")];
+pub(super) const EVENTS: &[EventSpec] = &[ephemeral::<FsChangedEvent>("fs.changed")];
 
 pub(super) const COMMANDS: &[CommandSpec] = &[
     command::<FsListArgs, FsListReply>("fs.list"),
