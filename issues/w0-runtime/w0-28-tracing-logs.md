@@ -64,6 +64,12 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-21 18:49 UTC — comment — human
+
+<!-- docket:note id=note-2026-12-21T18:49:22.412Z kind=comment -->
+
+From W0-11: everything through __log and console.*, including console.error and exceptions from listeners, timers and frames, is logged at info with target splinter_ui::js::console. A warn filter would hide shell exceptions, so pass the level through. Messages also lack the surface name; a span around calls into JsPage would add it.
+
 ### History
 
 - 2026-12-17T02:53:56.931Z — task created by human
