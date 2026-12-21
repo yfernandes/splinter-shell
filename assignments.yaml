@@ -757,7 +757,7 @@
   lease_until: 2026-12-21T20:14:39.148Z
   released_at: 2026-12-21T18:17:25.389Z
 - task_id: --help
-  status: active
+  status: released
   owner: human
   owner_type: human
   agent_id: null
@@ -765,4 +765,4 @@
   branch: null
   claimed_at: 2026-12-21T18:38:55.369Z
   lease_until: null
-  released_at: null
+  released_at: 2026-12-21T18:39:09.095Z
