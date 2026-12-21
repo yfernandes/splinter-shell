@@ -33,7 +33,7 @@ Every Caelestia feature is covered by the core or possible as a plugin, and zig-
 In delivery order. `needs-info` tasks name what they wait for. `./task next` does not check dependencies: an agent has to check "After" in the issue before claiming.
 
 - [ ] [W3-01](w3-01-schema-for-toplevels-idle-and-auth.md) Schema for toplevels idle and auth — `c1`, ready-for-agent
-- [ ] [W3-02](w3-02-schema-for-desktop-and-media-services.md) Schema for desktop and media services — `c1`, ready-for-agent
+- [x] [W3-02](done/2026-12-18-w3-02-schema-for-desktop-and-media-services.md) Schema for desktop and media services — `c1`, done
 - [ ] [W3-03](w3-03-schema-for-channels-new-in-splinter.md) Schema for channels new in Splinter — `c2`, ready-for-agent
 - [ ] [W3-04](w3-04-toplevels.md) Toplevels — `c2`, `live-session`, ready-for-agent
 - [ ] [W3-05](w3-05-idle-state.md) Idle state — `c2`, `live-session`, ready-for-agent
@@ -46,7 +46,7 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 - [ ] [W3-12](w3-12-polkit-agent.md) Polkit agent — `c3`, `live-session`, ready-for-agent
 - [ ] [W3-13](w3-13-greetd-reducer.md) Greetd reducer — `c1`, ready-for-agent
 - [ ] [W3-14](w3-14-greetd-service.md) Greetd service — `c2`, ready-for-agent
-- [ ] [W3-15](w3-15-app-sorting-and-exec-parsing.md) App sorting and exec parsing — `c1`, ready-for-agent
+- [x] [W3-15](done/2026-12-18-w3-15-app-sorting-and-exec-parsing.md) App sorting and exec parsing — `c1`, done
 - [ ] [W3-16](w3-16-app-index-and-launch.md) App index and launch — `c2`, ready-for-agent
 - [ ] [W3-17](w3-17-filesystem-service.md) Filesystem service — `c2`, ready-for-agent
 - [ ] [W3-18](w3-18-image-cache.md) Image cache — `c2`, ready-for-agent

@@ -32,20 +32,20 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 - [x] [W0-01](done/2026-12-17-w0-01-workspace-dependencies-and-crate-scaffolding.md) Workspace dependencies and crate scaffolding — `c1`, done
 - [x] [W0-02](done/2026-12-17-w0-02-envelope-codec-and-channel-names.md) Envelope codec and channel names — `c1`, done
 - [x] [W0-03](done/2026-12-17-w0-03-schema-registry-and-shell-channels.md) Schema registry and shell channels — `c2`, done
-- [ ] [W0-04](w0-04-broker-core.md) Broker core — `c2`, ready-for-agent
+- [x] [W0-04](done/2026-12-18-w0-04-broker-core.md) Broker core — `c2`, done
 - [ ] [W0-05](w0-05-subscriber-counts-and-service-hooks.md) Subscriber counts and service hooks — `c2`, ready-for-agent
-- [ ] [W0-06](w0-06-generated-typescript-channel-types.md) Generated TypeScript channel types — `c2`, ready-for-agent
-- [ ] [W0-07](w0-07-sdk-package-scaffold.md) SDK package scaffold — `c1`, ready-for-agent
-- [ ] [W0-08](w0-08-sdk-bus-client-on-the-host-transport.md) SDK bus client on the host transport — `c1`, ready-for-agent
-- [ ] [W0-09](w0-09-sdk-dom-host-environment.md) SDK DOM host environment — `c1`, ready-for-agent
+- [x] [W0-06](done/2026-12-18-w0-06-generated-typescript-channel-types.md) Generated TypeScript channel types — `c2`, done
+- [x] [W0-07](done/2026-12-18-w0-07-sdk-package-scaffold.md) SDK package scaffold — `c1`, done
+- [x] [W0-08](done/2026-12-18-w0-08-sdk-bus-client-on-the-host-transport.md) SDK bus client on the host transport — `c1`, done
+- [x] [W0-09](done/2026-12-18-w0-09-sdk-dom-host-environment.md) SDK DOM host environment — `c1`, done
 - [ ] [W0-10](w0-10-sdk-svelte-renderer-and-vite-preset.md) SDK Svelte renderer and Vite preset — `c2`, ready-for-agent
 - [ ] [W0-11](w0-11-move-the-js-host-and-renderers-into-splinter-ui.md) Move the JS host and renderers into splinter-ui — `c3`, ready-for-agent
 - [ ] [W0-12](w0-12-split-the-spike-main-into-surface-modules.md) Split the spike main into surface modules — `c3`, `live-session`, ready-for-agent
 - [ ] [W0-13](w0-13-bus-bridge-in-the-js-host.md) Bus bridge in the JS host — `c3`, ready-for-agent
-- [ ] [W0-14](w0-14-config-structs-and-validation.md) Config structs and validation — `c1`, ready-for-agent
-- [ ] [W0-15](w0-15-config-paths-and-shell-resolution.md) Config paths and shell resolution — `c1`, ready-for-agent
-- [ ] [W0-16](w0-16-manifest-file-loading.md) Manifest file loading — `c1`, ready-for-agent
-- [ ] [W0-17](w0-17-config-layering-and-merge.md) Config layering and merge — `c1`, ready-for-agent
+- [x] [W0-14](done/2026-12-18-w0-14-config-structs-and-validation.md) Config structs and validation — `c1`, done
+- [x] [W0-15](done/2026-12-18-w0-15-config-paths-and-shell-resolution.md) Config paths and shell resolution — `c1`, done
+- [x] [W0-16](done/2026-12-18-w0-16-manifest-file-loading.md) Manifest file loading — `c1`, done
+- [x] [W0-17](done/2026-12-18-w0-17-config-layering-and-merge.md) Config layering and merge — `c1`, done
 - [ ] [W0-18](w0-18-services-thread-and-servicectx.md) Services thread and ServiceCtx — `c3`, ready-for-agent
 - [ ] [W0-19](w0-19-binary-wiring-and-main-loop.md) Binary wiring and main loop — `c3`, `live-session`, ready-for-agent
 - [ ] [W0-20](w0-20-surfaces-from-config-on-every-output.md) Surfaces from config on every output — `c3`, `live-session`, ready-for-agent
@@ -63,5 +63,6 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 - [ ] [W0-32](w0-32-run-the-svelte-shell-bar-and-osd.md) Run the svelte-shell bar and OSD — `c2`, `live-session`, ready-for-agent
 - [ ] [W0-33](w0-33-large-and-scaled-surface-check.md) Large and scaled surface check — `human`, `live-session`, ready-for-human
 - [ ] [W0-34](w0-34-wave-0-exit-and-memory-gate.md) Wave 0 exit and memory gate — `human`, `live-session`, ready-for-human
-- [ ] [W0-35](w0-35-shared-ui-state-channel.md) Shared UI state channel — `c1`, ready-for-agent
+- [x] [W0-35](done/2026-12-18-w0-35-shared-ui-state-channel.md) Shared UI state channel — `c1`, done
 - [ ] [W0-36](w0-36-js-crash-restart.md) JS crash restart — `c3`, `live-session`, ready-for-agent
+- [ ] [W0-37](w0-37-generic-payload-types-in-the-ts-generator.md) Generic payload types in the TS generator — ready-for-agent

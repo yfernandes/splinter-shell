@@ -43,3 +43,5 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 - [ ] [W2-12](w2-12-svelte-shell-popouts-and-tray-menus.md) Svelte-shell popouts and tray menus — `c2`, `live-session`, ready-for-agent
 - [ ] [W2-13](w2-13-wave-2-exit-and-memory-gate.md) Wave 2 exit and memory gate — `human`, `live-session`, ready-for-human
 - [ ] [W2-14](w2-14-merged-shape-element.md) Merged shape element — `c3`, `live-session`, ready-for-agent
+- [ ] [W2-15](w2-15-spp-package-resolution-and-config-migration.md) SPP package resolution and config migration — ready-for-agent
+- [ ] [W2-16](w2-16-spp-frontend-bridge-and-transient-events.md) SPP frontend bridge and transient events — ready-for-agent
