@@ -78,6 +78,12 @@ Owns: `fs.changed`, `fs.list`, `fs.watch`, `fs.unwatch`
 
 ### Implementation Notes
 
+#### 2026-12-21 20:03 UTC — comment — human
+
+<!-- docket:note id=note-2026-12-21T20:03:35.945Z kind=comment -->
+
+fs.changed and image.ready are ephemeral in the schema since 25da7e2: declare yours with Service::ephemeral. Not replayed to late subscribers, and nothing is published on them after a crash.
+
 ### History
 
 - 2026-12-17T02:54:05.115Z — task created by human
