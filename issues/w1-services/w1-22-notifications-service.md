@@ -85,6 +85,12 @@ Owns: `notifications.posted`, `notifications.closed`, `notifications.invoke`, `n
 
 Blocked on a small decision from W0-18: every declared event needs an unavailable payload today, so a crash would publish a fake-looking notifications.posted and notifications.closed. Recommendation: let a service declare a one-off event without one. Also applies to image.ready and fs.changed.
 
+#### 2026-12-21 20:03 UTC — comment — human
+
+<!-- docket:note id=note-2026-12-21T20:03:35.895Z kind=comment -->
+
+Unblocked, supersedes the earlier note. Decided by Yago 2026-12-21, done in 25da7e2: notifications.posted and notifications.closed are ephemeral in the schema. Declare them with Service::ephemeral; they are not replayed to late subscribers and a crash publishes nothing on them. If shells need the current notifications, add a separate state channel.
+
 ### History
 
 - 2026-12-17T02:54:00.775Z — task created by human
