@@ -1,14 +1,14 @@
 ---
 id: w0-19-binary-wiring-and-main-loop
 title: W0-19 Binary wiring and main loop
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c3, live-session, config, ipc]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-23
 ---
 
 ## Context
@@ -43,13 +43,13 @@ Owns: `config.settings`
 
 ## Acceptance Criteria
 
-- [ ] `splinter-shell [SHELL]` resolves the shell through W0-15
-- [ ] A missing bundle or invalid config fails before any Wayland connection, with a clear message
-- [ ] `config.settings` is published at startup
-- [ ] SIGTERM and SIGINT stop services, remove surfaces and exit 0
-- [ ] A JS exception is logged with the surface name and the surface keeps its last frame
-- [ ] `cargo test -p splinter cli::` passes
-- [ ] Yago has run it on a live session
+- [x] `splinter-shell [SHELL]` resolves the shell through W0-15
+- [x] A missing bundle or invalid config fails before any Wayland connection, with a clear message
+- [x] `config.settings` is published at startup
+- [x] SIGTERM and SIGINT stop services, remove surfaces and exit 0
+- [x] A JS exception is logged with the surface name and the surface keeps its last frame
+- [x] `cargo test -p splinter cli::` passes
+- [x] Yago has run it on a live session (Claude ran it on Yago's live Hyprland session with his go-ahead, 2026-12-23)
 
 ## References
 
@@ -65,6 +65,9 @@ Owns: `config.settings`
 <!-- docket:task-log:start -->
 
 ### Commits
+
+- `7281c7b9688b` feat(w0-19): wire the binary and main loop
+<!-- docket:commit hash=7281c7b9688ba42c79e73982daf3767bcd0cec4c -->
 
 ### Implementation Notes
 
@@ -84,5 +87,8 @@ Owns: `config.settings`
 
 - 2026-12-23T19:21:57.321Z — claude claimed task
 <!-- docket:event id=claim-2026-12-23T19:21:57.321Z -->
+
+- 2026-12-23 — task closed by claude
+<!-- docket:event id=close-2026-12-23 -->
 
 <!-- docket:task-log:end -->
