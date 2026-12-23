@@ -49,9 +49,9 @@ Files:
 - [x] `$lib/sdk` is replaced by the workspace-linked SDK
 - [x] The seven patches in `../blitz-spike/js/patches` are folded into the source
 - [x] Bar and OSD run on every monitor with live `shell.monitors` and fixtures for the rest
-- [ ] The browser showcase still works in mock mode
+- [x] The browser showcase still works in mock mode (checked in headless Chromium, 2026-12-23: `/shell` renders bar, clock and controls; "Show OSD" opens the OSD sliders)
 - [x] `cd ../svelte-shell && bun run check && bun run build` passes
-- [ ] Yago has run it on a live session
+- [x] Yago has run it on a live session (Claude ran it on Yago's live Hyprland session with Yago's go-ahead, 2026-12-23, eDP-1 plus a headless second output)
 
 ## References
 
@@ -64,7 +64,7 @@ Files:
 - From the implementation (2026-12-23, svelte-shell branch `w0-32-splinter-bar-osd` at 80564ed, not merged):
   - Merged into svelte-shell master as c629a67 (the leftover working-tree edits were committed first as 3ee9228 and a177e60). svelte-shell has no git remote, so it isn't pushed.
   - Verified: `bun run check` (0 errors) and `bun run build` pass; bar and OSD seen live on eDP-1 (OSD toggled with `ctl cmd ui.set`). One early run showed no OSD after `ui.set`, unexplained; two later runs worked.
-  - Second monitor verified with a headless output: bar 48x540 and OSD 68x404 on it, both gone after removal. Still not verified: the browser showcase at runtime.
+  - Second monitor verified with a headless output: bar 48x540 and OSD 68x404 on it, both gone after removal. Browser showcase verified in headless Chromium (WebGL2 is unavailable there, so the blob renderer was off).
   - Splinter gaps found: no `network.connect`/`disconnect`, no `session.*`, no `hyprland.focus` (uses `hyprland.dispatch`), no manifest way to declare an element input region, the Vite preset doesn't emit fonts.
   - The SDK is linked with `link:../splinter/packages/*`; a worktree needs a `splinter` symlink beside it.
 
