@@ -6,6 +6,7 @@
 mod app;
 mod backend;
 mod crash;
+mod fractional;
 mod frames;
 mod headless;
 mod ime;
@@ -13,6 +14,7 @@ mod input;
 mod js;
 mod outputs;
 mod reload;
+mod scale;
 mod seat;
 mod shm;
 mod surface;
