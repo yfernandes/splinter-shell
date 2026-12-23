@@ -1,11 +1,11 @@
 ---
 id: w0-33-large-and-scaled-surface-check
 title: W0-33 Large and scaled surface check
-status: in-progress
+status: open
 priority: P2
-owner: claude
-owner_type: agent
-agent_id: claude
+owner: human
+owner_type: human
+agent_id: null
 tags: [w0-runtime, human, live-session, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -76,5 +76,8 @@ Files:
 
 - 2026-12-23T23:07:16.269Z — claude claimed task
 <!-- docket:event id=claim-2026-12-23T23:07:16.269Z -->
+
+- 2026-12-23T23:36:06.145Z — claude released task
+<!-- docket:event id=release-2026-12-23T23:36:06.145Z -->
 
 <!-- docket:task-log:end -->

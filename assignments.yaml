@@ -1043,7 +1043,7 @@
   lease_until: 2026-12-24T03:21:59.530Z
   released_at: 2026-12-23T22:36:27.699Z
 - task_id: w0-33-large-and-scaled-surface-check
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1053,4 +1053,4 @@
   base_commit: cfdaa69cab3eccb3e6bde8251e39845bd42f4eee
   claimed_at: 2026-12-23T23:07:16.269Z
   lease_until: 2026-12-24T04:07:16.259Z
-  released_at: null
+  released_at: 2026-12-23T23:36:06.145Z
