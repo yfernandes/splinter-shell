@@ -36,11 +36,13 @@ use smithay_client_toolkit::{
     shm::{Shm, ShmHandler},
 };
 use splinter_ipc::broker::{Broker, Outbound};
+use splinter_ipc::schema::shell::MonitorList;
 
 use crate::backend::Renderer;
 use crate::ime::Edit;
 use crate::input::{self, Clock};
 use crate::js::{Bundle, Bus};
+use crate::outputs::{OutputRecord, monitor_list, monitors_payload};
 use crate::seat::SeatInput;
 use crate::surface::{ShellSurface, SurfaceSpec};
 use crate::surfaces::{self, OutputSlot, SurfaceConfig};
@@ -96,6 +98,8 @@ pub struct App {
     pub(crate) bus: Rc<Bus>,
     /// The last [`pump_bus`](Self::pump_bus) left something for the next turn.
     bus_behind: bool,
+    /// The last `shell.monitors` list handed out by [`App::take_monitors`].
+    monitors_sent: Option<MonitorList>,
 
     /// The first seat's devices, each with the seat it belongs to. The text input goes with the
     /// keyboard.
@@ -153,6 +157,7 @@ impl App {
             clock,
             bus: Rc::default(),
             bus_behind: false,
+            monitors_sent: None,
             keyboard: None,
             pointer: None,
             input: SeatInput::new(),
@@ -237,6 +242,25 @@ impl App {
                 tracing::error!("surfaces.{name}: {err}");
             }
         }
+    }
+
+    /// The `shell.monitors` payload if the connected outputs differ from the last one returned:
+    /// the first call, and after an output was added, changed or removed. Publish it on the
+    /// broker as `shell.monitors`.
+    pub fn take_monitors(&mut self) -> Option<serde_json::Value> {
+        let records: Vec<OutputRecord> = self
+            .output_state
+            .outputs()
+            .filter_map(|output| self.output_state.info(&output))
+            .map(|info| OutputRecord::from(&info))
+            .collect();
+        let list = monitor_list(&records);
+        if self.monitors_sent.as_ref() == Some(&list) {
+            return None;
+        }
+        let payload = monitors_payload(&list);
+        self.monitors_sent = Some(list);
+        Some(payload)
     }
 
     /// Whether the shell is done: it closed every surface it had. Unplugging every output
