@@ -9,6 +9,7 @@ mod frames;
 mod ime;
 mod input;
 mod js;
+mod outputs;
 mod seat;
 mod shm;
 mod surface;

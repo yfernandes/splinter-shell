@@ -287,6 +287,12 @@ fn run_loop(
             .dispatch(app.timeout(), &mut app)
             .map_err(|e| RunError(format!("event loop: {e}")))?;
         app.after_dispatch();
+        // Every add, change and removal of an output; the first turn publishes the start state.
+        if let Some(monitors) = app.take_monitors()
+            && let Err(err) = broker.publish("shell.monitors", monitors)
+        {
+            tracing::warn!("publishing shell.monitors: {err}");
+        }
         while let Some(message) = inbox.borrow_mut().pop_front() {
             services.apply(broker, message);
         }
