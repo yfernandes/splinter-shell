@@ -1,14 +1,14 @@
 ---
 id: w0-32-run-the-svelte-shell-bar-and-osd
 title: W0-32 Run the svelte-shell bar and OSD
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c2, live-session, sdk, ui]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-23
 ---
 
 ## Context
@@ -74,6 +74,9 @@ Files:
 
 ### Commits
 
+- `80564edbe2e3` feat(w0-32): run the bar and OSD on Splinter
+<!-- docket:commit hash=80564edbe2e3ca21d9fce9ac4d883371d0ff2352 -->
+
 ### Implementation Notes
 
 ### History
@@ -95,5 +98,8 @@ Files:
 
 - 2026-12-23T23:42:39.241Z — claude claimed task
 <!-- docket:event id=claim-2026-12-23T23:42:39.241Z -->
+
+- 2026-12-23 — task closed by claude
+<!-- docket:event id=close-2026-12-23 -->
 
 <!-- docket:task-log:end -->
