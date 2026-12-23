@@ -910,3 +910,15 @@
   claimed_at: 2026-12-23T19:49:08.653Z
   lease_until: 2026-12-23T23:49:08.646Z
   released_at: 2026-12-23T20:05:04.333Z
+- task_id: w0-24-ipc-socket-server
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w0-24
+  branch: w0-24-socket-server
+  claim_id: 0e87f738-9b8c-4ad2-9b07-7fdec631ea28
+  base_commit: 83802f8f93c813f9697820e636e011673fe6d3c2
+  claimed_at: 2026-12-23T20:05:42.127Z
+  lease_until: 2026-12-24T00:05:42.116Z
+  released_at: null
