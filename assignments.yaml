@@ -971,7 +971,7 @@
   lease_until: 2026-12-24T00:54:45.781Z
   released_at: 2026-12-23T21:17:13.308Z
 - task_id: w0-31-minimal-example-shell
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -981,7 +981,7 @@
   base_commit: 3931598e423c534ad268b350d8e6ccc21816a6ea
   claimed_at: 2026-12-23T21:28:53.717Z
   lease_until: 2026-12-24T02:28:53.709Z
-  released_at: null
+  released_at: 2026-12-23T21:43:09.605Z
 - task_id: w0-36-js-crash-restart
   status: active
   owner: claude

@@ -1,14 +1,14 @@
 ---
 id: w0-31-minimal-example-shell
 title: W0-31 Minimal example shell
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c2, sdk]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-23
 ---
 
 ## Context
@@ -66,6 +66,9 @@ Files:
 
 ### Commits
 
+- `87971b1d970d` feat(w0-31): minimal example shell and offscreen test
+<!-- docket:commit hash=87971b1d970d223ae0130efe4f4ed023a284ed72 -->
+
 ### Implementation Notes
 
 ### History
@@ -78,5 +81,8 @@ Files:
 
 - 2026-12-23T21:28:53.717Z — claude claimed task
 <!-- docket:event id=claim-2026-12-23T21:28:53.717Z -->
+
+- 2026-12-23 — task closed by claude
+<!-- docket:event id=close-2026-12-23 -->
 
 <!-- docket:task-log:end -->
