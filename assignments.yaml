@@ -935,7 +935,7 @@
   lease_until: 2026-12-24T00:19:22.182Z
   released_at: 2026-12-23T20:29:19.140Z
 - task_id: w0-27-dev-bundle-watcher
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -945,4 +945,4 @@
   base_commit: f9c0af311d9273015d14fb5085437c5b4b1914ad
   claimed_at: 2026-12-23T20:29:45.400Z
   lease_until: 2026-12-24T00:29:45.393Z
-  released_at: null
+  released_at: 2026-12-23T20:46:16.190Z

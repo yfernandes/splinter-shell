@@ -1,14 +1,14 @@
 ---
 id: w0-27-dev-bundle-watcher
 title: W0-27 Dev bundle watcher
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c2, config]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-23
 ---
 
 ## Context
@@ -68,6 +68,9 @@ Files:
 
 ### Commits
 
+- `377498643930` feat(w0-27): dev bundle watcher publishing dev.changed
+<!-- docket:commit hash=377498643930688f9556e701a69355f5f4beb1ed -->
+
 ### Implementation Notes
 
 ### History
@@ -80,5 +83,8 @@ Files:
 
 - 2026-12-23T20:29:45.400Z — claude claimed task
 <!-- docket:event id=claim-2026-12-23T20:29:45.400Z -->
+
+- 2026-12-23 — task closed by claude
+<!-- docket:event id=close-2026-12-23 -->
 
 <!-- docket:task-log:end -->
