@@ -44,11 +44,11 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] Runs only with `SPLINTER_DEV=1`
-- [ ] 300 ms debounce, as zig-shell
-- [ ] Survives atomic replace and a deleted and recreated `dist/`
-- [ ] Tests use a temporary directory
-- [ ] `cargo test -p splinter-services dev::` passes
+- [x] Runs only with `SPLINTER_DEV=1`
+- [x] 300 ms debounce, as zig-shell
+- [x] Survives atomic replace and a deleted and recreated `dist/`
+- [x] Tests use a temporary directory
+- [x] `cargo test -p splinter-services dev::` passes
 
 ## References
 
@@ -56,6 +56,11 @@ Files:
 
 
 ## Notes
+
+- From the implementation (2026-12-23, 3774986, a0baa73):
+  - The docs named no channel, so this adds an ephemeral `dev.changed { paths }` event (schema in `splinter-ipc`, regenerated TS, one line in `docs/architecture.md`). W0-29 consumes it. Outside the issue's file list, accepted because the docs were silent.
+  - Watches directories, not files. Symlinked bundle files aren't followed. A renamed parent with a new one created in its place goes unseen, since the grandparent isn't watched. `rm -rf dist` plus a rebuild, and a rename of `dist` itself, are handled.
+  - Verified live: touch, a burst of appends and an atomic replace each gave one event; `rm -rf dist` gave none; recreating it gave one event with both files.
 
 ## Task Log
 
