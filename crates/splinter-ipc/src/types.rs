@@ -142,7 +142,12 @@ impl TypeVisitor for TypeCollector<'_> {
                 return;
             }
             match self.named.get(&ident) {
-                Some(existing) if existing.type_id != id => {
+                // Instantiations of one generic type (`Page<A>`, `Page<B>`) share one
+                // declaration (`Page<T>`), so only a different base type is a clash.
+                Some(existing)
+                    if existing.type_id != id
+                        && generic_base(existing.rust_type) != generic_base(rust_type) =>
+                {
                     self.error = Some(TypesError::DuplicateTypeName {
                         name: ident,
                         first: existing.rust_type,
@@ -167,6 +172,13 @@ impl TypeVisitor for TypeCollector<'_> {
         <T as TS>::visit_generics(self);
         <T as TS>::visit_dependencies(self);
     }
+}
+
+/// Rust type path without its generic arguments.
+fn generic_base(rust_type: &str) -> &str {
+    rust_type
+        .split_once('<')
+        .map_or(rust_type, |(base, _)| base)
 }
 
 pub(crate) fn register_type<T: TS + 'static>(
@@ -693,6 +705,43 @@ mod tests {
             TypesError::ReservedTypeName { name, .. } if name == "EventPayloads"
         ));
         assert!(reserved_err.to_string().contains("EventPayloads"));
+    }
+
+    #[test]
+    fn generic_payload_instantiations_share_one_declaration() {
+        #[derive(Serialize, Deserialize, TS)]
+        struct Sink {
+            name: String,
+        }
+
+        #[derive(Serialize, Deserialize, TS)]
+        struct Source {
+            id: u32,
+        }
+
+        #[derive(Serialize, Deserialize, TS)]
+        struct Page<T> {
+            items: Vec<T>,
+            next: Option<u32>,
+        }
+
+        let specs = [
+            event::<Page<Sink>>("test.sinks"),
+            event::<Page<Source>>("test.sources"),
+        ];
+        let generated = render(&specs, &[]).unwrap();
+
+        assert_eq!(generated.matches("export type Page<T> =").count(), 1);
+        assert!(
+            generated.contains("'test.sinks': Page<Sink>;"),
+            "{generated}"
+        );
+        assert!(
+            generated.contains("'test.sources': Page<Source>;"),
+            "{generated}"
+        );
+        assert!(generated.contains("export type Sink ="));
+        assert!(generated.contains("export type Source ="));
     }
 
     #[test]
