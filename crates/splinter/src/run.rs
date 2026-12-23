@@ -192,19 +192,6 @@ fn declared_services(config: &Config) -> Vec<Service> {
     services
 }
 
-fn init_logging(level: config::LogLevel) {
-    let level = match level {
-        config::LogLevel::Debug => tracing::Level::DEBUG,
-        config::LogLevel::Info => tracing::Level::INFO,
-        config::LogLevel::Warn => tracing::Level::WARN,
-        config::LogLevel::Error => tracing::Level::ERROR,
-    };
-    tracing_subscriber::fmt()
-        .with_max_level(level)
-        .with_writer(std::io::stderr)
-        .init();
-}
-
 /// Runs `shell` until its last surface closes or SIGINT/SIGTERM arrives.
 pub fn run(shell: &OsStr) -> Result<(), RunError> {
     let env = Env::from_process().map_err(|e| RunError(format!("reading the environment: {e}")))?;
@@ -212,8 +199,8 @@ pub fn run(shell: &OsStr) -> Result<(), RunError> {
         config,
         app: app_config,
     } = prepare(&env, shell)?;
-    init_logging(config.log_level);
-    tracing::info!(app_id = %config.app_id, "starting");
+    crate::log::init(config.log_level, &config.app_id);
+    tracing::info!("starting");
 
     let mut event_loop: EventLoop<'static, App> =
         EventLoop::try_new().map_err(|e| RunError(format!("creating the event loop: {e}")))?;
