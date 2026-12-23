@@ -49,11 +49,11 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] A test registers two channels whose payloads are two instantiations of one generic type, and generation succeeds
-- [ ] The generated TS typechecks, and each channel's `PayloadOf` resolves to the right instantiation
-- [ ] Two different Rust types with the same name are still refused as a duplicate
-- [ ] The committed `ipc-types.ts` is unchanged, or regenerated in the same commit
-- [ ] `cargo test -p splinter-ipc types::` passes
+- [x] A test registers two channels whose payloads are two instantiations of one generic type, and generation succeeds
+- [x] The generated TS typechecks, and each channel's `PayloadOf` resolves to the right instantiation
+- [x] Two different Rust types with the same name are still refused as a duplicate
+- [x] The committed `ipc-types.ts` is unchanged, or regenerated in the same commit
+- [x] `cargo test -p splinter-ipc types::` passes
 
 ## References
 
@@ -61,6 +61,8 @@ Files:
 - ts-rs 12.0.1: `TS::decl`, `TS::visit_generics`
 
 ## Notes
+
+- From the implementation (2026-12-23, eaa92d2): one generic TS declaration (`Page<T>`) with arguments at each use (`Page<Sink>`). Clashes are now decided on the Rust base path (`type_name` cut at the first `<`), so two different types with one name are still refused. The TS typecheck of the test output was run by hand with tsc; it isn't part of the committed suite.
 
 ## Task Log
 
