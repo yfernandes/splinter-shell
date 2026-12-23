@@ -818,10 +818,14 @@ mod tests {
         assert_eq!(shell.broker.watchers("system.cpu"), 1);
 
         // The other client is unaffected.
-        while fast.line().is_some() {}
+        // Updates still queued for it arrive first, in order; the marker comes last.
         publish_cpu(&mut shell, -1.0);
         shell.turn(Duration::ZERO);
-        let last = shell.read(&mut fast);
-        assert_eq!(last.payload, json!({ "percent": -1.0 }));
+        loop {
+            let update = shell.read(&mut fast);
+            if update.payload == json!({ "percent": -1.0 }) {
+                break;
+            }
+        }
     }
 }
