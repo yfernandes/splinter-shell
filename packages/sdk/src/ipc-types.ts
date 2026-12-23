@@ -380,6 +380,15 @@ path?: string | null, };
 export type ConfigSettings = { [key: string]: unknown };
 
 /**
+ * Published on `dev.changed` once the shell's bundle files have stopped changing.
+ */
+export type DevChangedEvent = { 
+/**
+ * The bundle files (ui, stylesheets, fonts) that changed, sorted, as the shell reads them.
+ */
+paths: Array<string>, };
+
+/**
  * Screen edge targeted by `shell.surface.claim_edge`.
  */
 export type Edge = "left" | "right" | "top" | "bottom";
@@ -1488,6 +1497,7 @@ export type EventPayloads = {
   'bt.devices': BluetoothDeviceList;
   'config.error': ConfigError;
   'config.settings': ConfigSettings;
+  'dev.changed': DevChangedEvent;
   'fs.changed': FsChangedEvent;
   'hyprland.active_window': HyprlandActiveWindow;
   'hyprland.active_workspace': HyprlandActiveWorkspace;

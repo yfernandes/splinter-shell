@@ -30,6 +30,7 @@ schema_modules!(
     audio,
     bluetooth,
     brightness,
+    dev,
     fs,
     hyprland,
     image,
@@ -1052,6 +1053,7 @@ mod tests {
         assert_eq!(
             names,
             [
+                "dev.changed",
                 "fs.changed",
                 "image.ready",
                 "notifications.closed",
