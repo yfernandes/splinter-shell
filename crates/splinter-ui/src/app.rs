@@ -230,6 +230,36 @@ impl App {
         Ok(())
     }
 
+    /// Config reload: manage `configs` instead of the current ones. The instances of the
+    /// surfaces named in `recreate` (changed or removed) are destroyed and, if still configured,
+    /// created again; every other instance keeps its Wayland surface and page. Fails, changing
+    /// nothing, if one of `configs` could never be created.
+    pub fn update_surfaces(
+        &mut self,
+        configs: Vec<SurfaceConfig>,
+        recreate: &[String],
+    ) -> Result<(), String> {
+        let configs = surfaces::creation_order(configs);
+        for config in &configs {
+            config
+                .spec
+                .check(self.layer_shell_version)
+                .map_err(|e| format!("surfaces.{}: {e}", config.spec.name))?;
+        }
+        let gone = |name: &str| {
+            recreate.iter().any(|r| r == name) || !configs.iter().any(|c| c.spec.name == name)
+        };
+        while let Some(index) = self.surfaces.iter().position(|s| gone(s.name())) {
+            self.remove_surface(index);
+        }
+        // A new table gets a new try on the outputs where it was closed.
+        self.dismissed.retain(|(name, _)| !gone(name));
+        self.configs = configs;
+        self.place_surfaces(None);
+        self.bus_behind = true;
+        Ok(())
+    }
+
     /// Handle the `shell.surface.*` commands on `broker` (all but `claim_edge`). They are
     /// applied and answered in [`pump_bus`](Self::pump_bus).
     pub fn register_commands(&mut self, broker: &mut Broker) -> Result<(), String> {

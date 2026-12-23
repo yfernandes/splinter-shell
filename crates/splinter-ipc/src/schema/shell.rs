@@ -23,6 +23,7 @@ pub(super) const COMMANDS: &[CommandSpec] = &[
     command::<SetVisibleArgs, OkReply>("shell.surface.set_visible"),
     command::<UiSetArgs, OkReply>("ui.set"),
     command::<UiToggleArgs, UiToggleReply>("ui.toggle"),
+    command::<ReloadArgs, ReloadReply>("shell.reload"),
 ];
 
 /// Geometry and scale of a connected Wayland output.
@@ -219,6 +220,26 @@ pub struct UiToggleReply {
     pub value: bool,
 }
 
+/// Arguments for `shell.reload`: none.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct ReloadArgs {}
+
+/// What `shell.reload` applied. A config that fails to load or validate is an error reply
+/// instead, also published on `config.error`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct ReloadReply {
+    /// Whether `[settings]` changed and `config.settings` was published.
+    pub settings: bool,
+    /// Surfaces added, removed or recreated because their table changed.
+    pub surfaces: Vec<String>,
+    /// Plugins whose table changed. Applied once the plugin supervisor exists (Wave 2).
+    pub plugins: Vec<String>,
+    /// Changed keys that only take effect when the shell restarts (for example `ui`).
+    pub restart: Vec<String>,
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;
@@ -263,6 +284,7 @@ mod tests {
         assert_eq!(
             cmd_names,
             vec![
+                "shell.reload",
                 "shell.surface.claim_edge",
                 "shell.surface.set_exclusive_zone",
                 "shell.surface.set_input_region",

@@ -7,7 +7,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::fmt;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -17,7 +17,9 @@ use calloop::EventLoop;
 use calloop::channel::Event;
 use calloop::signals::{Signal, Signals};
 use serde_json::Value;
-use splinter_ipc::broker::Broker;
+use splinter_ipc::broker::{Broker, Outcome, RequestId};
+use splinter_ipc::envelope::{ErrorCode, ErrorPayload};
+use splinter_ipc::schema::shell::ReloadReply;
 use splinter_ipc::ui_state::UiState;
 use splinter_services::ctx::ServiceMessage;
 use splinter_services::runtime::{Service, Services};
@@ -28,6 +30,7 @@ use splinter_ui::{
 };
 
 use crate::config::{self, Config, paths::Env};
+use crate::reload;
 
 /// How long services get to return once asked to stop.
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(1);
@@ -58,6 +61,26 @@ struct Prepared {
 
 /// Resolves `shell`, loads and merges its config layers and reads its bundle.
 fn prepare(env: &Env, shell: &OsStr) -> Result<Prepared, RunError> {
+    let (config, warnings) = load_config(env, shell)?;
+    let app = AppConfig {
+        bundle: read_bundle(&config)?,
+        fonts: read_fonts(&config)?,
+        renderer: match config.renderer {
+            config::Renderer::Cpu => splinter_ui::Renderer::Cpu,
+            config::Renderer::Gpu => splinter_ui::Renderer::Gpu,
+        },
+        frame_stats: false,
+    };
+    Ok(Prepared {
+        config,
+        app,
+        warnings,
+    })
+}
+
+/// Resolves `shell` and loads, merges and validates its config layers, with the warnings found.
+/// Startup and reload both read the config this way.
+fn load_config(env: &Env, shell: &OsStr) -> Result<(Config, Vec<String>), RunError> {
     let manifest_path =
         config::paths::resolve_shell(env, shell).map_err(|e| RunError(e.to_string()))?;
     let manifest =
@@ -92,21 +115,119 @@ fn prepare(env: &Env, shell: &OsStr) -> Result<Prepared, RunError> {
     let config = merged
         .resolve()
         .map_err(|e| RunError(format!("{}: {e}", manifest_path.display())))?;
+    Ok((config, warnings))
+}
 
-    let app = AppConfig {
-        bundle: read_bundle(&config)?,
-        fonts: read_fonts(&config)?,
-        renderer: match config.renderer {
-            config::Renderer::Cpu => splinter_ui::Renderer::Cpu,
-            config::Renderer::Gpu => splinter_ui::Renderer::Gpu,
-        },
-        frame_stats: false,
-    };
-    Ok(Prepared {
-        config,
-        app,
-        warnings,
-    })
+/// `shell.reload` and SIGHUP (`docs/config.md` → Reload): read every layer again and apply
+/// what changed. A config that doesn't load keeps the running one.
+struct ConfigReload {
+    env: Env,
+    shell: OsString,
+    /// The running config.
+    config: Config,
+    /// `shell.reload` requests waiting for an answer.
+    requests: Rc<RefCell<VecDeque<RequestId>>>,
+    /// SIGHUP arrived.
+    signalled: Rc<Cell<bool>>,
+}
+
+impl ConfigReload {
+    fn register(&self, broker: &mut Broker) -> Result<(), RunError> {
+        let requests = self.requests.clone();
+        broker
+            .register_command(
+                "shell.reload",
+                Box::new(move |request, _| {
+                    requests.borrow_mut().push_back(request);
+                    Outcome::Pending
+                }),
+            )
+            .map_err(|e| RunError(format!("registering shell.reload: {}", e.message)))
+    }
+
+    fn pending(&self) -> bool {
+        self.signalled.get() || !self.requests.borrow().is_empty()
+    }
+
+    /// Reload once for everything that asked since the last turn and answer each request.
+    fn run(&mut self, app: &mut App, broker: &mut Broker) {
+        self.signalled.set(false);
+        let result = self.apply(app, broker);
+        if let Err(message) = &result {
+            tracing::error!("config reload: {message}; keeping the running config");
+            let error = serde_json::json!({ "message": message });
+            if let Err(err) = broker.publish("config.error", error) {
+                tracing::warn!("publishing config.error: {err}");
+            }
+        }
+        // Crash-stopped surfaces get another try either way (W0-36).
+        app.retry_stopped();
+        let requests: Vec<RequestId> = self.requests.borrow_mut().drain(..).collect();
+        for request in requests {
+            let reply = match &result {
+                Ok(reply) => serde_json::to_value(reply).map_err(|e| ErrorPayload {
+                    code: ErrorCode::Internal,
+                    message: e.to_string(),
+                }),
+                Err(message) => Err(ErrorPayload {
+                    code: ErrorCode::Internal,
+                    message: format!("config reload failed, keeping the running config: {message}"),
+                }),
+            };
+            broker.complete(request, reply);
+        }
+    }
+
+    fn apply(&mut self, app: &mut App, broker: &mut Broker) -> Result<ReloadReply, String> {
+        let (new, warnings) = load_config(&self.env, &self.shell).map_err(|e| e.0)?;
+        for warning in &warnings {
+            tracing::warn!("{warning}");
+        }
+        let diff = reload::diff(&self.config, &new);
+        if !diff.surfaces.is_empty() {
+            let configs = surface_configs(&new);
+            if !configs.iter().any(|surface| surface.enabled) {
+                return Err("the shell enables no surfaces".into());
+            }
+            let mut recreate = diff.surfaces.changed.clone();
+            recreate.extend(diff.surfaces.removed.iter().cloned());
+            app.update_surfaces(configs, &recreate)?;
+            tracing::info!(
+                "config reload: surfaces added {:?}, removed {:?}, recreated {:?}",
+                diff.surfaces.added,
+                diff.surfaces.removed,
+                diff.surfaces.changed
+            );
+        }
+        if let Some(settings) = &diff.settings {
+            broker
+                .publish("config.settings", Value::Object(settings.clone()))
+                .map_err(|e| format!("publishing config.settings: {e}"))?;
+            tracing::info!("config reload: [settings] changed");
+        }
+        if !diff.plugins.is_empty() {
+            // The supervisor that applies this is Wave 2 (docs/plugins.md → Lifecycle).
+            tracing::info!(
+                "config reload: plugins added {:?}, removed {:?}, changed {:?}; \
+                 not applied until the plugin supervisor exists",
+                diff.plugins.added,
+                diff.plugins.removed,
+                diff.plugins.changed
+            );
+        }
+        if !diff.restart.is_empty() {
+            tracing::warn!(
+                "config reload: {} changed and only take effect after a restart",
+                diff.restart.join(", ")
+            );
+        }
+        if diff.is_empty() {
+            tracing::info!("config reload: nothing changed");
+        }
+        let reply = diff.reply();
+        self.config = new;
+        Ok(reply)
+    }
 }
 
 fn read_text(kind: &str, path: &str) -> Result<String, RunError> {
@@ -237,11 +358,18 @@ pub fn run(shell: &OsStr) -> Result<(), RunError> {
     // Signals first: the mask they set is inherited by every thread spawned after, so the
     // services thread can't take SIGINT or SIGTERM away from the loop.
     let stop = Rc::new(Cell::new(false));
-    let signals = Signals::new(&[Signal::SIGINT, Signal::SIGTERM])
+    let signals = Signals::new(&[Signal::SIGINT, Signal::SIGTERM, Signal::SIGHUP])
         .map_err(|e| RunError(format!("listening for signals: {e}")))?;
     let stop_flag = stop.clone();
+    let signalled = Rc::new(Cell::new(false));
+    let hup = signalled.clone();
     handle
         .insert_source(signals, move |event, _, _| {
+            if event.signal() == Signal::SIGHUP {
+                tracing::info!("received SIGHUP, reloading the config");
+                hup.set(true);
+                return;
+            }
             tracing::info!("received {:?}, shutting down", event.signal());
             stop_flag.set(true);
         })
@@ -249,6 +377,14 @@ pub fn run(shell: &OsStr) -> Result<(), RunError> {
 
     let mut broker = Broker::new();
     let mut ui_state = UiState::register(&mut broker).map_err(|e| RunError(e.to_string()))?;
+    let mut config_reload = ConfigReload {
+        env: env.clone(),
+        shell: shell.to_owned(),
+        config: config.clone(),
+        requests: Rc::default(),
+        signalled,
+    };
+    config_reload.register(&mut broker)?;
     let settings = Value::Object(config.settings.clone());
     broker
         .publish("config.settings", settings)
@@ -301,6 +437,7 @@ pub fn run(shell: &OsStr) -> Result<(), RunError> {
         &inbox,
         &socket_inbox,
         &mut clients,
+        &mut config_reload,
     );
 
     if !services.shutdown(&mut broker, SHUTDOWN_GRACE) {
@@ -322,6 +459,7 @@ fn run_loop(
     inbox: &RefCell<VecDeque<ServiceMessage>>,
     socket_inbox: &RefCell<VecDeque<SocketEvent>>,
     clients: &mut Clients,
+    config_reload: &mut ConfigReload,
 ) -> Result<(), RunError> {
     let mut app = App::new(event_loop.handle(), app_config).map_err(RunError)?;
     app.register_commands(broker).map_err(RunError)?;
@@ -353,6 +491,10 @@ fn run_loop(
         }
         while let Some(event) = socket_inbox.borrow_mut().pop_front() {
             clients.apply(broker, event);
+        }
+        // Before the pump, so the replies go out in this turn.
+        if config_reload.pending() {
+            config_reload.run(&mut app, broker);
         }
         app.pump_bus(
             broker,
