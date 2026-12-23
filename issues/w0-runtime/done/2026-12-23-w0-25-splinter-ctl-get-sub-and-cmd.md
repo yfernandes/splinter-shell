@@ -1,14 +1,14 @@
 ---
 id: w0-25-splinter-ctl-get-sub-and-cmd
 title: W0-25 Splinter ctl get sub and cmd
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c2, ipc]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-23
 ---
 
 ## Context
@@ -68,6 +68,9 @@ Files:
 
 ### Commits
 
+- `043fc6bb0118` feat(w0-25): splinter-shell ctl get, sub and cmd
+<!-- docket:commit hash=043fc6bb0118375c6479ef65ca9949d614195c79 -->
+
 ### Implementation Notes
 
 ### History
@@ -80,5 +83,8 @@ Files:
 
 - 2026-12-23T20:19:22.192Z — claude claimed task
 <!-- docket:event id=claim-2026-12-23T20:19:22.192Z -->
+
+- 2026-12-23 — task closed by claude
+<!-- docket:event id=close-2026-12-23 -->
 
 <!-- docket:task-log:end -->
