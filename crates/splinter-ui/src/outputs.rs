@@ -23,6 +23,8 @@ pub(crate) struct OutputRecord {
     pub mode_size: Option<(i32, i32)>,
     /// The integer `wl_output.scale`.
     pub scale_factor: i32,
+    /// The true scale, when a surface on the output was given one by `wp_fractional_scale_v1`.
+    pub fractional_scale: Option<f64>,
 }
 
 impl From<&OutputInfo> for OutputRecord {
@@ -39,6 +41,7 @@ impl From<&OutputInfo> for OutputRecord {
                 .find(|mode| mode.current)
                 .map(|mode| mode.dimensions),
             scale_factor: info.scale_factor,
+            fractional_scale: None,
         }
     }
 }
@@ -72,7 +75,10 @@ fn monitor(record: &OutputRecord) -> Option<MonitorInfo> {
         y,
         width: width.max(0) as u32,
         height: height.max(0) as u32,
-        scale: f64::from(scale),
+        scale: record
+            .fractional_scale
+            .filter(|scale| *scale > 0.0)
+            .unwrap_or(f64::from(scale)),
     })
 }
 
@@ -91,6 +97,7 @@ mod tests {
             location: (9, 9),
             mode_size: Some((2560, 1440)),
             scale_factor: 1,
+            fractional_scale: None,
         }
     }
 
@@ -147,6 +154,16 @@ mod tests {
         let m = &monitor_list(&[r]).monitors[0];
         assert_eq!((m.x, m.y, m.width, m.height), (9, 9, 1920, 1080));
         assert_eq!(m.scale, 2.0);
+    }
+
+    #[test]
+    fn a_known_fractional_scale_wins_over_the_integer_one() {
+        let mut r = record(1, Some("DP-1"));
+        r.scale_factor = 2;
+        r.fractional_scale = Some(1.5);
+        assert_eq!(monitor_list(&[r.clone()]).monitors[0].scale, 1.5);
+        r.fractional_scale = None;
+        assert_eq!(monitor_list(&[r]).monitors[0].scale, 2.0);
     }
 
     #[test]

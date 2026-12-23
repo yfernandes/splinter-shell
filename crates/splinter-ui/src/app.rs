@@ -42,10 +42,12 @@ use splinter_ipc::broker::{Broker, Outbound};
 use splinter_ipc::schema::shell::MonitorList;
 
 use crate::backend::Renderer;
+use crate::fractional::FractionalGlobals;
 use crate::ime::Edit;
 use crate::input::{self, Clock};
 use crate::js::{Bundle, Bus};
 use crate::outputs::{OutputRecord, monitor_list, monitors_payload};
+use crate::scale::Scale;
 use crate::seat::SeatInput;
 use crate::surface::{ShellSurface, SurfaceSpec};
 use crate::surface_commands::{self, Change, Queued};
@@ -100,6 +102,12 @@ pub struct App {
     pub(crate) layer_shell: LayerShell,
     layer_shell_version: u32,
     pub(crate) shm: Shm,
+    /// `None` without `wp_fractional_scale_v1` and `wp_viewporter`: integer buffer scale then.
+    pub(crate) fractional: Option<FractionalGlobals>,
+    /// The latest fractional scale a surface on each output was given, by `wl_output` global
+    /// name. Outputs have no fractional scale of their own in the protocol, so this is how
+    /// `shell.monitors` learns it.
+    output_scales: Vec<(u32, Scale)>,
     pub(crate) clock: Rc<Clock>,
     pub(crate) bus: Rc<Bus>,
     /// The last [`pump_bus`](Self::pump_bus) left something for the next turn.
@@ -143,6 +151,7 @@ impl App {
             global.map_or(1, |global| global.version.min(4))
         });
         let text_input_manager = bind_manager(&globals, &qh);
+        let fractional = FractionalGlobals::bind(&globals, &qh);
         let display_ptr =
             NonNull::new(conn.backend().display_ptr().cast()).expect("null wl_display");
 
@@ -161,6 +170,8 @@ impl App {
             layer_shell,
             layer_shell_version,
             shm,
+            fractional,
+            output_scales: Vec::new(),
             clock,
             bus: Rc::default(),
             bus_behind: false,
@@ -339,7 +350,11 @@ impl App {
             .output_state
             .outputs()
             .filter_map(|output| self.output_state.info(&output))
-            .map(|info| OutputRecord::from(&info))
+            .map(|info| {
+                let mut record = OutputRecord::from(&info);
+                record.fractional_scale = self.output_scale(info.id).map(Scale::factor);
+                record
+            })
             .collect();
         let list = monitor_list(&records);
         if self.monitors_sent.as_ref() == Some(&list) {
@@ -472,6 +487,48 @@ impl App {
         }
     }
 
+    fn output_scale(&self, id: u32) -> Option<Scale> {
+        let found = self.output_scales.iter().find(|(output, _)| *output == id);
+        found.map(|(_, scale)| *scale)
+    }
+
+    /// The scale a new surface on `output` starts at, until the compositor says: the
+    /// fractional one another surface there got, or else the output's integer scale.
+    pub(crate) fn initial_scale(&self, output: Option<&wl_output::WlOutput>) -> Scale {
+        let Some(info) = output.and_then(|output| self.output_state.info(output)) else {
+            return Scale::ONE;
+        };
+        self.output_scale(info.id)
+            .unwrap_or_else(|| Scale::from_integer(info.scale_factor))
+    }
+
+    /// The compositor prefers `scale` for `surface`. `fractional` says it came from
+    /// `wp_fractional_scale_v1`; the integer one is ignored for surfaces that get that.
+    pub(crate) fn preferred_scale(
+        &mut self,
+        surface: &wl_surface::WlSurface,
+        scale: Scale,
+        fractional: bool,
+    ) {
+        let Some(index) = self.surface_index(surface) else {
+            return;
+        };
+        let shown = &mut self.surfaces[index];
+        if !fractional && shown.has_fractional_scale() {
+            return;
+        }
+        shown.set_scale(scale, self.config.renderer, &self.qh, &self.compositor);
+        if fractional
+            && let Some(id) = shown
+                .shown_output()
+                .and_then(|output| self.output_state.info(output))
+                .map(|info| info.id)
+        {
+            self.output_scales.retain(|(output, _)| *output != id);
+            self.output_scales.push((id, scale));
+        }
+    }
+
     pub(crate) fn surface_index(&self, surface: &wl_surface::WlSurface) -> Option<usize> {
         self.surfaces
             .iter()
@@ -596,13 +653,15 @@ impl LayerShellHandler for App {
 }
 
 impl CompositorHandler for App {
+    /// The integer scale, used when there is no fractional one.
     fn scale_factor_changed(
         &mut self,
         _: &Connection,
         _: &QueueHandle<Self>,
-        _: &wl_surface::WlSurface,
-        _: i32,
+        surface: &wl_surface::WlSurface,
+        factor: i32,
     ) {
+        self.preferred_scale(surface, Scale::from_integer(factor), false);
     }
 
     fn transform_changed(
@@ -630,9 +689,12 @@ impl CompositorHandler for App {
         &mut self,
         _: &Connection,
         _: &QueueHandle<Self>,
-        _: &wl_surface::WlSurface,
-        _: &wl_output::WlOutput,
+        surface: &wl_surface::WlSurface,
+        output: &wl_output::WlOutput,
     ) {
+        if let Some(index) = self.surface_index(surface) {
+            self.surfaces[index].entered(output);
+        }
     }
 
     fn surface_leave(
@@ -672,6 +734,9 @@ impl OutputHandler for App {
             self.remove_surface(index);
         }
         self.dismissed.retain(|(_, shown)| *shown != output);
+        if let Some(info) = self.output_state.info(&output) {
+            self.output_scales.retain(|(id, _)| *id != info.id);
+        }
         self.place_surfaces(Some(&output));
     }
 }

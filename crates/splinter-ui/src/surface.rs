@@ -24,11 +24,13 @@ use splinter_ipc::broker::ClientId;
 use crate::app::{App, AppConfig};
 use crate::backend::{Backend, SurfaceHandle};
 use crate::crash::{Crash, CrashCount, CrashKind, Limits, Verdict, error_page};
+use crate::fractional::SurfaceScale;
 use crate::frames::{Frame, FrameStats};
 use crate::ime::{Edit, Field};
 use crate::input::{Clock, CursorIcon, ShellBridge};
 use crate::js::{Bus, JsPage, new_document, transformed_rect};
 use crate::reload::PageSource;
+use crate::scale::{Mode, Scale};
 use crate::surface_commands::{Change, InputRect, clip_input, clip_rects};
 use crate::timers::{Backoff, FrameCallback};
 
@@ -161,7 +163,15 @@ pub(crate) struct ShellSurface {
     keyboard_released: bool,
     /// Unmapped by `shell.surface.set_visible`. The document and JS context stay.
     hidden: bool,
+    /// The scale the compositor prefers for this surface.
+    scale: Scale,
+    mode: Mode,
+    /// The output the compositor last said the surface is on.
+    entered: Option<wl_output::WlOutput>,
+    /// Destroyed before the surface.
+    scale_objects: Option<SurfaceScale>,
     layer: LayerSurface,
+    /// Logical pixels.
     width: u32,
     height: u32,
 }
@@ -184,6 +194,11 @@ impl ShellSurface {
         layer.set_size(spec.width, spec.height);
         layer.set_exclusive_zone(spec.exclusive_zone);
         layer.set_keyboard_interactivity(spec.keyboard);
+        let scale_objects = app
+            .fractional
+            .as_ref()
+            .map(|globals| globals.attach(layer.wl_surface(), &app.qh));
+        let scale = app.initial_scale(output.as_ref());
         layer.commit();
 
         // At the error level, so a stricter log filter still names the surface.
@@ -218,6 +233,10 @@ impl ShellSurface {
             limits: Limits::default(),
             keyboard_released: false,
             hidden: false,
+            scale,
+            mode: Mode::new(scale_objects.is_some()),
+            entered: None,
+            scale_objects,
             layer,
             width: 0,
             height: 0,
@@ -303,33 +322,30 @@ impl ShellSurface {
         if self.hidden {
             return;
         }
-        if !config.renderer.supports(width, height) {
+        let (buffer_width, buffer_height) = self.buffer_size((width, height));
+        if !config.renderer.supports(buffer_width, buffer_height) {
             tracing::error!(
                 parent: &self.span,
-                "ignoring a configure for {width}x{height}: too large to draw"
+                "ignoring a configure for {width}x{height} ({buffer_width}x{buffer_height} \
+                 buffer): too large to draw"
             );
             return;
         }
-        // Scale is fixed at 1 until surfaces follow their output's scale.
-        let scale = 1.0;
 
         if !self.backend.is_active() {
             let surface = NonNull::new(self.layer.wl_surface().id().as_ptr().cast())
                 .expect("null wl_surface");
             let handle = SurfaceHandle { display, surface };
-            self.backend.resume(handle, width, height);
-        } else if (width, height) != (self.width, self.height) {
-            self.backend.set_size(width, height);
+            self.backend.resume(handle, buffer_width, buffer_height);
         }
         self.width = width;
         self.height = height;
+        self.apply_scale();
 
         if self.page.is_none() && self.stopped.is_none() {
             self.start_page(config, qh, compositor);
         }
-        let Some(doc) = self.shown_doc() else { return };
-        let viewport = Viewport::new(width, height, scale, ColorScheme::Dark);
-        doc.borrow_mut().set_viewport(viewport);
+        self.set_doc_viewport();
 
         // A configure always presents, even with a frame callback outstanding. That one still
         // arrives, or takes effect with this commit if its own never happened.
@@ -339,11 +355,100 @@ impl ShellSurface {
         if first {
             tracing::info!(
                 parent: &self.span,
-                "first frame after {:.1} ms, {width}x{height}, {}",
+                "first frame after {:.1} ms, {width}x{height} at scale {} ({buffer_width}x{buffer_height}), {}",
                 self.clock.elapsed().as_secs_f64() * 1000.0,
+                self.effective_scale().factor(),
                 self.backend.name(),
             );
         }
+    }
+
+    /// The scale drawn at: the preferred one, rounded up to a whole number without a viewport.
+    fn effective_scale(&self) -> Scale {
+        self.mode.effective(self.scale)
+    }
+
+    /// The buffer size, in physical pixels, for a logical size.
+    fn buffer_size(&self, logical: (u32, u32)) -> (u32, u32) {
+        self.effective_scale().buffer_size(logical)
+    }
+
+    /// Size the renderer's buffer for the current logical size and scale, and tell the compositor
+    /// how it maps onto the surface. Takes effect with the next commit, the present.
+    fn apply_scale(&mut self) {
+        let (width, height) = self.buffer_size((self.width, self.height));
+        self.backend.set_size(width, height);
+        let surface = self.layer.wl_surface();
+        match &self.scale_objects {
+            Some(objects) => objects
+                .viewport
+                .set_destination(self.width as i32, self.height as i32),
+            None => surface.set_buffer_scale(self.mode.buffer_scale(self.scale)),
+        }
+    }
+
+    /// Give the shown document the buffer size and scale, so it lays out at the logical size.
+    fn set_doc_viewport(&self) {
+        let Some(doc) = self.shown_doc() else { return };
+        let (width, height) = self.buffer_size((self.width, self.height));
+        let scale = self.effective_scale().factor() as f32;
+        let viewport = Viewport::new(width, height, scale, ColorScheme::Dark);
+        doc.borrow_mut().set_viewport(viewport);
+    }
+
+    /// Whether the compositor sends this surface a fractional scale. If so, the integer one it
+    /// also sends is ignored.
+    pub fn has_fractional_scale(&self) -> bool {
+        self.scale_objects.is_some()
+    }
+
+    /// The output the surface was made for, or the one the compositor put it on.
+    pub fn shown_output(&self) -> Option<&wl_output::WlOutput> {
+        self.output.as_ref().or(self.entered.as_ref())
+    }
+
+    pub fn entered(&mut self, output: &wl_output::WlOutput) {
+        self.entered = Some(output.clone());
+    }
+
+    /// The compositor prefers a new scale: redraw at it, without waiting for a configure.
+    pub fn set_scale(
+        &mut self,
+        scale: Scale,
+        renderer: crate::backend::Renderer,
+        qh: &QueueHandle<App>,
+        compositor: &CompositorState,
+    ) {
+        if scale == self.scale {
+            return;
+        }
+        let old = self.scale;
+        self.scale = scale;
+        // Not configured yet, or hidden: the next configure uses it.
+        if self.width == 0 || self.height == 0 || !self.backend.is_active() || self.hidden {
+            return;
+        }
+        let (width, height) = self.buffer_size((self.width, self.height));
+        if !renderer.supports(width, height) {
+            tracing::error!(
+                parent: &self.span,
+                "ignoring scale {}: a {width}x{height} buffer is too large to draw",
+                scale.factor()
+            );
+            self.scale = old;
+            return;
+        }
+        tracing::info!(
+            parent: &self.span,
+            "scale {} -> {}, {width}x{height} buffer",
+            old.factor(),
+            scale.factor()
+        );
+        self.apply_scale();
+        self.set_doc_viewport();
+        self.dirty = true;
+        // Present now, like a configure: an outstanding callback would otherwise hold it back.
+        self.redraw(qh, compositor);
     }
 
     /// What this surface's page is made from, given the app's bundle and fonts.
@@ -353,8 +458,9 @@ impl ShellSurface {
             bundle: &config.bundle,
             fonts: config.fonts.as_ref(),
             provider: Some(self.bridge.clone()),
-            width: self.width,
-            height: self.height,
+            // The document's viewport is in buffer pixels.
+            width: self.buffer_size((self.width, self.height)).0,
+            height: self.buffer_size((self.width, self.height)).1,
             scale,
             surface: &self.spec.name,
             output: self.output_name.as_deref(),
@@ -378,7 +484,10 @@ impl ShellSurface {
         qh: &QueueHandle<App>,
         compositor: &CompositorState,
     ) {
-        let built = self.span.in_scope(|| self.page_source(config, 1.0).build());
+        let scale = self.effective_scale().factor() as f32;
+        let built = self
+            .span
+            .in_scope(|| self.page_source(config, scale).build());
         match built {
             Ok(page) => self.fresh_page(page),
             Err(err) => self.crashed(err, true, config, qh, compositor),
@@ -446,7 +555,8 @@ impl ShellSurface {
                 self.stop(&crash, config, qh, compositor);
                 return;
             }
-            match self.page_source(config, 1.0).build() {
+            let scale = self.effective_scale().factor() as f32;
+            match self.page_source(config, scale).build() {
                 Ok(page) => {
                     tracing::info!("restarted after the crash");
                     self.fresh_page(page);
@@ -478,10 +588,11 @@ impl ShellSurface {
         // Leaves the bus.
         self.page = None;
         self.crash = None;
+        let (width, height) = self.buffer_size((self.width.max(1), self.height.max(1)));
         let mut doc = new_document(
-            self.width.max(1),
-            self.height.max(1),
-            1.0,
+            width,
+            height,
+            self.effective_scale().factor() as f32,
             None,
             config.fonts.clone(),
         );
@@ -549,7 +660,10 @@ impl ShellSurface {
             self.schedule(qh, compositor);
             return self.stopped.is_none();
         }
-        let built = self.span.in_scope(|| self.page_source(config, 1.0).build());
+        let scale = self.effective_scale().factor() as f32;
+        let built = self
+            .span
+            .in_scope(|| self.page_source(config, scale).build());
         match built {
             Ok(page) => self.fresh_page(page),
             Err(err) => {
@@ -619,7 +733,9 @@ impl ShellSurface {
 
         let started = Instant::now();
         let mut doc = doc.borrow_mut();
-        self.backend.render(&mut doc, 1.0, self.width, self.height);
+        let (width, height) = self.buffer_size((self.width, self.height));
+        let scale = self.effective_scale().factor();
+        self.backend.render(&mut doc, scale, width, height);
         (resolve, started.elapsed())
     }
 
