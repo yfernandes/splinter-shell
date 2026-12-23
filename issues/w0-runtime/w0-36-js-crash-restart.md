@@ -1,11 +1,11 @@
 ---
 id: w0-36-js-crash-restart
 title: W0-36 JS crash restart
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w0-runtime, c3, live-session, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -79,5 +79,8 @@ From W0-11: an async start that rejects, and unhandled rejections in handlers, a
 
 - 2026-12-17T17:47:41.479Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T17:47:41.479Z -->
+
+- 2026-12-23T21:28:53.788Z — claude claimed task
+<!-- docket:event id=claim-2026-12-23T21:28:53.788Z -->
 
 <!-- docket:task-log:end -->
