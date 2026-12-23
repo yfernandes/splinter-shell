@@ -898,3 +898,15 @@
   claimed_at: 2026-12-23T19:35:57.033Z
   lease_until: 2026-12-23T23:35:57.024Z
   released_at: 2026-12-23T19:48:38.015Z
+- task_id: w0-22-surface-control-commands
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w0-22
+  branch: w0-22-surface-commands
+  claim_id: 5d6dea92-764b-4f96-91ca-3ad09dab0a4b
+  base_commit: 691b81f961e9749c1fd985898dadb1366def8996
+  claimed_at: 2026-12-23T19:49:08.653Z
+  lease_until: 2026-12-23T23:49:08.646Z
+  released_at: null
