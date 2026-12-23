@@ -1042,3 +1042,15 @@
   claimed_at: 2026-12-23T22:21:59.539Z
   lease_until: 2026-12-24T03:21:59.530Z
   released_at: 2026-12-23T22:36:27.699Z
+- task_id: w0-33-large-and-scaled-surface-check
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w0-33
+  branch: w0-33-hidpi-metrics
+  claim_id: 3c635a9b-bfa6-4d92-9a4d-c21983d5d3bf
+  base_commit: cfdaa69cab3eccb3e6bde8251e39845bd42f4eee
+  claimed_at: 2026-12-23T23:07:16.269Z
+  lease_until: 2026-12-24T04:07:16.259Z
+  released_at: null

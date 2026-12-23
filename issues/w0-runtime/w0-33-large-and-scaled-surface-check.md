@@ -1,11 +1,11 @@
 ---
 id: w0-33-large-and-scaled-surface-check
 title: W0-33 Large and scaled surface check
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w0-runtime, human, live-session, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -67,5 +67,8 @@ Files:
 
 - 2026-12-17T02:53:57.708Z — task triaged needs-triage -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T02:53:57.708Z -->
+
+- 2026-12-23T23:07:16.269Z — claude claimed task
+<!-- docket:event id=claim-2026-12-23T23:07:16.269Z -->
 
 <!-- docket:task-log:end -->
