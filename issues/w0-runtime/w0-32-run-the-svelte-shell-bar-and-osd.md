@@ -1,11 +1,11 @@
 ---
 id: w0-32-run-the-svelte-shell-bar-and-osd
 title: W0-32 Run the svelte-shell bar and OSD
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w0-runtime, c2, live-session, sdk, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -76,5 +76,8 @@ Files:
 
 - 2026-12-17T02:53:57.566Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:53:57.566Z -->
+
+- 2026-12-23T21:28:53.906Z — claude claimed task
+<!-- docket:event id=claim-2026-12-23T21:28:53.906Z -->
 
 <!-- docket:task-log:end -->
