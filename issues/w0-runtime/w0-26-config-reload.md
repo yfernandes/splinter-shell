@@ -1,11 +1,11 @@
 ---
 id: w0-26-config-reload
 title: W0-26 Config reload
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w0-runtime, c3, live-session, config, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -88,5 +88,8 @@ SPP planning update (docs/plugins.md). Keep the pure plugin diff and existing re
 
 - 2026-12-23T22:21:52.829Z — task triaged needs-info -> ready-for-agent
 <!-- docket:event id=triage-2026-12-23T22:21:52.829Z -->
+
+- 2026-12-23T22:21:59.539Z — claude claimed task
+<!-- docket:event id=claim-2026-12-23T22:21:59.539Z -->
 
 <!-- docket:task-log:end -->
