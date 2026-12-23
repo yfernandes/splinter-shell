@@ -6,6 +6,7 @@ use std::time::Instant;
 
 use splinter_ipc::broker::Broker;
 
+use crate::crash::Limits;
 use crate::input::Clock;
 use crate::js::{Bundle, Bus, JsPage, new_document};
 
@@ -28,7 +29,7 @@ impl Headless {
         let bus = Rc::new(Bus::default());
         let clock = Rc::new(Clock::new(Instant::now()));
         let doc = new_document(width, height, 1.0, None, None);
-        let page = JsPage::on_bus(&bus, doc, bundle, surface, output, clock)
+        let page = JsPage::on_bus(&bus, doc, bundle, surface, output, clock, Limits::default())
             .map_err(|err| err.to_string())?;
         page.doc.borrow_mut().resolve_at_frame_time();
         Ok(Self { page, bus })
