@@ -1,0 +1,317 @@
+//! `splinter-shell [SHELL]`: load the config, then run the broker, the services thread and the
+//! UI on one calloop loop until the last surface is gone or a signal arrives.
+//!
+//! Startup order: everything that can fail on the user's files (shell resolution, config, the
+//! bundle and its fonts) runs before the Wayland connection. Shutdown order: services stop,
+//! then the surfaces go with the `App`, then the connection.
+
+use std::cell::{Cell, RefCell};
+use std::collections::VecDeque;
+use std::ffi::OsStr;
+use std::fmt;
+use std::rc::Rc;
+use std::time::Duration;
+
+use calloop::EventLoop;
+use calloop::channel::Event;
+use calloop::signals::{Signal, Signals};
+use serde_json::Value;
+use splinter_ipc::broker::Broker;
+use splinter_ipc::ui_state::UiState;
+use splinter_services::ctx::ServiceMessage;
+use splinter_services::runtime::{Service, Services};
+use splinter_ui::{App, AppConfig, Bundle, InputRegion, KeyboardInteractivity, SurfaceSpec};
+
+use crate::config::{self, Config, paths::Env};
+
+/// How long services get to return once asked to stop.
+const SHUTDOWN_GRACE: Duration = Duration::from_secs(1);
+
+/// A failure that ends the run, with the message for the user.
+#[derive(Debug)]
+pub struct RunError(String);
+
+impl fmt::Display for RunError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for RunError {}
+
+fn fail(context: &str) -> impl FnOnce(String) -> RunError + '_ {
+    move |err| RunError(format!("{context}: {err}"))
+}
+
+/// Everything read from disk before connecting to Wayland.
+struct Prepared {
+    config: Config,
+    app: AppConfig,
+}
+
+/// Resolves `shell`, loads and merges its config layers and reads its bundle.
+fn prepare(env: &Env, shell: &OsStr) -> Result<Prepared, RunError> {
+    let manifest_path =
+        config::paths::resolve_shell(env, shell).map_err(|e| RunError(e.to_string()))?;
+    let manifest =
+        config::load::load_manifest(&manifest_path).map_err(|e| RunError(e.to_string()))?;
+
+    let mut merged = manifest.clone();
+    if let Some(app_id) = manifest
+        .app_id
+        .as_deref()
+        .filter(|id| config::is_valid_app_id(id))
+        && let Some(user_path) = config::paths::user_config_path(env, app_id)
+    {
+        let user =
+            config::load::load_user_config(&user_path).map_err(|e| RunError(e.to_string()))?;
+        let result = config::merge::merge_user(manifest, user);
+        for name in &result.unknown_surfaces {
+            tracing::warn!("{}: ignoring unknown surface `{name}`", user_path.display());
+        }
+        for name in &result.unknown_plugins {
+            tracing::warn!("{}: ignoring unknown plugin `{name}`", user_path.display());
+        }
+        merged = result.config;
+    }
+    // The Lua layer (docs/config.md → Layering, step 4) arrives with W2-06.
+    let config = merged
+        .resolve()
+        .map_err(|e| RunError(format!("{}: {e}", manifest_path.display())))?;
+
+    let app = AppConfig {
+        bundle: read_bundle(&config)?,
+        fonts: read_fonts(&config)?,
+        renderer: match config.renderer {
+            config::Renderer::Cpu => splinter_ui::Renderer::Cpu,
+            config::Renderer::Gpu => splinter_ui::Renderer::Gpu,
+        },
+        frame_stats: false,
+    };
+    Ok(Prepared { config, app })
+}
+
+fn read_text(kind: &str, path: &str) -> Result<String, RunError> {
+    std::fs::read_to_string(path)
+        .map_err(|e| RunError(format!("reading the shell's {kind} `{path}`: {e}")))
+}
+
+fn read_bundle(config: &Config) -> Result<Bundle, RunError> {
+    let js = read_text("ui bundle", &config.ui)?;
+    let mut css = String::new();
+    for path in &config.css {
+        css.push_str(&read_text("stylesheet", path)?);
+        css.push('\n');
+    }
+    Ok(Bundle { js, css })
+}
+
+fn read_fonts(config: &Config) -> Result<Option<splinter_ui::FontContext>, RunError> {
+    if config.fonts.is_empty() {
+        return Ok(None);
+    }
+    let files = config
+        .fonts
+        .iter()
+        .map(|path| {
+            std::fs::read(path).map_err(|e| RunError(format!("reading font `{path}`: {e}")))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    splinter_ui::font_context(files)
+        .map(Some)
+        .map_err(fail("loading the shell's fonts"))
+}
+
+/// Surfaces to create, in creation order: `order`, then name.
+fn surface_specs(config: &Config) -> Vec<SurfaceSpec> {
+    let mut surfaces: Vec<_> = config
+        .surfaces
+        .iter()
+        .filter(|(_, surface)| surface.enabled)
+        .collect();
+    surfaces.sort_by_key(|(name, surface)| (surface.order, *name));
+    surfaces
+        .into_iter()
+        .map(|(name, surface)| {
+            if !surface.monitors.is_empty() {
+                tracing::warn!(
+                    "surfaces.{name}.monitors is not supported yet; using the compositor's output"
+                );
+            }
+            surface_spec(&config.app_id, name, surface)
+        })
+        .collect()
+}
+
+fn surface_spec(app_id: &str, name: &str, surface: &config::Surface) -> SurfaceSpec {
+    use splinter_ui::{Anchor, Layer};
+    let anchor = surface.anchor.iter().fold(Anchor::empty(), |all, edge| {
+        all | match edge {
+            config::Anchor::Left => Anchor::LEFT,
+            config::Anchor::Right => Anchor::RIGHT,
+            config::Anchor::Top => Anchor::TOP,
+            config::Anchor::Bottom => Anchor::BOTTOM,
+        }
+    });
+    SurfaceSpec {
+        name: name.to_owned(),
+        namespace: app_id.to_owned(),
+        layer: match surface.layer {
+            config::Layer::Background => Layer::Background,
+            config::Layer::Bottom => Layer::Bottom,
+            config::Layer::Top => Layer::Top,
+            config::Layer::Overlay => Layer::Overlay,
+        },
+        anchor,
+        width: surface.width,
+        height: surface.height,
+        exclusive_zone: surface.exclusive_zone,
+        keyboard: match surface.keyboard {
+            config::KeyboardMode::None => KeyboardInteractivity::None,
+            config::KeyboardMode::Exclusive => KeyboardInteractivity::Exclusive,
+            config::KeyboardMode::OnDemand => KeyboardInteractivity::OnDemand,
+        },
+        input: match surface.input {
+            config::InputMode::Full => InputRegion::Full,
+            config::InputMode::None => InputRegion::None,
+        },
+    }
+}
+
+/// Services the shell gets. More join as their modules expose a constructor.
+fn declared_services() -> Vec<Service> {
+    vec![splinter_services::sysstat::service()]
+}
+
+fn init_logging(level: config::LogLevel) {
+    let level = match level {
+        config::LogLevel::Debug => tracing::Level::DEBUG,
+        config::LogLevel::Info => tracing::Level::INFO,
+        config::LogLevel::Warn => tracing::Level::WARN,
+        config::LogLevel::Error => tracing::Level::ERROR,
+    };
+    tracing_subscriber::fmt()
+        .with_max_level(level)
+        .with_writer(std::io::stderr)
+        .init();
+}
+
+/// Runs `shell` until its last surface closes or SIGINT/SIGTERM arrives.
+pub fn run(shell: &OsStr) -> Result<(), RunError> {
+    let env = Env::from_process().map_err(|e| RunError(format!("reading the environment: {e}")))?;
+    let Prepared {
+        config,
+        app: app_config,
+    } = prepare(&env, shell)?;
+    init_logging(config.log_level);
+    tracing::info!(app_id = %config.app_id, "starting");
+
+    let mut event_loop: EventLoop<'static, App> =
+        EventLoop::try_new().map_err(|e| RunError(format!("creating the event loop: {e}")))?;
+    let handle = event_loop.handle();
+
+    // Signals first: the mask they set is inherited by every thread spawned after, so the
+    // services thread can't take SIGINT or SIGTERM away from the loop.
+    let stop = Rc::new(Cell::new(false));
+    let signals = Signals::new(&[Signal::SIGINT, Signal::SIGTERM])
+        .map_err(|e| RunError(format!("listening for signals: {e}")))?;
+    let stop_flag = stop.clone();
+    handle
+        .insert_source(signals, move |event, _, _| {
+            tracing::info!("received {:?}, shutting down", event.signal());
+            stop_flag.set(true);
+        })
+        .map_err(|e| RunError(format!("listening for signals: {e}")))?;
+
+    let mut broker = Broker::new();
+    let mut ui_state = UiState::register(&mut broker).map_err(|e| RunError(e.to_string()))?;
+    let settings = Value::Object(config.settings.clone());
+    broker
+        .publish("config.settings", settings)
+        .map_err(|e| RunError(format!("publishing config.settings: {e}")))?;
+
+    let (mut services, messages) =
+        Services::spawn().map_err(|e| RunError(format!("starting the services thread: {e}")))?;
+    for service in declared_services() {
+        services
+            .register(&mut broker, service)
+            .map_err(|e| RunError(format!("registering a service: {e}")))?;
+    }
+    // The loop's data is the `App`, so service messages wait here for the end of the turn.
+    let inbox: Rc<RefCell<VecDeque<ServiceMessage>>> = Rc::default();
+    let queued = inbox.clone();
+    handle
+        .insert_source(messages, move |event, _, _| {
+            if let Event::Msg(message) = event {
+                queued.borrow_mut().push_back(message);
+            }
+        })
+        .map_err(|e| RunError(format!("connecting the services thread: {e}")))?;
+
+    let result = run_loop(
+        &mut event_loop,
+        app_config,
+        &config,
+        &stop,
+        &mut broker,
+        &mut services,
+        &mut ui_state,
+        &inbox,
+    );
+
+    if !services.shutdown(&mut broker, SHUTDOWN_GRACE) {
+        tracing::warn!("some services did not stop within {SHUTDOWN_GRACE:?}");
+    }
+    tracing::info!("stopped");
+    result
+}
+
+#[allow(clippy::too_many_arguments)]
+fn run_loop(
+    event_loop: &mut EventLoop<'static, App>,
+    app_config: AppConfig,
+    config: &Config,
+    stop: &Cell<bool>,
+    broker: &mut Broker,
+    services: &mut Services,
+    ui_state: &mut UiState,
+    inbox: &RefCell<VecDeque<ServiceMessage>>,
+) -> Result<(), RunError> {
+    let mut app = App::new(event_loop.handle(), app_config).map_err(RunError)?;
+    let specs = surface_specs(config);
+    if specs.is_empty() {
+        return Err(RunError("the shell enables no surfaces".into()));
+    }
+    for spec in specs {
+        let name = spec.name.clone();
+        app.add_surface(spec, None)
+            .map_err(|e| RunError(format!("surfaces.{name}: {e}")))?;
+    }
+
+    while app.has_surfaces() && !stop.get() {
+        event_loop
+            .dispatch(app.timeout(), &mut app)
+            .map_err(|e| RunError(format!("event loop: {e}")))?;
+        app.after_dispatch();
+        while let Some(message) = inbox.borrow_mut().pop_front() {
+            services.apply(broker, message);
+        }
+        app.pump_bus(
+            broker,
+            |broker| {
+                ui_state.run(broker);
+                while let Some(transition) = broker.drain_transition() {
+                    services.forward(&transition);
+                }
+            },
+            // No other clients until the socket server lands.
+            |_outbound| {},
+        );
+    }
+    if !stop.get() {
+        tracing::info!("the last surface closed");
+    }
+    // Dropping the app removes the surfaces, then closes the connection.
+    drop(app);
+    Ok(())
+}
