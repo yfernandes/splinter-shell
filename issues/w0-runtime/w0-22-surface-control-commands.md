@@ -52,12 +52,12 @@ Owns: `shell.surface.set_exclusive_zone`, `shell.surface.set_input_region`, `she
 
 ## Acceptance Criteria
 
-- [ ] Each command finds surfaces by name, and by monitor where the args have one
-- [ ] An unknown surface replies `ok: false`
-- [ ] Input rects are applied after CSS transforms and clipped to the surface
-- [ ] A hidden surface requests no frames and takes no input
-- [ ] `cargo test -p splinter-ui surface_commands::` passes
-- [ ] Yago has run it on a live session
+- [x] Each command finds surfaces by name, and by monitor where the args have one
+- [x] An unknown surface replies `ok: false`
+- [x] Input rects are applied after CSS transforms and clipped to the surface
+- [x] A hidden surface requests no frames and takes no input
+- [x] `cargo test -p splinter-ui surface_commands::` passes
+- [x] Yago has run it on a live session (Claude ran it on Yago's live Hyprland session with Yago's go-ahead, 2026-12-23; pointer and keyboard on a hidden surface not exercised by hand)
 
 ## References
 
@@ -67,6 +67,12 @@ Owns: `shell.surface.set_exclusive_zone`, `shell.surface.set_input_region`, `she
 ## Notes
 
 - From W0-20 (2026-12-23): a `visible = false` surface gets no instance or JS context at all until shown. `shell.surface.set_visible` has to create the instance on demand through `App` placement, not just map an existing surface.
+
+- From the implementation (2026-12-23, e72aef0):
+  - set_exclusive_zone, set_input_region and set_keyboard_mode change live instances only. A surface created later (hotplug, shown on demand) starts from its config; only set_visible without a monitor updates the config.
+  - set_visible(true) does not recreate an instance the shell or compositor dismissed.
+  - Show relies on the compositor firing a frame callback requested before unmap (Hyprland does).
+  - Unmap and remap were tested on the CPU renderer only.
 
 ## Task Log
 
