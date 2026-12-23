@@ -43,11 +43,11 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] Socket at the W0-15 path, mode 0600, parent directory created
-- [ ] A stale socket file is replaced; a live one is an error
-- [ ] Tests over a temporary socket cover subscribe with replay, command and reply, split lines, two clients and disconnect
-- [ ] A client that stops reading is dropped after a bounded queue fills
-- [ ] `cargo test -p splinter-services socket::` passes
+- [x] Socket at the W0-15 path, mode 0600, parent directory created
+- [x] A stale socket file is replaced; a live one is an error
+- [x] Tests over a temporary socket cover subscribe with replay, command and reply, split lines, two clients and disconnect
+- [x] A client that stops reading is dropped after a bounded queue fills
+- [x] `cargo test -p splinter-services socket::` passes
 
 ## References
 
@@ -55,6 +55,11 @@ Files:
 
 
 ## Notes
+
+- From the implementation (2026-12-23, 7a0e27b, 39c57c1):
+  - Inbound lines travel to the main loop over an unbounded calloop channel, so a client flooding valid lines can grow memory. A real fix needs per-client read pacing.
+  - Two instances starting at the same instant can race the stale-socket check.
+  - Verified live: a Python client got the `shell.monitors` and `system.cpu` replay and live updates, and the socket was removed on SIGTERM.
 
 ## Task Log
 
