@@ -922,3 +922,15 @@
   claimed_at: 2026-12-23T20:05:42.127Z
   lease_until: 2026-12-24T00:05:42.116Z
   released_at: 2026-12-23T20:18:57.657Z
+- task_id: w0-25-splinter-ctl-get-sub-and-cmd
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w0-25
+  branch: w0-25-ctl
+  claim_id: 938e5bdf-f4fa-4974-bfbd-9e9d5d956164
+  base_commit: ee1f450c5efcc2d6cb7d1cb16d362a72e0f3553c
+  claimed_at: 2026-12-23T20:19:22.192Z
+  lease_until: 2026-12-24T00:19:22.182Z
+  released_at: null

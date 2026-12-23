@@ -1,11 +1,11 @@
 ---
 id: w0-25-splinter-ctl-get-sub-and-cmd
 title: W0-25 Splinter ctl get sub and cmd
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w0-runtime, c2, ipc]
 created_at: 2026-12-17
 closed_at: null
@@ -72,5 +72,8 @@ Files:
 
 - 2026-12-17T02:53:56.586Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:53:56.586Z -->
+
+- 2026-12-23T20:19:22.192Z — claude claimed task
+<!-- docket:event id=claim-2026-12-23T20:19:22.192Z -->
 
 <!-- docket:task-log:end -->
