@@ -1,11 +1,11 @@
 ---
 id: w0-21-monitors-channel
 title: W0-21 Monitors channel
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w0-runtime, c2, live-session, ui, ipc]
 created_at: 2026-12-17
 closed_at: null
@@ -80,5 +80,8 @@ Owns: `shell.monitors`
 
 - 2026-12-17T02:53:56.007Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:53:56.007Z -->
+
+- 2026-12-23T19:35:57.033Z — claude claimed task
+<!-- docket:event id=claim-2026-12-23T19:35:57.033Z -->
 
 <!-- docket:task-log:end -->
