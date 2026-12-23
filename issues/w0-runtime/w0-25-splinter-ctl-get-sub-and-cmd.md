@@ -44,11 +44,11 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] `get`, `sub` and `cmd` behave as in `docs/sdk.md` → CLI, with non-zero exit on error
-- [ ] Socket: `--app-id`, then `$SPLINTER_SOCKET`, then the only socket under `$XDG_RUNTIME_DIR`
-- [ ] Pretty on a TTY, compact with `--json`; `sub` prints one line per event
-- [ ] Tests run against a fake server on a temporary socket
-- [ ] `cargo test -p splinter ctl::` passes
+- [x] `get`, `sub` and `cmd` behave as in `docs/sdk.md` → CLI, with non-zero exit on error
+- [x] Socket: `--app-id`, then `$SPLINTER_SOCKET`, then the only socket under `$XDG_RUNTIME_DIR`
+- [x] Pretty on a TTY, compact with `--json`; `sub` prints one line per event
+- [x] Tests run against a fake server on a temporary socket
+- [x] `cargo test -p splinter ctl::` passes
 
 ## References
 
@@ -56,6 +56,11 @@ Files:
 
 
 ## Notes
+
+- From the implementation (2026-12-23, 043fc6b):
+  - The broker has no `get` request and doesn't acknowledge a subscribe, so `get` treats 750 ms of silence as "no value yet". Under heavy load a slow reply could be misreported. A subscribe ack or a broker `get` would remove the heuristic; follow-up if it bites.
+  - `sub` on a pattern prints `{"channel","payload"}` per line; an exact channel prints the bare payload. `cmd` with no argument sends `{}`.
+  - Verified live against the running shell: get, --json, --app-id, sub, cmd ok/invalid/unknown, unknown channel, no running shell.
 
 ## Task Log
 
