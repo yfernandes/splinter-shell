@@ -1018,3 +1018,15 @@
   claimed_at: 2026-12-23T21:28:53.906Z
   lease_until: 2026-12-24T02:28:53.901Z
   released_at: null
+- task_id: w0-23-output-scale-support
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w0-23
+  branch: w0-23-output-scale
+  claim_id: 43e4174c-9b95-4298-8a3e-4903c6e17faf
+  base_commit: bd9132880034c108f5ed5b28b60fcda78d4a744e
+  claimed_at: 2026-12-23T22:21:59.445Z
+  lease_until: 2026-12-24T03:21:59.435Z
+  released_at: null
