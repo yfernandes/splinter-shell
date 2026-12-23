@@ -62,6 +62,8 @@ Owns: `config.error`
 
 ## Notes
 
+- Decision (Yago, 2026-12-23): `ctl reload` is a bus command (`shell.reload`) over the socket, so it can return errors. Add a SIGHUP fallback only if the bus path proves unreliable. Reload should also call `App::retry_stopped()` (see W0-36).
+
 ## Task Log
 
 <!-- docket:task-log:start -->

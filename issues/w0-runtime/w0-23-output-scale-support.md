@@ -60,6 +60,8 @@ Files:
 
 ## Notes
 
+- Decision (Yago, 2026-12-23): fractional scaling uses `wp_fractional_scale_v1` with `wp_viewporter`, falling back to integer buffer scale when the compositor lacks them. `shell.monitors` should then report the true fractional scale (see the W0-21 note).
+
 ## Task Log
 
 <!-- docket:task-log:start -->
