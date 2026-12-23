@@ -144,8 +144,8 @@ motivate separating legacy behavior from SPP state and requiring an explicit sta
 The experiments used Bun and Lune. They establish neither Rust integration nor cross-host
 portability. Spike 2 used a fake recorder. The compatibility store still needs subscription
 filtering, visible delivery failures and a readiness policy. See the workspace research
-files `../spp-shim-spike/REPORT.md`, `../spp-shim-spike/REPORT-2.md` and
-`../spp-noctalia-compat-profile.md` for reproduction details.
+files `../spp/shim-spike/REPORT.md`, `../spp/shim-spike/REPORT-2.md` and
+`../spp/noctalia-compat-profile.md` for reproduction details.
 
 Defer Luau runners, Noctalia emulation, third-party frontend association, socket-launched
 plugins, provider discovery, additional capabilities and independent-host conformance to
