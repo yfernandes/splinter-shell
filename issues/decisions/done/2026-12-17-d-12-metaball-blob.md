@@ -48,6 +48,8 @@ Recommendation from the roadmap: Custom Vello paint, after wave 1; drop if it co
 
 ## Notes
 
+- W0-33 (2026-12-23, laptop, `metrics/runs/laptop/w0-hidpi/`): one full-screen surface per monitor holding the bar and OSD with an input region is viable on Vello CPU at 1200p (60 fps, 7 ms per frame, +3 MiB PSS against separate surfaces). Splinter repaints the whole surface every frame, so even a small animation costs the full surface: 24 ms per frame at 4K (30 fps). Full-screen animated content such as a drawer or the metaball blob costs about 46 ms per frame at 1200p and 150 ms at 4K on single-threaded Vello CPU, so it can't hold 60 fps. `anyrender_vello_gpu` holds 60 fps at 1200p (7-10 ms) and is borderline at 4K (p50 17.9 ms), for about 300-360 MiB GPU memory per process. A blob on a shared full-screen surface needs the GPU renderer, damage-limited repaint or multithreaded vello_cpu; re-check after any of these lands.
+
 ## Task Log
 
 <!-- docket:task-log:start -->

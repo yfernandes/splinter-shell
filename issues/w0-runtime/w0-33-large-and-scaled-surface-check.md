@@ -39,10 +39,10 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] Frame intervals and memory recorded for both scales
-- [ ] The same numbers for a permanent full-screen surface holding the bar and OSD, with an input region, idle and animating, against separate surfaces
-- [ ] The result is noted on D-12, since the metaball blob may need it
-- [ ] The same full-screen case on `anyrender_vello_gpu` (formerly vello_hybrid, now Blitz's default), which the spike never measured: frame time, PSS and graphics memory
+- [x] Frame intervals and memory recorded for both scales
+- [x] The same numbers for a permanent full-screen surface holding the bar and OSD, with an input region, idle and animating, against separate surfaces
+- [x] The result is noted on D-12, since the metaball blob may need it
+- [x] The same full-screen case on `anyrender_vello_gpu` (formerly vello_hybrid, now Blitz's default), which the spike never measured: frame time, PSS and graphics memory
 - [ ] A verdict on whether Vello CPU is good enough for large drawers
 
 ## References
@@ -51,6 +51,12 @@ Files:
 
 
 ## Notes
+
+- Measured by Claude on Yago's real screen with Yago's go-ahead (2026-12-23, ba74e04 and 44792e3, merged c72edf8). Results: `metrics/runs/laptop/w0-hidpi/summary.md`.
+  - The laptop panel is 1920x1200 at every scale, so 1.5 and 2 didn't make buffers bigger; a headless 3840x2400 output at scale 2 stood in for the large-buffer case (render cost real, scan-out not).
+  - Draft verdict for Yago: single-threaded Vello CPU isn't good enough for large animated drawers (about 20 fps at 1200p at every scale, about 6 fps at 4K). Fine for bars, OSDs and still full-screen surfaces. Options: `renderer = "gpu"`, vello_cpu `multithreading`, damage-limited repaint, compositor-side transforms. Re-measure with `multithreading` before choosing.
+  - `collect-metrics.py` counts GPU memory three times (once per DRM fd sharing one client id); `summarize.py` corrects for it, the W0-30 script doesn't yet.
+  - Open: Yago's smoothness judgement and the verdict criterion.
 
 ## Task Log
 
