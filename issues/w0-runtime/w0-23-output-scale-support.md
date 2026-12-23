@@ -1,7 +1,7 @@
 ---
 id: w0-23-output-scale-support
 title: W0-23 Output scale support
-status: needs-info
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
@@ -77,5 +77,8 @@ Files:
 
 - 2026-12-17T02:53:56.303Z — task triaged needs-triage -> needs-info
 <!-- docket:event id=triage-2026-12-17T02:53:56.303Z -->
+
+- 2026-12-23T22:21:52.754Z — task triaged needs-info -> ready-for-agent
+<!-- docket:event id=triage-2026-12-23T22:21:52.754Z -->
 
 <!-- docket:task-log:end -->
