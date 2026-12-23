@@ -1,14 +1,14 @@
 ---
 id: w0-21-monitors-channel
 title: W0-21 Monitors channel
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c2, live-session, ui, ipc]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-23
 ---
 
 ## Context
@@ -73,6 +73,9 @@ Owns: `shell.monitors`
 
 ### Commits
 
+- `ebcd1e9c554b` feat(w0-21): publish shell.monitors from the connected outputs
+<!-- docket:commit hash=ebcd1e9c554bfe28ab44dc243bd51eea86d02954 -->
+
 ### Implementation Notes
 
 ### History
@@ -85,5 +88,8 @@ Owns: `shell.monitors`
 
 - 2026-12-23T19:35:57.033Z — claude claimed task
 <!-- docket:event id=claim-2026-12-23T19:35:57.033Z -->
+
+- 2026-12-23 — task closed by claude
+<!-- docket:event id=close-2026-12-23 -->
 
 <!-- docket:task-log:end -->

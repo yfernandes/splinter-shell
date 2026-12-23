@@ -887,7 +887,7 @@
   lease_until: 2026-12-23T23:25:25.226Z
   released_at: 2026-12-23T19:35:23.727Z
 - task_id: w0-21-monitors-channel
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -897,4 +897,4 @@
   base_commit: 40ea8d71314f4be03064d89b5de649ab6bdd07e8
   claimed_at: 2026-12-23T19:35:57.033Z
   lease_until: 2026-12-23T23:35:57.024Z
-  released_at: null
+  released_at: 2026-12-23T19:48:38.015Z
