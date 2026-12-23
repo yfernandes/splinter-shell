@@ -946,3 +946,15 @@
   claimed_at: 2026-12-23T20:29:45.400Z
   lease_until: 2026-12-24T00:29:45.393Z
   released_at: 2026-12-23T20:46:16.190Z
+- task_id: w0-28-tracing-logs
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w0-28
+  branch: w0-28-tracing-logs
+  claim_id: baee72c8-a0dd-46ce-b0af-e14a6baab805
+  base_commit: aa682fe8e76cae3e9ca61e0e12c55e98e3ea055a
+  claimed_at: 2026-12-23T20:46:55.227Z
+  lease_until: 2026-12-24T00:46:55.220Z
+  released_at: null

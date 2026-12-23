@@ -1,11 +1,11 @@
 ---
 id: w0-28-tracing-logs
 title: W0-28 Tracing logs
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w0-runtime, c1, config]
 created_at: 2026-12-17
 closed_at: null
@@ -77,5 +77,8 @@ From W0-11: everything through __log and console.*, including console.error and 
 
 - 2026-12-17T02:53:57.001Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:53:57.001Z -->
+
+- 2026-12-23T20:46:55.227Z — claude claimed task
+<!-- docket:event id=claim-2026-12-23T20:46:55.227Z -->
 
 <!-- docket:task-log:end -->
