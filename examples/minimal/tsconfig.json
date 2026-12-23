@@ -1,0 +1,4 @@
+{
+  "extends": "../../packages/svelte/tsconfig.json",
+  "include": ["src/**/*.ts", "vite.config.ts"]
+}
