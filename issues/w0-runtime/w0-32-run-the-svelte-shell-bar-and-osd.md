@@ -46,11 +46,11 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] `$lib/sdk` is replaced by the workspace-linked SDK
-- [ ] The seven patches in `../blitz-spike/js/patches` are folded into the source
-- [ ] Bar and OSD run on every monitor with live `shell.monitors` and fixtures for the rest
+- [x] `$lib/sdk` is replaced by the workspace-linked SDK
+- [x] The seven patches in `../blitz-spike/js/patches` are folded into the source
+- [x] Bar and OSD run on every monitor with live `shell.monitors` and fixtures for the rest
 - [ ] The browser showcase still works in mock mode
-- [ ] `cd ../svelte-shell && bun run check && bun run build` passes
+- [x] `cd ../svelte-shell && bun run check && bun run build` passes
 - [ ] Yago has run it on a live session
 
 ## References
@@ -62,9 +62,9 @@ Files:
 ## Notes
 
 - From the implementation (2026-12-23, svelte-shell branch `w0-32-splinter-bar-osd` at 80564ed, not merged):
-  - Not merged because svelte-shell's main folder has Yago's uncommitted edits to `AGENTS.md` and `CLAUDE.md`, which this branch also changes. Yago merges.
+  - Merged into svelte-shell master as c629a67 (the leftover working-tree edits were committed first as 3ee9228 and a177e60). svelte-shell has no git remote, so it isn't pushed.
   - Verified: `bun run check` (0 errors) and `bun run build` pass; bar and OSD seen live on eDP-1 (OSD toggled with `ctl cmd ui.set`). One early run showed no OSD after `ui.set`, unexplained; two later runs worked.
-  - Not verified: browser showcase at runtime, a second monitor.
+  - Second monitor verified with a headless output: bar 48x540 and OSD 68x404 on it, both gone after removal. Still not verified: the browser showcase at runtime.
   - Splinter gaps found: no `network.connect`/`disconnect`, no `session.*`, no `hyprland.focus` (uses `hyprland.dispatch`), no manifest way to declare an element input region, the Vite preset doesn't emit fonts.
   - The SDK is linked with `link:../splinter/packages/*`; a worktree needs a `splinter` symlink beside it.
 
