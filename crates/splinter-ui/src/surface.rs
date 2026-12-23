@@ -222,6 +222,11 @@ impl ShellSurface {
         }
     }
 
+    /// The configured surface name, as `start` gets it.
+    pub fn name(&self) -> &str {
+        &self.spec.name
+    }
+
     pub fn wl_surface(&self) -> &wl_surface::WlSurface {
         self.layer.wl_surface()
     }

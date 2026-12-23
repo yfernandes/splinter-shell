@@ -43,6 +43,7 @@ use crate::input::{self, Clock};
 use crate::js::{Bundle, Bus};
 use crate::seat::SeatInput;
 use crate::surface::{ShellSurface, SurfaceSpec};
+use crate::surfaces::{self, OutputSlot, SurfaceConfig};
 use crate::text_input::{TextInput, bind_manager};
 use crate::timers::loop_timeout;
 
@@ -75,6 +76,11 @@ pub struct AppConfig {
 pub struct App {
     // Fields drop in order: the surfaces and their renderers go before the connection.
     surfaces: Vec<ShellSurface>,
+    /// The configured surfaces, in creation order. Instances follow the outputs.
+    configs: Vec<SurfaceConfig>,
+    /// `(surface name, output)` instances the shell or the compositor closed. They stay closed
+    /// until their output goes away.
+    dismissed: Vec<(String, wl_output::WlOutput)>,
 
     pub(crate) config: AppConfig,
     pub(crate) qh: QueueHandle<App>,
@@ -130,8 +136,10 @@ impl App {
         let display_ptr =
             NonNull::new(conn.backend().display_ptr().cast()).expect("null wl_display");
 
-        let app = Self {
+        let mut app = Self {
             surfaces: Vec::new(),
+            configs: Vec::new(),
+            dismissed: Vec::new(),
             config,
             registry_state: RegistryState::new(&globals),
             output_state: OutputState::new(&globals, &qh),
@@ -153,6 +161,14 @@ impl App {
             display_ptr,
             conn: conn.clone(),
         };
+        // Two roundtrips: wl_output, then xdg_output, so the outputs have names before the
+        // first `set_surfaces`.
+        let mut event_queue = event_queue;
+        for _ in 0..2 {
+            event_queue
+                .roundtrip(&mut app)
+                .map_err(|e| format!("reading the outputs: {e}"))?;
+        }
         WaylandSource::new(conn, event_queue)
             .insert(loop_handle)
             .map_err(|e| format!("adding Wayland to the event loop: {e}"))?;
@@ -173,6 +189,60 @@ impl App {
         let surface = ShellSurface::new(self, spec, output, output_name);
         self.surfaces.push(surface);
         Ok(())
+    }
+
+    /// Manage `configs` (see [`surfaces::creation_order`]): create their instances on every
+    /// matching output now and follow output hotplug from here on. Fails, creating nothing, if
+    /// one of them could never be created.
+    pub fn set_surfaces(&mut self, configs: Vec<SurfaceConfig>) -> Result<(), String> {
+        let configs = surfaces::creation_order(configs);
+        for config in &configs {
+            config
+                .spec
+                .check(self.layer_shell_version)
+                .map_err(|e| format!("surfaces.{}: {e}", config.spec.name))?;
+        }
+        self.configs = configs;
+        self.place_surfaces(None);
+        Ok(())
+    }
+
+    /// Create the configured instances that are missing, leaving out `gone`, an output being
+    /// removed.
+    fn place_surfaces(&mut self, gone: Option<&wl_output::WlOutput>) {
+        let outputs: Vec<OutputSlot<wl_output::WlOutput>> = self
+            .output_state
+            .outputs()
+            .filter(|output| Some(output) != gone)
+            .map(|output| OutputSlot {
+                connector: self.output_state.info(&output).and_then(|info| info.name),
+                key: output,
+            })
+            .collect();
+        let placed: Vec<(&str, &wl_output::WlOutput)> = self
+            .surfaces
+            .iter()
+            .filter_map(|s| Some((s.name(), s.output.as_ref()?)))
+            .chain(
+                self.dismissed
+                    .iter()
+                    .map(|(name, output)| (name.as_str(), output)),
+            )
+            .collect();
+        let todo = surfaces::placements(&self.configs, &outputs, &placed);
+        for (index, output) in todo {
+            let spec = self.configs[index].spec.clone();
+            let name = spec.name.clone();
+            if let Err(err) = self.add_surface(spec, Some(output)) {
+                tracing::error!("surfaces.{name}: {err}");
+            }
+        }
+    }
+
+    /// Whether the shell is done: it closed every surface it had. Unplugging every output
+    /// doesn't count, since plugging one back recreates them.
+    pub fn is_done(&self) -> bool {
+        self.surfaces.is_empty() && !self.dismissed.is_empty()
     }
 
     /// Whether any surface is left: the shell, the compositor and unplugged outputs remove them.
@@ -207,7 +277,7 @@ impl App {
     fn finish_turn(&mut self) {
         self.sync_text_input();
         while let Some(index) = self.surfaces.iter().position(ShellSurface::is_closed) {
-            self.remove_surface(index);
+            self.dismiss_surface(index);
         }
     }
 
@@ -324,6 +394,15 @@ impl App {
         self.dispatch_key(UiEventData::KeyDown(key));
     }
 
+    /// Remove a surface that was closed on purpose, so it isn't recreated on its output.
+    fn dismiss_surface(&mut self, index: usize) {
+        if let Some(output) = &self.surfaces[index].output {
+            let name = self.surfaces[index].name().to_owned();
+            self.dismissed.push((name, output.clone()));
+        }
+        self.remove_surface(index);
+    }
+
     fn remove_surface(&mut self, index: usize) {
         let removed = self.surfaces.remove(index);
         self.input.surface_removed(removed.wl_surface());
@@ -361,7 +440,7 @@ impl App {
 impl LayerShellHandler for App {
     fn closed(&mut self, _: &Connection, _: &QueueHandle<Self>, layer: &LayerSurface) {
         if let Some(index) = self.surface_index(layer.wl_surface()) {
-            self.remove_surface(index);
+            self.dismiss_surface(index);
         }
     }
 
@@ -439,9 +518,15 @@ impl OutputHandler for App {
     fn output_state(&mut self) -> &mut OutputState {
         &mut self.output_state
     }
-    /// Surfaces are only added through [`App::add_surface`], so a new output shows none by itself.
-    fn new_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {}
-    fn update_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {}
+    /// A new output gets the configured surfaces that match it.
+    fn new_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {
+        self.place_surfaces(None);
+    }
+    /// A late connector name can make an output match.
+    fn update_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {
+        self.place_surfaces(None);
+    }
+    /// Its surfaces go, with their JS contexts. A singleton moves to another matching output.
     fn output_destroyed(
         &mut self,
         _: &Connection,
@@ -455,6 +540,8 @@ impl OutputHandler for App {
         {
             self.remove_surface(index);
         }
+        self.dismissed.retain(|(_, shown)| *shown != output);
+        self.place_surfaces(Some(&output));
     }
 }
 
