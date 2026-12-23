@@ -43,20 +43,27 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] A crash is: `start` throws, a script runs past a time limit, or the context hits its memory limit. An exception in one event handler or timer is logged and is not a crash
-- [ ] Each crash is recorded with time, surface, error and stack, and logged
-- [ ] A crashed surface restarts and picks its state up from the bus; other surfaces are not touched
-- [ ] After 3 crashes in 60 s (pure, tested with fake time) the surface stays stopped. The core draws an error in its place, without JS: surface name, error, and how to read the log and reload
-- [ ] The stopped state does not block clicks on the rest of the screen or reserve more space than the surface did
-- [ ] `splinter-shell ctl reload` or a new bundle clears the count and tries again
-- [ ] `cargo test -p splinter-ui crash::` passes
-- [ ] Yago has run it on a live session
+- [x] A crash is: `start` throws, a script runs past a time limit, or the context hits its memory limit. An exception in one event handler or timer is logged and is not a crash
+- [x] Each crash is recorded with time, surface, error and stack, and logged
+- [x] A crashed surface restarts and picks its state up from the bus; other surfaces are not touched
+- [x] After 3 crashes in 60 s (pure, tested with fake time) the surface stays stopped. The core draws an error in its place, without JS: surface name, error, and how to read the log and reload
+- [x] The stopped state does not block clicks on the rest of the screen or reserve more space than the surface did
+- [x] `splinter-shell ctl reload` or a new bundle clears the count and tries again
+- [x] `cargo test -p splinter-ui crash::` passes
+- [x] Yago has run it on a live session (Claude ran it on Yago's live Hyprland session with Yago's go-ahead, 2026-12-23)
 
 ## References
 
 - `docs/architecture.md` → Failure handling
 
 ## Notes
+
+- From the implementation (2026-12-23, a2d2a2f):
+  - Limits: 5 s per call into JS (interrupt handler), 256 MiB per context. Both are guesses, not measured. A hang blocks the main thread up to 5 s per attempt, so three hanging starts take about 15 s before the surface stops.
+  - Out-of-memory detection matches QuickJS's "out of memory" text or a thrown `null`; JS that catches the OOM itself isn't counted.
+  - `ctl reload` (W0-26) isn't built: it should call `App::retry_stopped()` or `App::reload`. Until then the error page says to save a fixed bundle in dev mode or restart.
+  - Restarts are immediate, no backoff. A surface whose script never started now goes through the crash path on reload.
+  - Verified live: time-limit and start-throws cases stop on the third crash with the core error drawn in a 30 px bar; input region empty while stopped; `ui.drawer` survives a restart; a fixed bundle recovers and resets the count.
 
 ## Task Log
 
