@@ -26,6 +26,20 @@ Summarize any run directory (including `../blitz-spike/metrics/runs/*`):
 python3 metrics/scripts/run-memory.py summarize <run-dir>
 ```
 
+## Frame stats
+
+Set `SPLINTER_FRAME_STATS=1` to have each surface log a summary when an animation ends (the
+surface goes idle after a run of at least 10 back-to-back frames):
+
+```text
+surface{name=drawer output=eDP-1}: 167 frames, 160 late (>25 ms), p50/p95/max ms: interval …, js …, resolve …, paint …, work …
+```
+
+`interval` is the gap between frame callbacks, `late` counts intervals over 1.5 periods of a
+60 Hz output (at least one missed vblank), and `work` is js + resolve + paint. A surface that is
+still animating at shutdown logs nothing, so test bundles should stop animating before they exit.
+Use it with `collect-metrics.py` for memory; see `runs/laptop/w0-hidpi/` (W0-33).
+
 ## Notes
 
 - The spike's `--cpu`, `--osd-demo`, and `--no-osd` flags do not exist in `splinter-shell`. Renderer selection comes from `shell.toml` (`renderer = "cpu" | "gpu"`).
