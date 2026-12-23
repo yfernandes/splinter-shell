@@ -958,3 +958,15 @@
   claimed_at: 2026-12-23T20:46:55.227Z
   lease_until: 2026-12-24T00:46:55.220Z
   released_at: 2026-12-23T20:54:20.980Z
+- task_id: w0-29-dev-reload-of-surfaces
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w0-29
+  branch: w0-29-dev-reload
+  claim_id: 4d55f2be-0e19-4a60-8697-5c1e180cc45f
+  base_commit: b6d37f6f26ca850bc0d0c1335204182682a3fcc2
+  claimed_at: 2026-12-23T20:54:45.788Z
+  lease_until: 2026-12-24T00:54:45.781Z
+  released_at: null
