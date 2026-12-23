@@ -66,6 +66,8 @@ Owns: `shell.surface.set_exclusive_zone`, `shell.surface.set_input_region`, `she
 
 ## Notes
 
+- From W0-20 (2026-12-23): a `visible = false` surface gets no instance or JS context at all until shown. `shell.surface.set_visible` has to create the instance on demand through `App` placement, not just map an existing surface.
+
 ## Task Log
 
 <!-- docket:task-log:start -->
