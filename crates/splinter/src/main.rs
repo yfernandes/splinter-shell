@@ -9,6 +9,7 @@ mod ctl;
 // Parts of the config API serve later tasks (reload, Lua, ctl).
 #[allow(dead_code, unused_imports)]
 mod config;
+mod log;
 mod run;
 
 use std::process::ExitCode;
