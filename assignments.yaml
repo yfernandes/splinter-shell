@@ -1019,7 +1019,7 @@
   lease_until: 2026-12-24T02:28:53.901Z
   released_at: null
 - task_id: w0-23-output-scale-support
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1029,7 +1029,7 @@
   base_commit: bd9132880034c108f5ed5b28b60fcda78d4a744e
   claimed_at: 2026-12-23T22:21:59.445Z
   lease_until: 2026-12-24T03:21:59.435Z
-  released_at: null
+  released_at: 2026-12-23T22:42:32.983Z
 - task_id: w0-26-config-reload
   status: released
   owner: claude

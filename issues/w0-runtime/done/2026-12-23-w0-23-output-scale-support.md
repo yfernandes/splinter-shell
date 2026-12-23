@@ -1,14 +1,14 @@
 ---
 id: w0-23-output-scale-support
 title: W0-23 Output scale support
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c3, live-session, ui]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-23
 ---
 
 ## Context
@@ -74,6 +74,9 @@ Files:
 
 ### Commits
 
+- `b4a999390658` feat(w0-23): render surfaces at the output scale
+<!-- docket:commit hash=b4a999390658ddee6825952ad64e41d399262704 -->
+
 ### Implementation Notes
 
 ### History
@@ -89,5 +92,8 @@ Files:
 
 - 2026-12-23T22:21:59.445Z — claude claimed task
 <!-- docket:event id=claim-2026-12-23T22:21:59.445Z -->
+
+- 2026-12-23 — task closed by claude
+<!-- docket:event id=close-2026-12-23 -->
 
 <!-- docket:task-log:end -->

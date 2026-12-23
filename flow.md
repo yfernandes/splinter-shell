@@ -13,7 +13,6 @@ Canonical tracker for planning and execution state.
 
 ## Agent Queue
 - [-] [W0-32 Run the svelte-shell bar and OSD](issues/w0-runtime/w0-32-run-the-svelte-shell-bar-and-osd.md) (id:w0-32-run-the-svelte-shell-bar-and-osd) — claude since 2026-12-23
-- [-] [W0-23 Output scale support](issues/w0-runtime/w0-23-output-scale-support.md) (id:w0-23-output-scale-support) — claude since 2026-12-23
 
 ## Issue Scratchpad
 
