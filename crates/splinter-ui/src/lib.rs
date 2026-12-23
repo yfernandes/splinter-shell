@@ -6,6 +6,7 @@
 mod app;
 mod backend;
 mod frames;
+mod headless;
 mod ime;
 mod input;
 mod js;
@@ -22,6 +23,7 @@ mod timers;
 pub use app::{App, AppConfig};
 pub use backend::Renderer;
 pub use blitz_dom::FontContext;
+pub use headless::Headless;
 pub use js::{Bundle, font_context};
 pub use reload::DevReload;
 pub use smithay_client_toolkit::shell::wlr_layer::{Anchor, KeyboardInteractivity, Layer};

@@ -1,0 +1,14 @@
+
+	.bar.svelte-zwcqpw {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		height: 100%;
+		padding: 0 12px;
+		background: #1e1e2e;
+		color: #cdd6f4;
+	}
+	.title.svelte-zwcqpw {
+		font-weight: bold;
+	}
+/*$vite$:1*/
