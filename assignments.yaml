@@ -959,7 +959,7 @@
   lease_until: 2026-12-24T00:46:55.220Z
   released_at: 2026-12-23T20:54:20.980Z
 - task_id: w0-29-dev-reload-of-surfaces
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -969,4 +969,4 @@
   base_commit: b6d37f6f26ca850bc0d0c1335204182682a3fcc2
   claimed_at: 2026-12-23T20:54:45.788Z
   lease_until: 2026-12-24T00:54:45.781Z
-  released_at: null
+  released_at: 2026-12-23T21:17:13.308Z

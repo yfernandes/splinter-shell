@@ -1,14 +1,14 @@
 ---
 id: w0-29-dev-reload-of-surfaces
 title: W0-29 Dev reload of surfaces
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c3, live-session, ui]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-23
 ---
 
 ## Context
@@ -66,6 +66,9 @@ Files:
 
 ### Commits
 
+- `ba9f8dfafdda` feat(w0-29): rebuild surfaces in place on dev.changed
+<!-- docket:commit hash=ba9f8dfafdda3c685b96259561a47665e69549ab -->
+
 ### Implementation Notes
 
 ### History
@@ -78,5 +81,8 @@ Files:
 
 - 2026-12-23T20:54:45.788Z — claude claimed task
 <!-- docket:event id=claim-2026-12-23T20:54:45.788Z -->
+
+- 2026-12-23 — task closed by claude
+<!-- docket:event id=close-2026-12-23 -->
 
 <!-- docket:task-log:end -->
