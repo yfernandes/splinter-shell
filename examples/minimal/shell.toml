@@ -1,0 +1,11 @@
+app_id = "splinter-minimal"
+name = "Minimal"
+version = "0.1.0"
+ui = "dist/app.js"
+css = ["dist/app.css"]
+
+[surfaces.bar]
+layer = "top"
+anchor = ["left", "right", "top"]
+height = 32
+exclusive_zone = 32
