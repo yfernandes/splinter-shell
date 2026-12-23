@@ -9,6 +9,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::ffi::OsStr;
 use std::fmt;
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -178,8 +179,17 @@ fn surface_spec(app_id: &str, name: &str, surface: &config::Surface) -> SurfaceS
 }
 
 /// Services the shell gets. More join as their modules expose a constructor.
-fn declared_services() -> Vec<Service> {
-    vec![splinter_services::sysstat::service()]
+fn declared_services(config: &Config) -> Vec<Service> {
+    let mut services = vec![splinter_services::sysstat::service()];
+    if splinter_services::dev::enabled(std::env::var_os("SPLINTER_DEV").as_deref()) {
+        let files = std::iter::once(&config.ui)
+            .chain(&config.css)
+            .chain(&config.fonts)
+            .map(PathBuf::from)
+            .collect();
+        services.push(splinter_services::dev::service(files));
+    }
+    services
 }
 
 fn init_logging(level: config::LogLevel) {
@@ -231,7 +241,7 @@ pub fn run(shell: &OsStr) -> Result<(), RunError> {
 
     let (mut services, messages) =
         Services::spawn().map_err(|e| RunError(format!("starting the services thread: {e}")))?;
-    for service in declared_services() {
+    for service in declared_services(&config) {
         services
             .register(&mut broker, service)
             .map_err(|e| RunError(format!("registering a service: {e}")))?;

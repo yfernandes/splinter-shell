@@ -104,8 +104,8 @@ services.
   prefix. The SPP adapter controls public `ext.<alias>.*` projections.
 - **Native state events** are last-value cached; a new subscriber gets the cached value at once.
 - **Ephemeral events** report something that happened: `notifications.posted`,
-  `notifications.closed`, `image.ready`, `fs.changed`. The schema marks them. Only current
-  subscribers get them, and nothing is published on them when their service fails (decided
+  `notifications.closed`, `image.ready`, `fs.changed`, `dev.changed`. The schema marks them. Only
+  current subscribers get them, and nothing is published on them when their service fails (decided
   2026-12-21).
 - **Commands** are request/reply with a correlation id; the SDK times out after 5 s.
 - **Native schema.** Rust types (serde) are the source of truth. TypeScript types are generated
@@ -171,7 +171,9 @@ The framework owns no config namespace (zig-shell M17, kept). `app_id` from `she
   in its place (W0-36).
 - Unexpected plugin exits use backoff when `restart_on_exit`. See [lifecycle](plugins.md#lifecycle).
 - Dev mode (`SPLINTER_DEV=1`): watch the bundle, rebuild each surface's document and JS context on
-  change (300 ms debounce, as zig-shell).
+  change (300 ms debounce, as zig-shell). The `dev` service publishes one `dev.changed` per burst of
+  changes to the bundle files; it watches their parent directories, so atomic replaces and a
+  rebuilt `dist/` are seen.
 
 ## Settled directions carried from zig-shell
 
