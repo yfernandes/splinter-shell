@@ -1066,3 +1066,15 @@
   claimed_at: 2026-12-23T23:38:53.836Z
   lease_until: 2026-12-24T04:38:53.826Z
   released_at: null
+- task_id: w0-32-run-the-svelte-shell-bar-and-osd
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/svelte-shell
+  branch: master
+  claim_id: 91561aad-667e-4a7c-a582-97463bd1529d
+  base_commit: c629a67992f392acacfa373d7fa63f052208e990
+  claimed_at: 2026-12-23T23:42:39.241Z
+  lease_until: 2026-12-24T00:12:39.232Z
+  released_at: null
