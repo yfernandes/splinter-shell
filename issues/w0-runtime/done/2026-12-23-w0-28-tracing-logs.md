@@ -1,14 +1,14 @@
 ---
 id: w0-28-tracing-logs
 title: W0-28 Tracing logs
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c1, config]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-23
 ---
 
 ## Context
@@ -66,6 +66,9 @@ Files:
 
 ### Commits
 
+- `d9d862a04607` feat(w0-28): tracing subscriber from config log_level with app_id
+<!-- docket:commit hash=d9d862a046077b389bd9f3a8112a14ce10547aab -->
+
 ### Implementation Notes
 
 #### 2026-12-21 18:49 UTC — comment — human
@@ -84,5 +87,8 @@ From W0-11: everything through __log and console.*, including console.error and 
 
 - 2026-12-23T20:46:55.227Z — claude claimed task
 <!-- docket:event id=claim-2026-12-23T20:46:55.227Z -->
+
+- 2026-12-23 — task closed by claude
+<!-- docket:event id=close-2026-12-23 -->
 
 <!-- docket:task-log:end -->
