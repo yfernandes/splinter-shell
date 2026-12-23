@@ -1173,6 +1173,33 @@ w: number,
 h: number, };
 
 /**
+ * Arguments for `shell.reload`: none.
+ */
+export type ReloadArgs = Record<symbol, never>;
+
+/**
+ * What `shell.reload` applied. A config that fails to load or validate is an error reply
+ * instead, also published on `config.error`.
+ */
+export type ReloadReply = { 
+/**
+ * Whether `[settings]` changed and `config.settings` was published.
+ */
+settings: boolean, 
+/**
+ * Surfaces added, removed or recreated because their table changed.
+ */
+surfaces: Array<string>, 
+/**
+ * Plugins whose table changed. Applied once the plugin supervisor exists (Wave 2).
+ */
+plugins: Array<string>, 
+/**
+ * Changed keys that only take effect when the shell restarts (for example `ui`).
+ */
+restart: Array<string>, };
+
+/**
  * Arguments for `shell.surface.set_exclusive_zone`.
  */
 export type SetExclusiveZoneArgs = { 
@@ -1550,6 +1577,7 @@ export type CommandArgs = {
   'notifications.close': NotificationCloseArgs;
   'notifications.invoke': NotificationInvokeArgs;
   'power.profile.set': PowerProfileSetArgs;
+  'shell.reload': ReloadArgs;
   'shell.surface.claim_edge': ClaimEdgeArgs;
   'shell.surface.set_exclusive_zone': SetExclusiveZoneArgs;
   'shell.surface.set_input_region': SetInputRegionArgs;
@@ -1589,6 +1617,7 @@ export type CommandReplies = {
   'notifications.close': NotificationCommandReply;
   'notifications.invoke': NotificationCommandReply;
   'power.profile.set': PowerProfileSetReply;
+  'shell.reload': ReloadReply;
   'shell.surface.claim_edge': OkReply;
   'shell.surface.set_exclusive_zone': OkReply;
   'shell.surface.set_input_region': OkReply;

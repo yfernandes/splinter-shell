@@ -197,8 +197,8 @@ pub fn error_lines(crash: &Crash) -> [String; 3] {
         ),
         crash.error.clone(),
         "The stack and earlier crashes are in splinter-shell's log (its stderr, or \
-         journalctl --user if it runs as a service). Fix the bundle and save it in dev mode \
-         (SPLINTER_DEV=1), or restart splinter-shell, to try again."
+         journalctl --user if it runs as a service). Run `splinter-shell ctl reload` to try again \
+         with the same bundle, or save a fixed one in dev mode (SPLINTER_DEV=1)."
             .to_owned(),
     ]
 }

@@ -10,6 +10,7 @@ mod ctl;
 #[allow(dead_code, unused_imports)]
 mod config;
 mod log;
+mod reload;
 mod run;
 
 use std::process::ExitCode;
