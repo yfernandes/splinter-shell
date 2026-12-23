@@ -12,6 +12,7 @@ path = "src/main.rs"
 splinter-ipc = { path = "../splinter-ipc" }
 splinter-ui = { path = "../splinter-ui" }
 splinter-services = { path = "../splinter-services" }
+calloop = { workspace = true, features = ["signals"] }
 serde.workspace = true
 serde_json.workspace = true
 toml.workspace = true

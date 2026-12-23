@@ -1,16 +1,39 @@
-//! `splinter`: runs a shell (`splinter [SHELL]`) or talks to a running one (`splinter ctl`).
+//! `splinter-shell`: runs a shell (`splinter-shell [SHELL]`) or talks to a running one
+//! (`splinter-shell ctl`).
 //!
 //! Owns config and Lua, the plugin supervisor and the wiring between threads.
 //! Spec: `docs/sdk.md` → CLI, `docs/config.md`.
 
-// Nothing reads the config yet; W0-16 and the wiring tasks do.
+mod cli;
+// Parts of the config API serve later tasks (reload, Lua, ctl).
 #[allow(dead_code, unused_imports)]
 mod config;
+mod run;
 
-fn main() {
-    eprintln!(
-        "splinter {}: not implemented yet",
-        env!("CARGO_PKG_VERSION")
-    );
-    std::process::exit(1);
+use std::process::ExitCode;
+
+fn main() -> ExitCode {
+    let command = match cli::parse(std::env::args_os().skip(1)) {
+        Ok(command) => command,
+        Err(err) => {
+            eprintln!("splinter-shell: {err}\n\n{}", cli::USAGE);
+            return ExitCode::from(2);
+        }
+    };
+    match command {
+        cli::Command::Help => println!("{}", cli::USAGE),
+        cli::Command::Version => println!("splinter-shell {}", env!("CARGO_PKG_VERSION")),
+        cli::Command::Ctl { .. } => {
+            eprintln!("splinter-shell: ctl is not implemented yet");
+            return ExitCode::FAILURE;
+        }
+        cli::Command::Run { shell } => {
+            if let Err(err) = run::run(&shell) {
+                tracing::error!("{err}");
+                eprintln!("splinter-shell: {err}");
+                return ExitCode::FAILURE;
+            }
+        }
+    }
+    ExitCode::SUCCESS
 }
