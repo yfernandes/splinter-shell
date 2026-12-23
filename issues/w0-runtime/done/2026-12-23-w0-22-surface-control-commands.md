@@ -1,14 +1,14 @@
 ---
 id: w0-22-surface-control-commands
 title: W0-22 Surface control commands
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c2, live-session, ui, ipc]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-23
 ---
 
 ## Context
@@ -80,6 +80,9 @@ Owns: `shell.surface.set_exclusive_zone`, `shell.surface.set_input_region`, `she
 
 ### Commits
 
+- `e72aef0060ea` feat(w0-22): shell.surface set_exclusive_zone, set_input_region, set_keyboard_mode, set_visible
+<!-- docket:commit hash=e72aef0060ea26c32c823d61383d75bd86d36056 -->
+
 ### Implementation Notes
 
 ### History
@@ -92,5 +95,8 @@ Owns: `shell.surface.set_exclusive_zone`, `shell.surface.set_input_region`, `she
 
 - 2026-12-23T19:49:08.653Z — claude claimed task
 <!-- docket:event id=claim-2026-12-23T19:49:08.653Z -->
+
+- 2026-12-23 — task closed by claude
+<!-- docket:event id=close-2026-12-23 -->
 
 <!-- docket:task-log:end -->

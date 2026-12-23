@@ -899,7 +899,7 @@
   lease_until: 2026-12-23T23:35:57.024Z
   released_at: 2026-12-23T19:48:38.015Z
 - task_id: w0-22-surface-control-commands
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -909,4 +909,4 @@
   base_commit: 691b81f961e9749c1fd985898dadb1366def8996
   claimed_at: 2026-12-23T19:49:08.653Z
   lease_until: 2026-12-23T23:49:08.646Z
-  released_at: null
+  released_at: 2026-12-23T20:05:04.333Z
