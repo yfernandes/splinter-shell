@@ -5,6 +5,7 @@
 //! Spec: `docs/sdk.md` → CLI, `docs/config.md`.
 
 mod cli;
+mod ctl;
 // Parts of the config API serve later tasks (reload, Lua, ctl).
 #[allow(dead_code, unused_imports)]
 mod config;
@@ -23,9 +24,11 @@ fn main() -> ExitCode {
     match command {
         cli::Command::Help => println!("{}", cli::USAGE),
         cli::Command::Version => println!("splinter-shell {}", env!("CARGO_PKG_VERSION")),
-        cli::Command::Ctl { .. } => {
-            eprintln!("splinter-shell: ctl is not implemented yet");
-            return ExitCode::FAILURE;
+        cli::Command::Ctl(args) => {
+            if let Err(err) = ctl::run(&args) {
+                eprintln!("splinter-shell: {err}");
+                return ExitCode::FAILURE;
+            }
         }
         cli::Command::Run { shell } => {
             if let Err(err) = run::run(&shell) {
