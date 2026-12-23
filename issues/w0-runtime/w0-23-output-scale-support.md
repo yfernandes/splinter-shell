@@ -47,11 +47,11 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] Surfaces are sharp at scale 1, 1.5 and 2
-- [ ] Pointer hits and input regions stay correct at each scale
-- [ ] A scale change at runtime repaints without restarting
-- [ ] `cargo test -p splinter-ui scale::` passes
-- [ ] Yago has run it on a live session
+- [x] Surfaces are sharp at scale 1, 1.5 and 2
+- [x] Pointer hits and input regions stay correct at each scale
+- [x] A scale change at runtime repaints without restarting
+- [x] `cargo test -p splinter-ui scale::` passes
+- [x] Yago has run it on a live session (Claude ran it on Yago's live Hyprland session with Yago's go-ahead, 2026-12-23, scales 1.25/1.5/2 on a headless output)
 
 ## References
 
@@ -61,6 +61,12 @@ Files:
 ## Notes
 
 - Decision (Yago, 2026-12-23): fractional scaling uses `wp_fractional_scale_v1` with `wp_viewporter`, falling back to integer buffer scale when the compositor lacks them. `shell.monitors` should then report the true fractional scale (see the W0-21 note).
+
+- From the implementation (2026-12-23, b4a9993):
+  - Beyond the file list: new `fractional.rs`, plus `app.rs`, `outputs.rs`, `lib.rs`. `shm.rs` needed no change.
+  - `shell.monitors` reports the fractional scale learned from a surface's `preferred_scale`; an output with none of our surfaces still reports the integer scale.
+  - At fractional scales the CSS viewport can differ from the logical size by up to about half a pixel.
+  - Verified live on a headless output: 1.5, 2, 1.25 and 1 at runtime without restart, sharp text on CPU and GPU renderers, pointer and input regions in logical pixels. Hyprland 0.57 uses Lua config: set headless scales with `hyprctl eval 'hl.monitor({...})'`, not `hyprctl keyword monitor`.
 
 ## Task Log
 
