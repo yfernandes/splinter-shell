@@ -1,14 +1,14 @@
 ---
 id: w0-20-surfaces-from-config-on-every-output
 title: W0-20 Surfaces from config on every output
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c3, live-session, ui, config]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-23
 ---
 
 ## Context
@@ -68,6 +68,9 @@ Files:
 
 ### Commits
 
+- `03584ed6f802` feat(w0-20): surfaces from config on every output
+<!-- docket:commit hash=03584ed6f802d22f41796c9f92cb278cf0c5484b -->
+
 ### Implementation Notes
 
 #### 2026-12-21 19:19 UTC — comment — human
@@ -92,5 +95,8 @@ Input device gaps left by W0-12, rare hotplug cases found in review: (1) a keybo
 
 - 2026-12-23T19:25:25.235Z — claude claimed task
 <!-- docket:event id=claim-2026-12-23T19:25:25.235Z -->
+
+- 2026-12-23 — task closed by claude
+<!-- docket:event id=close-2026-12-23 -->
 
 <!-- docket:task-log:end -->

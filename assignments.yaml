@@ -875,7 +875,7 @@
   lease_until: 2026-12-23T23:21:57.314Z
   released_at: 2026-12-23T19:25:05.230Z
 - task_id: w0-20-surfaces-from-config-on-every-output
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -885,4 +885,4 @@
   base_commit: ce20d0465b7c87181456bc85c71680234b77ae6d
   claimed_at: 2026-12-23T19:25:25.235Z
   lease_until: 2026-12-23T23:25:25.226Z
-  released_at: null
+  released_at: 2026-12-23T19:35:23.727Z
