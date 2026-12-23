@@ -1,11 +1,11 @@
 ---
 id: w0-32-run-the-svelte-shell-bar-and-osd
 title: W0-32 Run the svelte-shell bar and OSD
-status: in-progress
+status: open
 priority: P2
-owner: claude
-owner_type: agent
-agent_id: claude
+owner: human
+owner_type: human
+agent_id: null
 tags: [w0-runtime, c2, live-session, sdk, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -86,5 +86,8 @@ Files:
 
 - 2026-12-23T21:28:53.906Z — claude claimed task
 <!-- docket:event id=claim-2026-12-23T21:28:53.906Z -->
+
+- 2026-12-23T22:42:49.513Z — claude released task
+<!-- docket:event id=release-2026-12-23T22:42:49.513Z -->
 
 <!-- docket:task-log:end -->
