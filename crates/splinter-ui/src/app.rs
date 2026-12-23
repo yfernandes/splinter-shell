@@ -81,7 +81,7 @@ pub struct AppConfig {
 /// ```
 pub struct App {
     // Fields drop in order: the surfaces and their renderers go before the connection.
-    surfaces: Vec<ShellSurface>,
+    pub(crate) surfaces: Vec<ShellSurface>,
     /// The configured surfaces, in creation order. Instances follow the outputs.
     configs: Vec<SurfaceConfig>,
     /// `(surface name, output)` instances the shell or the compositor closed. They stay closed
@@ -103,7 +103,7 @@ pub struct App {
     pub(crate) clock: Rc<Clock>,
     pub(crate) bus: Rc<Bus>,
     /// The last [`pump_bus`](Self::pump_bus) left something for the next turn.
-    bus_behind: bool,
+    pub(crate) bus_behind: bool,
     /// The last `shell.monitors` list handed out by [`App::take_monitors`].
     monitors_sent: Option<MonitorList>,
 

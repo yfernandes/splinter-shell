@@ -24,7 +24,8 @@ use crate::backend::{Backend, SurfaceHandle};
 use crate::frames::{Frame, FrameStats};
 use crate::ime::{Edit, Field};
 use crate::input::{Clock, CursorIcon, ShellBridge};
-use crate::js::{Bus, JsPage, new_document, transformed_rect};
+use crate::js::{Bus, JsPage, transformed_rect};
+use crate::reload::PageSource;
 use crate::surface_commands::{Change, InputRect, clip_input, clip_rects};
 use crate::timers::{Backoff, FrameCallback};
 
@@ -331,19 +332,27 @@ impl ShellSurface {
         }
     }
 
+    /// What this surface's page is made from, given the app's bundle and fonts.
+    fn page_source<'a>(&'a self, config: &'a AppConfig, scale: f32) -> PageSource<'a> {
+        PageSource {
+            bus: &self.bus,
+            bundle: &config.bundle,
+            fonts: config.fonts.as_ref(),
+            provider: Some(self.bridge.clone()),
+            width: self.width,
+            height: self.height,
+            scale,
+            surface: &self.spec.name,
+            output: self.output_name.as_deref(),
+            clock: &self.clock,
+        }
+    }
+
     /// Mount the shell's UI, or log why it can't start.
     fn start_page(&mut self, config: &AppConfig, scale: f32) {
-        let _in_span = self.span.enter();
-        let doc = new_document(
-            self.width,
-            self.height,
-            scale,
-            Some(self.bridge.clone()),
-            config.fonts.clone(),
-        );
-        let (name, output) = (&self.spec.name, self.output_name.as_deref());
-        let clock = self.clock.clone();
-        let page = match JsPage::on_bus(&self.bus, doc, &config.bundle, name, output, clock) {
+        let span = self.span.clone();
+        let _in_span = span.enter();
+        let page = match self.page_source(config, scale).build() {
             Ok(page) => page,
             Err(err) => {
                 tracing::error!("the shell's script could not start: {err}");
@@ -351,13 +360,67 @@ impl ShellSurface {
                 return;
             }
         };
+        self.page = Some(page);
+        self.check_input_selector();
+    }
+
+    fn check_input_selector(&mut self) {
+        let Some(page) = &self.page else { return };
         if let InputRegion::Elements(selector) = &self.spec.input
             && page.doc.borrow().query_selector_all(selector).is_err()
         {
             tracing::error!("invalid input region selector {selector:?}, using the whole surface");
             self.spec.input = InputRegion::Full;
         }
-        self.page = Some(page);
+    }
+
+    /// Dev reload: replace the page with one made from `config`, keeping the Wayland surface.
+    /// Returns `false` if the new page didn't start, in which case the old one stays.
+    pub fn reload(
+        &mut self,
+        config: &AppConfig,
+        qh: &QueueHandle<App>,
+        compositor: &CompositorState,
+    ) -> bool {
+        let scale = 1.0;
+        match &mut self.page {
+            // Not configured yet: the first configure starts the new bundle.
+            None if !self.failed => return true,
+            None => {
+                // The old script never started; a configured surface gets no new configure.
+                self.failed = false;
+                if self.width == 0 || self.height == 0 {
+                    return true;
+                }
+                self.start_page(config, scale);
+                if self.page.is_none() {
+                    return false;
+                }
+            }
+            Some(_) => {
+                let source = self.page_source(config, scale);
+                let built = self.span.in_scope(|| source.build());
+                match built {
+                    // The old page drops here, after the new one subscribed.
+                    Ok(page) => self.page = Some(page),
+                    Err(err) => {
+                        tracing::error!(
+                            parent: &self.span,
+                            "dev reload failed, keeping the old page: {err}"
+                        );
+                        return false;
+                    }
+                }
+                self.check_input_selector();
+            }
+        }
+        self.input_rects = None;
+        self.timer_backoff = Backoff::default();
+        self.frame_backoff = Backoff::default();
+        self.last_frame = None;
+        self.dirty = true;
+        self.schedule(qh, compositor);
+        true
     }
 
     /// Match the surface's input region to the page. Applied by the next commit, which is
