@@ -1,11 +1,11 @@
 ---
 id: w0-37-generic-payload-types-in-the-ts-generator
 title: W0-37 Generic payload types in the TS generator
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w0-runtime]
 created_at: 2026-12-18
 closed_at: null
@@ -77,5 +77,8 @@ Files:
 
 - 2026-12-18T18:37:34.922Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-18T18:37:34.922Z -->
+
+- 2026-12-23T21:28:53.847Z — claude claimed task
+<!-- docket:event id=claim-2026-12-23T21:28:53.847Z -->
 
 <!-- docket:task-log:end -->
