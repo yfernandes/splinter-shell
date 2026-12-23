@@ -1,14 +1,14 @@
 ---
 id: w0-37-generic-payload-types-in-the-ts-generator
 title: W0-37 Generic payload types in the TS generator
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime]
 created_at: 2026-12-18
-closed_at: null
+closed_at: 2026-12-23
 ---
 
 ## Context
@@ -70,6 +70,9 @@ Files:
 
 ### Commits
 
+- `eaa92d2cacbe` feat(w0-37): share one TS declaration across generic payload instantiations
+<!-- docket:commit hash=eaa92d2cacbe6426f2fdde85931a43ce674cf28a -->
+
 ### Implementation Notes
 
 ### History
@@ -82,5 +85,8 @@ Files:
 
 - 2026-12-23T21:28:53.847Z — claude claimed task
 <!-- docket:event id=claim-2026-12-23T21:28:53.847Z -->
+
+- 2026-12-23 — task closed by claude
+<!-- docket:event id=close-2026-12-23 -->
 
 <!-- docket:task-log:end -->
