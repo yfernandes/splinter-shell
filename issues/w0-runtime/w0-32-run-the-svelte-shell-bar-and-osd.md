@@ -1,7 +1,7 @@
 ---
 id: w0-32-run-the-svelte-shell-bar-and-osd
 title: W0-32 Run the svelte-shell bar and OSD
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -89,5 +89,8 @@ Files:
 
 - 2026-12-23T22:42:49.513Z — claude released task
 <!-- docket:event id=release-2026-12-23T22:42:49.513Z -->
+
+- 2026-12-23T22:42:49.586Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-23T22:42:49.586Z -->
 
 <!-- docket:task-log:end -->
