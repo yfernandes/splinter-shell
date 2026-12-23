@@ -1031,7 +1031,7 @@
   lease_until: 2026-12-24T03:21:59.435Z
   released_at: null
 - task_id: w0-26-config-reload
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1041,4 +1041,4 @@
   base_commit: bd9132880034c108f5ed5b28b60fcda78d4a744e
   claimed_at: 2026-12-23T22:21:59.539Z
   lease_until: 2026-12-24T03:21:59.530Z
-  released_at: null
+  released_at: 2026-12-23T22:36:27.699Z

@@ -1,14 +1,14 @@
 ---
 id: w0-26-config-reload
 title: W0-26 Config reload
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c3, live-session, config, ui]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-23
 ---
 
 ## Context
@@ -77,6 +77,9 @@ Owns: `config.error`
 
 ### Commits
 
+- `cbce6b1faadb` feat(w0-26): reload the config on ctl reload and SIGHUP
+<!-- docket:commit hash=cbce6b1faadb29d27599d705429dd5b66628019c -->
+
 ### Implementation Notes
 
 #### 2026-12-21 18:17 UTC — spp-scope — codex
@@ -98,5 +101,8 @@ SPP planning update (docs/plugins.md). Keep the pure plugin diff and existing re
 
 - 2026-12-23T22:21:59.539Z — claude claimed task
 <!-- docket:event id=claim-2026-12-23T22:21:59.539Z -->
+
+- 2026-12-23 — task closed by claude
+<!-- docket:event id=close-2026-12-23 -->
 
 <!-- docket:task-log:end -->
