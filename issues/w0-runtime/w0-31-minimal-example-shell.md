@@ -42,10 +42,10 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] One bar showing `shell.monitors` through `store()`
-- [ ] Uses only public SDK imports
-- [ ] The test loads config and bundle offscreen and finds the rendered text, without a compositor
-- [ ] `cd examples/minimal && bun install && bun run build && cd ../.. && cargo test -p splinter --test minimal` passes
+- [x] One bar showing `shell.monitors` through `store()`
+- [x] Uses only public SDK imports
+- [x] The test loads config and bundle offscreen and finds the rendered text, without a compositor
+- [x] `cd examples/minimal && bun install && bun run build && cd ../.. && cargo test -p splinter --test minimal` passes
 
 ## References
 
@@ -53,6 +53,12 @@ Files:
 
 
 ## Notes
+
+- From the implementation (2026-12-23, 87971b1, a167693):
+  - Adds a public `splinter_ui::Headless` (mount a bundle in a Blitz document without a compositor, pump the bus, read text by selector) outside the file list; root `package.json` workspaces gain `examples/*`.
+  - `dist/` is committed with a source hash as its first line, checked by the test, like the Svelte fixture. Any SDK or Svelte source change needs `bun run build` in `examples/minimal`; parallel branches will conflict on `dist/app.js`.
+  - `splinter` has no lib target, so the test pulls in `src/config` with `#[path]` and the config unit tests run a second time under `--test minimal`.
+  - Seen live on Yago's session: "Splinter  eDP-1 1920x1200".
 
 ## Task Log
 
