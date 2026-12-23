@@ -1,11 +1,11 @@
 ---
 id: w0-34-wave-0-exit-and-memory-gate
 title: W0-34 Wave 0 exit and memory gate
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w0-runtime, human, live-session, docs]
 created_at: 2026-12-17
 closed_at: null
@@ -65,5 +65,8 @@ Files:
 
 - 2026-12-17T02:53:57.850Z — task triaged needs-triage -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T02:53:57.850Z -->
+
+- 2026-12-23T23:38:53.836Z — claude claimed task
+<!-- docket:event id=claim-2026-12-23T23:38:53.836Z -->
 
 <!-- docket:task-log:end -->
