@@ -13,6 +13,7 @@ mod outputs;
 mod seat;
 mod shm;
 mod surface;
+mod surface_commands;
 mod surfaces;
 mod text_input;
 mod timers;

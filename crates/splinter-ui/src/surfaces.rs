@@ -18,8 +18,8 @@ pub struct SurfaceConfig {
     pub monitors: Vec<String>,
     /// One instance in total instead of one per matching output.
     pub singleton: bool,
-    /// `false` starts it hidden. Until `shell.surface.set_visible` lands, a hidden surface has
-    /// no instance at all, so it costs no context.
+    /// `false` starts it hidden: it has no instance at all, so it costs no context, until
+    /// `shell.surface.set_visible` creates one. Hiding later keeps the instance and its page.
     pub visible: bool,
 }
 

@@ -25,6 +25,7 @@ use crate::frames::{Frame, FrameStats};
 use crate::ime::{Edit, Field};
 use crate::input::{Clock, CursorIcon, ShellBridge};
 use crate::js::{Bus, JsPage, new_document, transformed_rect};
+use crate::surface_commands::{Change, InputRect, clip_input, clip_rects};
 use crate::timers::{Backoff, FrameCallback};
 
 /// What a layer surface is: its place on the output and how it takes input.
@@ -57,6 +58,9 @@ pub enum InputRegion {
     /// The boxes of the elements that match this CSS selector, where CSS transforms put them.
     /// They are measured again for each painted frame, so the region follows animations.
     Elements(String),
+    /// Fixed boxes in surface coordinates, clipped to the surface. Set at runtime by
+    /// `shell.surface.set_input_region`.
+    Rects(Vec<InputRect>),
 }
 
 impl SurfaceSpec {
@@ -98,27 +102,6 @@ impl SurfaceSpec {
     }
 }
 
-/// `(x, y, width, height)` in whole logical pixels.
-type InputRect = (i32, i32, i32, i32);
-
-/// `rects` in whole pixels and clipped to the surface. A box moved off it clips to nothing.
-fn clip_rects(
-    rects: impl IntoIterator<Item = kurbo::Rect>,
-    width: u32,
-    height: u32,
-) -> Vec<InputRect> {
-    let surface = kurbo::Rect::new(0.0, 0.0, width.into(), height.into());
-    rects
-        .into_iter()
-        .map(|rect| rect.expand().intersect(surface))
-        .filter(|rect| rect.area() > 0.0)
-        .map(|r| {
-            let (w, h) = (r.width() as i32, r.height() as i32);
-            (r.x0 as i32, r.y0 as i32, w, h)
-        })
-        .collect()
-}
-
 fn input_rects(input: &InputRegion, page: &JsPage, width: u32, height: u32) -> Vec<InputRect> {
     match input {
         InputRegion::Full => vec![(0, 0, width as i32, height as i32)],
@@ -132,6 +115,7 @@ fn input_rects(input: &InputRegion, page: &JsPage, width: u32, height: u32) -> V
                 .filter_map(|id| transformed_rect(&doc, id));
             clip_rects(rects, width, height)
         }
+        InputRegion::Rects(rects) => clip_input(rects, width, height),
     }
 }
 
@@ -164,6 +148,8 @@ pub(crate) struct ShellSurface {
     page: Option<JsPage>,
     /// The script didn't start. The surface stays unmapped.
     failed: bool,
+    /// Unmapped by `shell.surface.set_visible`. The document and JS context stay.
+    hidden: bool,
     layer: LayerSurface,
     width: u32,
     height: u32,
@@ -216,6 +202,7 @@ impl ShellSurface {
             backend: Backend::new(app.config.renderer, &app.shm, layer.wl_surface()),
             page: None,
             failed: false,
+            hidden: false,
             layer,
             width: 0,
             height: 0,
@@ -225,6 +212,62 @@ impl ShellSurface {
     /// The configured surface name, as `start` gets it.
     pub fn name(&self) -> &str {
         &self.spec.name
+    }
+
+    /// The connector of the output it was created for.
+    pub fn output_name(&self) -> Option<&str> {
+        self.output_name.as_deref()
+    }
+
+    /// Apply a `shell.surface.*` command. Layer state is double-buffered: while hidden it
+    /// waits for the commit that maps the surface again.
+    pub fn apply(&mut self, change: &Change, qh: &QueueHandle<App>, compositor: &CompositorState) {
+        match change {
+            Change::ExclusiveZone(zone) => {
+                self.spec.exclusive_zone = *zone;
+                self.layer.set_exclusive_zone(*zone);
+                if !self.hidden {
+                    self.layer.commit();
+                }
+            }
+            Change::Keyboard(mode) => {
+                self.spec.keyboard = *mode;
+                self.layer.set_keyboard_interactivity(*mode);
+                if !self.hidden {
+                    self.layer.commit();
+                }
+            }
+            Change::InputRegion(rects) => {
+                self.spec.input = if rects.is_empty() {
+                    InputRegion::None
+                } else {
+                    InputRegion::Rects(rects.clone())
+                };
+                // Set with the next present.
+                self.input_rects = None;
+                self.dirty = true;
+                self.schedule(qh, compositor);
+            }
+            Change::Visible(visible) => self.set_visible(*visible),
+        }
+    }
+
+    /// Unmap or map again, keeping the page. Unmapping (a null buffer) returns the layer
+    /// surface to its state before the first commit; a commit without a buffer brings a new
+    /// configure, which presents.
+    fn set_visible(&mut self, visible: bool) {
+        if visible != self.hidden {
+            return;
+        }
+        self.hidden = !visible;
+        // A callback still outstanding stays so: the compositor fires it once the surface is
+        // mapped again, and asking for another would start a second frame loop.
+        let surface = self.layer.wl_surface();
+        if !visible {
+            surface.attach(None, 0, 0);
+        }
+        self.layer.commit();
+        tracing::debug!(parent: &self.span, "{}", if visible { "shown" } else { "hidden" });
     }
 
     pub fn wl_surface(&self) -> &wl_surface::WlSurface {
@@ -242,7 +285,7 @@ impl ShellSurface {
         let Some((width, height)) = self.spec.size(suggested) else {
             return;
         };
-        if self.failed {
+        if self.failed || self.hidden {
             return;
         }
         if !config.renderer.supports(width, height) {
@@ -332,12 +375,13 @@ impl ShellSurface {
         self.layer
             .wl_surface()
             .set_input_region(Some(region.wl_region()));
+        tracing::debug!(parent: &self.span, "input region {rects:?}");
         self.input_rects = Some(rects);
     }
 
     /// Ask for a frame callback, unless one is outstanding. The caller commits.
     fn request_frame(&mut self, qh: &QueueHandle<App>) {
-        if self.callback.request() {
+        if !self.hidden && self.callback.request() {
             let surface = self.layer.wl_surface();
             surface.frame(qh, FrameCallbackData(surface.clone()));
         }
@@ -351,7 +395,7 @@ impl ShellSurface {
         qh: &QueueHandle<App>,
         compositor: &CompositorState,
     ) -> (Duration, Duration) {
-        let Some(page) = self.page.as_ref() else {
+        let Some(page) = self.page.as_ref().filter(|_| !self.hidden) else {
             return Default::default();
         };
         let started = Instant::now();
@@ -373,6 +417,9 @@ impl ShellSurface {
     /// then repaint if they, earlier events or a running CSS animation changed anything.
     pub fn on_frame(&mut self, qh: &QueueHandle<App>, compositor: &CompositorState) {
         self.callback.arrived();
+        if self.hidden {
+            return;
+        }
         let Some(page) = self.page.as_mut() else {
             return;
         };
@@ -412,7 +459,8 @@ impl ShellSurface {
     /// After anything outside a frame touched the page: repaint if it changed, or ask for
     /// a frame callback if only `requestAnimationFrame` is waiting.
     fn schedule(&mut self, qh: &QueueHandle<App>, compositor: &CompositorState) {
-        if self.callback.is_pending() {
+        // Hidden: the next configure presents what changed.
+        if self.hidden || self.callback.is_pending() {
             return;
         }
         if self.dirty {
@@ -431,6 +479,9 @@ impl ShellSurface {
         qh: &QueueHandle<App>,
         compositor: &CompositorState,
     ) {
+        if self.hidden {
+            return;
+        }
         if let Some(page) = self.page.as_mut() {
             self.dirty |= self.span.in_scope(|| page.handle(event));
         }
@@ -439,6 +490,9 @@ impl ShellSurface {
     }
 
     pub fn apply_ime(&mut self, edit: &Edit, qh: &QueueHandle<App>, compositor: &CompositorState) {
+        if self.hidden {
+            return;
+        }
         let now = self.clock.now();
         if let Some(page) = self.page.as_mut() {
             self.dirty |= self.span.in_scope(|| page.apply_ime(edit, now));
@@ -484,7 +538,7 @@ impl ShellSurface {
         let page = self.page.as_ref()?;
         let timer = page.next_timer().map(|wake| self.timer_backoff.due(wake));
         // Otherwise the next frame callback brings the retry.
-        let frame = (page.wants_frame() && !self.callback.is_pending())
+        let frame = (!self.hidden && page.wants_frame() && !self.callback.is_pending())
             .then(|| self.frame_backoff.retry_at())
             .flatten();
         timer.into_iter().chain(frame).min()
@@ -556,21 +610,5 @@ mod tests {
         assert_eq!(bar().size((0, 1200)), Some((48, 1200)));
         // Nothing to offer along the stretched axis.
         assert_eq!(bar().size((48, 0)), None);
-    }
-
-    #[test]
-    fn input_rects_cover_whole_pixels_and_stay_on_the_surface() {
-        let rect = kurbo::Rect::new;
-        let rects = [
-            rect(1.5, 2.2, 10.1, 20.0),
-            // Partly past the right edge, then fully off it.
-            rect(60.0, 0.0, 128.0, 404.0),
-            rect(68.0, 0.0, 136.0, 404.0),
-            rect(5.0, 5.0, 5.0, 9.0),
-        ];
-        assert_eq!(
-            clip_rects(rects, 68, 404),
-            [(1, 2, 10, 18), (60, 0, 8, 404)]
-        );
     }
 }

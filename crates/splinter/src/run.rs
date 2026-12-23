@@ -276,6 +276,7 @@ fn run_loop(
     inbox: &RefCell<VecDeque<ServiceMessage>>,
 ) -> Result<(), RunError> {
     let mut app = App::new(event_loop.handle(), app_config).map_err(RunError)?;
+    app.register_commands(broker).map_err(RunError)?;
     let surfaces = surface_configs(config);
     if !surfaces.iter().any(|surface| surface.enabled) {
         return Err(RunError("the shell enables no surfaces".into()));

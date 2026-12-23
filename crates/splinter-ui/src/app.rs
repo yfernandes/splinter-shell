@@ -31,7 +31,10 @@ use smithay_client_toolkit::{
     },
     shell::{
         WaylandSurface,
-        wlr_layer::{LayerShell, LayerShellHandler, LayerSurface, LayerSurfaceConfigure},
+        wlr_layer::{
+            KeyboardInteractivity, LayerShell, LayerShellHandler, LayerSurface,
+            LayerSurfaceConfigure,
+        },
     },
     shm::{Shm, ShmHandler},
 };
@@ -45,6 +48,7 @@ use crate::js::{Bundle, Bus};
 use crate::outputs::{OutputRecord, monitor_list, monitors_payload};
 use crate::seat::SeatInput;
 use crate::surface::{ShellSurface, SurfaceSpec};
+use crate::surface_commands::{self, Change, Queued};
 use crate::surfaces::{self, OutputSlot, SurfaceConfig};
 use crate::text_input::{TextInput, bind_manager};
 use crate::timers::loop_timeout;
@@ -83,6 +87,8 @@ pub struct App {
     /// `(surface name, output)` instances the shell or the compositor closed. They stay closed
     /// until their output goes away.
     dismissed: Vec<(String, wl_output::WlOutput)>,
+    /// `shell.surface.*` commands from the broker, applied in [`pump_bus`](Self::pump_bus).
+    commands: surface_commands::Queue,
 
     pub(crate) config: AppConfig,
     pub(crate) qh: QueueHandle<App>,
@@ -144,6 +150,7 @@ impl App {
             surfaces: Vec::new(),
             configs: Vec::new(),
             dismissed: Vec::new(),
+            commands: Default::default(),
             config,
             registry_state: RegistryState::new(&globals),
             output_state: OutputState::new(&globals, &qh),
@@ -212,9 +219,88 @@ impl App {
         Ok(())
     }
 
+    /// Handle the `shell.surface.*` commands on `broker` (all but `claim_edge`). They are
+    /// applied and answered in [`pump_bus`](Self::pump_bus).
+    pub fn register_commands(&mut self, broker: &mut Broker) -> Result<(), String> {
+        surface_commands::register(broker, &self.commands).map_err(|e| e.message)
+    }
+
+    /// Apply the queued surface commands and answer them. Returns whether there were any.
+    fn run_commands(&mut self, broker: &mut Broker) -> bool {
+        let mut ran = false;
+        loop {
+            let next = self.commands.borrow_mut().pop_front();
+            let Some(command) = next else { return ran };
+            ran = true;
+            let ok = self.apply_command(&command);
+            if !ok {
+                tracing::warn!(
+                    "{:?} for surface {:?} (monitor {:?}): no such surface",
+                    command.change,
+                    command.name,
+                    command.monitor
+                );
+            }
+            broker.complete(command.request, Ok(serde_json::json!({ "ok": ok })));
+        }
+    }
+
+    fn command_targets(&self, name: &str, monitor: Option<&str>) -> Vec<usize> {
+        let instances = self.surfaces.iter().map(|s| (s.name(), s.output_name()));
+        surface_commands::targets(instances, name, monitor)
+    }
+
+    fn apply_command(&mut self, command: &Queued) -> bool {
+        let (name, monitor) = (command.name.as_str(), command.monitor.as_deref());
+        let config = self.configs.iter().position(|c| c.spec.name == name);
+        match command.change {
+            Change::Keyboard(KeyboardInteractivity::OnDemand) if self.layer_shell_version < 4 => {
+                tracing::warn!("on-demand keyboard focus needs version 4 of zwlr_layer_shell_v1");
+                return false;
+            }
+            Change::Visible(visible) => {
+                if let Some(index) = config {
+                    // Without a monitor it covers outputs plugged in later too.
+                    if monitor.is_none() {
+                        self.configs[index].visible = visible;
+                    }
+                    // A surface that started hidden has no instance yet.
+                    if visible {
+                        let mut shown = self.configs[index].clone();
+                        shown.visible = true;
+                        self.place(&[shown], None, monitor);
+                    }
+                }
+            }
+            _ => {}
+        }
+        let targets = self.command_targets(name, monitor);
+        for &index in &targets {
+            self.surfaces[index].apply(&command.change, &self.qh, &self.compositor);
+        }
+        match command.change {
+            // Hiding a configured surface that has no instance is already done.
+            Change::Visible(false) => !targets.is_empty() || config.is_some(),
+            _ => !targets.is_empty(),
+        }
+    }
+
     /// Create the configured instances that are missing, leaving out `gone`, an output being
     /// removed.
     fn place_surfaces(&mut self, gone: Option<&wl_output::WlOutput>) {
+        let configs = std::mem::take(&mut self.configs);
+        self.place(&configs, gone, None);
+        self.configs = configs;
+    }
+
+    /// Create the missing instances of `configs`, leaving out `gone` and, given `monitor`,
+    /// every other output.
+    fn place(
+        &mut self,
+        configs: &[SurfaceConfig],
+        gone: Option<&wl_output::WlOutput>,
+        monitor: Option<&str>,
+    ) {
         let outputs: Vec<OutputSlot<wl_output::WlOutput>> = self
             .output_state
             .outputs()
@@ -223,6 +309,7 @@ impl App {
                 connector: self.output_state.info(&output).and_then(|info| info.name),
                 key: output,
             })
+            .filter(|slot| monitor.is_none() || slot.connector.as_deref() == monitor)
             .collect();
         let placed: Vec<(&str, &wl_output::WlOutput)> = self
             .surfaces
@@ -234,9 +321,9 @@ impl App {
                     .map(|(name, output)| (name.as_str(), output)),
             )
             .collect();
-        let todo = surfaces::placements(&self.configs, &outputs, &placed);
+        let todo = surfaces::placements(configs, &outputs, &placed);
         for (index, output) in todo {
-            let spec = self.configs[index].spec.clone();
+            let spec = configs[index].spec.clone();
             let name = spec.name.clone();
             if let Err(err) = self.add_surface(spec, Some(output)) {
                 tracing::error!("surfaces.{name}: {err}");
@@ -357,9 +444,11 @@ impl App {
             for surface in &mut self.surfaces {
                 surface.finish_bus(&self.qh, &self.compositor);
             }
+            // Their replies go out on the next round.
+            let answered = self.run_commands(broker);
             // A message can close its surface, which then has to leave the bus.
             self.finish_turn();
-            if self.bus_behind || !self.bus.has_requests() {
+            if self.bus_behind || !(answered || self.bus.has_requests()) {
                 return;
             }
         }
