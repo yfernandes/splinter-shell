@@ -1,14 +1,14 @@
 ---
 id: w0-24-ipc-socket-server
 title: W0-24 IPC socket server
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c2, ipc, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-23
 ---
 
 ## Context
@@ -67,6 +67,9 @@ Files:
 
 ### Commits
 
+- `39c57c174890` test(w0-24): wait for the marker in the slow-client test
+<!-- docket:commit hash=39c57c174890d8f98d6d3ea55136845127092b54 -->
+
 ### Implementation Notes
 
 #### 2026-12-21 18:17 UTC — spp-scope — codex
@@ -85,5 +88,8 @@ SPP planning update (docs/plugins.md). Keep the native Unix socket on Envelope v
 
 - 2026-12-23T20:05:42.127Z — claude claimed task
 <!-- docket:event id=claim-2026-12-23T20:05:42.127Z -->
+
+- 2026-12-23 — task closed by claude
+<!-- docket:event id=close-2026-12-23 -->
 
 <!-- docket:task-log:end -->

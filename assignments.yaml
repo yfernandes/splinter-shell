@@ -911,7 +911,7 @@
   lease_until: 2026-12-23T23:49:08.646Z
   released_at: 2026-12-23T20:05:04.333Z
 - task_id: w0-24-ipc-socket-server
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -921,4 +921,4 @@
   base_commit: 83802f8f93c813f9697820e636e011673fe6d3c2
   claimed_at: 2026-12-23T20:05:42.127Z
   lease_until: 2026-12-24T00:05:42.116Z
-  released_at: null
+  released_at: 2026-12-23T20:18:57.657Z
