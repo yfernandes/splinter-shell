@@ -65,9 +65,6 @@ fn fail<T>(message: impl Into<String>) -> Result<T, CtlError> {
 
 /// Runs a `ctl` invocation against the process environment and prints to stdout.
 pub fn run(ctl: &Ctl) -> Result<(), CtlError> {
-    if ctl.action == CtlAction::Reload {
-        return fail("reload is not implemented yet");
-    }
     let env = Env::from_process()?;
     let socket = find_socket(
         ctl.app_id.as_deref(),
@@ -157,7 +154,8 @@ pub fn execute(
         CtlAction::Cmd { channel, payload } => {
             cmd(&mut conn, channel, payload.as_deref(), pretty, out)
         }
-        CtlAction::Reload => fail("reload is not implemented yet"),
+        // A bus command rather than SIGHUP, so a config that doesn't load comes back as an error.
+        CtlAction::Reload => cmd(&mut conn, "shell.reload", None, pretty, out),
     }
 }
 
@@ -610,6 +608,29 @@ mod tests {
         let (result, out) = run_action(&path, cmd_action(None), true);
         result.unwrap();
         assert_eq!(out, "null\n");
+        server.join().unwrap();
+    }
+
+    #[test]
+    fn reload_sends_shell_reload_and_fails_on_an_error_reply() {
+        let dir = Dir::new();
+        let (listener, path) = dir.socket("app");
+        let server = serve(listener, |request, stream| {
+            assert_eq!(request.kind, MessageType::Command);
+            assert_eq!(request.channel.as_deref(), Some("shell.reload"));
+            assert_eq!(request.payload, json!({}));
+            send(
+                stream,
+                MessageType::Error,
+                request.id.as_deref(),
+                request.channel.as_deref(),
+                json!({"code": "internal", "message": "shell.toml: bad"}),
+            );
+        });
+        let (result, out) = run_action(&path, CtlAction::Reload, false);
+        let err = result.unwrap_err().to_string();
+        assert!(err.contains("shell.toml: bad"), "{err}");
+        assert!(out.is_empty());
         server.join().unwrap();
     }
 
