@@ -20,6 +20,7 @@ use super::bus::{Bus, BusPort};
 use super::dom::{caret_area, is_composing, qual, scroll_to_caret, text_input};
 use super::events::{Detail, JsEvents, RecordedEvent};
 use super::host::JsHost;
+use crate::crash::Limits;
 use crate::ime::{Edit, Field};
 use crate::input::Clock;
 
@@ -86,7 +87,15 @@ impl JsPage {
         output: Option<&str>,
         clock: Rc<Clock>,
     ) -> JsResult<Self> {
-        Self::on_bus(&Rc::default(), doc, bundle, surface, output, clock)
+        Self::on_bus(
+            &Rc::default(),
+            doc,
+            bundle,
+            surface,
+            output,
+            clock,
+            Limits::default(),
+        )
     }
 
     pub fn on_bus(
@@ -96,10 +105,11 @@ impl JsPage {
         surface: &str,
         output: Option<&str>,
         clock: Rc<Clock>,
+        limits: Limits,
     ) -> JsResult<Self> {
         let body = build_shell(&mut doc, &bundle.css);
         let doc = Rc::new(RefCell::new(doc));
-        let host = JsHost::new(doc.clone(), clock, BusPort::new(bus, surface))?;
+        let host = JsHost::new(doc.clone(), clock, BusPort::new(bus, surface), limits)?;
         host.start(bundle, body, surface, output)?;
         // The host's first configure paints the mounted tree anyway.
         host.take_dirty();
@@ -266,6 +276,12 @@ impl JsPage {
         })
     }
 
+    /// Why the context has to be rebuilt, once a call ran past the time limit or out of
+    /// memory. Other errors are logged and the page carries on.
+    pub fn take_crash(&self) -> Option<String> {
+        self.host.state.fatal.borrow_mut().take()
+    }
+
     /// Whether JS asked for this surface to be closed.
     pub fn is_closed(&self) -> bool {
         self.host.state.closed.get()
@@ -303,6 +319,12 @@ impl JsPage {
             self.host.state.frame_wanted.set(true);
         }
         run
+    }
+
+    /// Call `runTimers` whether or not a timer is due.
+    #[cfg(test)]
+    pub fn run_timers_now(&mut self) -> HookRun {
+        self.enter("runTimers", ())
     }
 
     /// Run a script in the page's context.

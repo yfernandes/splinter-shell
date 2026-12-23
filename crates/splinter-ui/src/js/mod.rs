@@ -25,6 +25,7 @@ mod tests;
 pub use bundle::{Bundle, font_context};
 pub use bus::Bus;
 pub use dom::transformed_rect;
+pub(crate) use dom::{attr_qual, qual};
 pub use page::{JsPage, new_document};
 
 type JsResult<T> = Result<T, String>;

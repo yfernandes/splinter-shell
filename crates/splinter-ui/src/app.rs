@@ -386,9 +386,27 @@ impl App {
     }
 
     fn finish_turn(&mut self) {
+        // Rebuilt pages send their subscriptions on the next pump.
+        for surface in &mut self.surfaces {
+            if surface.has_crashed() {
+                surface.recover(&self.config, &self.qh, &self.compositor);
+                self.bus_behind = true;
+            }
+        }
         self.sync_text_input();
         while let Some(index) = self.surfaces.iter().position(ShellSurface::is_closed) {
             self.dismiss_surface(index);
+        }
+    }
+
+    /// Forget every surface's crashes and start the stopped ones again with the current
+    /// bundle. For `splinter-shell ctl reload` (W0-26); a new bundle through
+    /// [`reload`](Self::reload) does the same.
+    pub fn retry_stopped(&mut self) {
+        for surface in &mut self.surfaces {
+            if surface.retry(&self.config, &self.qh, &self.compositor) {
+                self.bus_behind = true;
+            }
         }
     }
 

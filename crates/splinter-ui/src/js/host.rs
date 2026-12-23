@@ -3,12 +3,12 @@
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use blitz_dom::{BaseDocument, NodeId};
 use rquickjs::{
-    CatchResultExt, Context, Ctx, Function, Module, Null, Object, Persistent, Runtime, Value,
-    function::IntoArgs,
+    CatchResultExt, CaughtError, Context, Ctx, Function, Module, Null, Object, Persistent, Runtime,
+    Value, function::IntoArgs,
 };
 
 use super::JsResult;
@@ -17,7 +17,17 @@ use super::bus::BusPort;
 use super::dom::js_id;
 use super::events::{JsEvents, RecordedEvent, detail_object};
 use super::functions::install;
+use crate::crash::{Limits, OUT_OF_MEMORY, TIMED_OUT};
 use crate::input::Clock;
+
+/// Stops a call into JS that runs past its deadline, through the runtime's interrupt handler.
+#[derive(Default)]
+struct Watchdog {
+    /// Set while Rust is inside a call into JS.
+    deadline: Cell<Option<Instant>>,
+    /// The handler stopped the current call.
+    fired: Cell<bool>,
+}
 
 /// State the host functions share with the Rust side.
 pub(super) struct HostState {
@@ -38,6 +48,8 @@ pub(super) struct HostState {
     /// Set once JS asks for its surface to be closed.
     pub closed: Cell<bool>,
     pub bus: BusPort,
+    /// A call ran past the time limit or out of memory: the context has to be rebuilt.
+    pub fatal: RefCell<Option<String>>,
 }
 
 impl HostState {
@@ -60,6 +72,8 @@ pub(super) struct JsHost {
     pub state: Rc<HostState>,
     /// Whether to complain if a bus message arrives and the bundle can't receive it.
     warn_deaf: Cell<bool>,
+    watchdog: Rc<Watchdog>,
+    limits: Limits,
 }
 
 /// The export that takes bus messages. A bundle that doesn't use the bus can leave it out.
@@ -72,8 +86,31 @@ const HOOKS: [&str; 3] = ["dispatch", "runTimers", "runFrame"];
 const PREVENTED: i32 = 1;
 
 impl JsHost {
-    pub fn new(doc: Rc<RefCell<BaseDocument>>, clock: Rc<Clock>, bus: BusPort) -> JsResult<Self> {
+    pub fn new(
+        doc: Rc<RefCell<BaseDocument>>,
+        clock: Rc<Clock>,
+        bus: BusPort,
+        limits: Limits,
+    ) -> JsResult<Self> {
         let rt = Runtime::new().map_err(|e| e.to_string())?;
+        rt.set_memory_limit(limits.memory);
+        let watchdog = Rc::new(Watchdog::default());
+        let dog = watchdog.clone();
+        // QuickJS polls this every few thousand operations; its "interrupted" error can't be
+        // caught by JS.
+        rt.set_interrupt_handler(Some(Box::new(move || {
+            let late = dog.deadline.get().is_some_and(|due| Instant::now() >= due);
+            if late {
+                dog.fired.set(true);
+            }
+            late
+        })));
+        // An async `start` or listener that rejects would otherwise vanish.
+        rt.set_host_promise_rejection_tracker(Some(Box::new(|_ctx, _promise, reason, handled| {
+            if !handled {
+                tracing::warn!("unhandled promise rejection: {}", describe(&reason));
+            }
+        })));
         let ctx = Context::full(&rt).map_err(|e| e.to_string())?;
         let state = Rc::new(HostState {
             doc,
@@ -86,6 +123,7 @@ impl JsHost {
             stale: Cell::new(true),
             closed: Cell::new(false),
             bus,
+            fatal: RefCell::new(None),
         });
         ctx.with(|ctx| install(&ctx, &state))
             .map_err(|e| format!("installing host functions: {e}"))?;
@@ -95,7 +133,47 @@ impl JsHost {
             _rt: rt,
             state,
             warn_deaf: Cell::new(true),
+            watchdog,
+            limits,
         })
+    }
+
+    /// Run `f` in the context under the time limit. An error from a limit is also kept in
+    /// `state.fatal`, since callers only log hook errors.
+    fn guarded<R>(&self, f: impl FnOnce(Ctx<'_>) -> JsResult<R>) -> JsResult<R> {
+        let outer = self.watchdog.deadline.get().is_none();
+        if outer {
+            self.watchdog.fired.set(false);
+            self.watchdog
+                .deadline
+                .set(Some(Instant::now() + self.limits.time));
+        }
+        let result = self.ctx.with(f);
+        if !outer {
+            return result;
+        }
+        self.watchdog.deadline.set(None);
+        let result = if self.watchdog.fired.get() {
+            let why = match result {
+                Err(err) => err,
+                Ok(_) => "interrupted in a microtask".into(),
+            };
+            Err(format!(
+                "{TIMED_OUT} ({:.1} s): {why}",
+                self.limits.time.as_secs_f64()
+            ))
+        } else {
+            result
+        };
+        if let Err(err) = &result
+            && (err.contains(TIMED_OUT) || err.contains(OUT_OF_MEMORY))
+        {
+            self.state
+                .fatal
+                .borrow_mut()
+                .get_or_insert_with(|| err.clone());
+        }
+        result
     }
 
     pub fn events(&self) -> JsEvents {
@@ -113,7 +191,7 @@ impl JsHost {
         surface: &str,
         output: Option<&str>,
     ) -> JsResult<()> {
-        self.ctx.with(|ctx| {
+        self.guarded(|ctx| {
             self.evaluate(&ctx, &bundle.js)?;
             let start = self.entry(&ctx, "start")?;
             // Fail now: without `runTimers` a due timer would keep waking the loop, and
@@ -122,11 +200,21 @@ impl JsHost {
                 self.entry(&ctx, hook)?;
             }
             let arg = start_arg(&ctx, root, surface, output).map_err(|e| e.to_string())?;
-            start
-                .call::<_, ()>((arg,))
+            let done = start
+                .call::<_, Value>((arg,))
                 .catch(&ctx)
-                .map_err(|e| format!("start: {e}"))?;
-            drain(&ctx)
+                .map_err(|e| format!("start: {}", caught(e)))?;
+            drain(&ctx)?;
+            // An async `start` that rejected failed to start just the same.
+            if let Some(promise) = done.as_promise()
+                && let Some(Err(e)) = promise.result::<Value>()
+            {
+                return Err(format!(
+                    "start: {}",
+                    caught(CaughtError::from_error(&ctx, e))
+                ));
+            }
+            Ok(())
         })
     }
 
@@ -136,7 +224,7 @@ impl JsHost {
         let (module, done) = Module::declare(ctx.clone(), "bundle", source)
             .and_then(Module::eval)
             .catch(ctx)
-            .map_err(|e| failed(e.to_string()))?;
+            .map_err(|e| failed(caught(e)))?;
         drain(ctx)?;
         // A throw at the top level rejects this promise.
         done.result::<()>()
@@ -166,7 +254,7 @@ impl JsHost {
             return Ok(false);
         }
         let mut prevented = false;
-        self.ctx.with(|ctx| {
+        self.guarded(|ctx| {
             let dispatch = self.entry(&ctx, "dispatch")?;
             for ev in events.drain(..) {
                 let chain: Vec<f64> = ev.chain.iter().map(|&id| js_id(id)).collect();
@@ -176,7 +264,13 @@ impl JsHost {
                     .catch(&ctx)
                 {
                     Ok(flags) => prevented |= flags & PREVENTED != 0,
-                    Err(err) => tracing::warn!("dispatching {}: {err}", ev.name),
+                    Err(err) => {
+                        let err = caught(err);
+                        if err.contains(OUT_OF_MEMORY) || self.watchdog.fired.get() {
+                            return Err(format!("dispatching {}: {err}", ev.name));
+                        }
+                        tracing::warn!("dispatching {}: {err}", ev.name);
+                    }
                 }
             }
             drain(&ctx)?;
@@ -189,11 +283,11 @@ impl JsHost {
     where
         A: for<'js> IntoArgs<'js>,
     {
-        self.ctx.with(|ctx| {
+        self.guarded(|ctx| {
             self.entry(&ctx, name)?
                 .call::<_, ()>(args)
                 .catch(&ctx)
-                .map_err(|e| format!("{name}: {e}"))?;
+                .map_err(|e| format!("{name}: {}", caught(e)))?;
             drain(&ctx)
         })
     }
@@ -230,8 +324,11 @@ impl JsHost {
     /// Run a script in the bundle's context.
     #[cfg(test)]
     pub fn eval<T: for<'js> rquickjs::FromJs<'js>>(&self, code: &str) -> JsResult<T> {
-        self.ctx
-            .with(|ctx| ctx.eval(code).catch(&ctx).map_err(|e| e.to_string()))
+        self.guarded(|ctx| {
+            let value = ctx.eval(code).catch(&ctx).map_err(|e| caught(e))?;
+            drain(&ctx)?;
+            Ok(value)
+        })
     }
 
     /// Whether JS flushed mutations since the last call.
@@ -265,15 +362,29 @@ fn start_arg<'js>(
 }
 
 /// Run queued jobs (microtasks) until none are left. A throwing job is logged and the
-/// rest still run.
+/// rest still run, unless it ran out of memory.
 fn drain(ctx: &Ctx<'_>) -> JsResult<()> {
     while let Err(err) = ctx.drain_jobs() {
-        match err.into_value(ctx) {
-            Ok(value) => tracing::warn!("microtask threw: {}", describe(&value)),
-            Err(e) => tracing::warn!("microtask threw, and reading it failed: {e}"),
+        let message = match err.into_value(ctx) {
+            Ok(value) if value.is_null() => OUT_OF_MEMORY.to_owned(),
+            Ok(value) => describe(&value),
+            Err(e) => format!("reading it failed: {e}"),
+        };
+        if message.contains(OUT_OF_MEMORY) {
+            return Err(format!("microtask: {message}"));
         }
+        tracing::warn!("microtask threw: {message}");
     }
     Ok(())
+}
+
+/// An error caught from JS, as text. QuickJS throws `null` when it is too short of memory to
+/// make an error object.
+fn caught(err: CaughtError<'_>) -> String {
+    match err {
+        CaughtError::Value(value) if value.is_null() => OUT_OF_MEMORY.to_owned(),
+        err => err.to_string(),
+    }
 }
 
 fn describe(value: &Value<'_>) -> String {

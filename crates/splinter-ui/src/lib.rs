@@ -5,6 +5,7 @@
 
 mod app;
 mod backend;
+mod crash;
 mod frames;
 mod ime;
 mod input;

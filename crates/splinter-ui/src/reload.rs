@@ -21,6 +21,7 @@ use rquickjs::{CatchResultExt, Context, Module, Runtime};
 use splinter_ipc::broker::{Broker, ClientId, Outbound};
 
 use crate::app::App;
+use crate::crash::Limits;
 use crate::input::Clock;
 use crate::js::{Bundle, Bus, JsPage, new_document};
 
@@ -72,6 +73,7 @@ pub(crate) struct PageSource<'a> {
     pub surface: &'a str,
     pub output: Option<&'a str>,
     pub clock: &'a Rc<Clock>,
+    pub limits: Limits,
 }
 
 impl PageSource<'_> {
@@ -91,6 +93,7 @@ impl PageSource<'_> {
             self.surface,
             self.output,
             self.clock.clone(),
+            self.limits,
         )
     }
 }
@@ -229,6 +232,7 @@ mod tests {
             surface: "bar",
             output: None,
             clock,
+            limits: Limits::default(),
         }
     }
 
