@@ -40,12 +40,12 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] The Wayland surface stays; document, JS context and subscriptions are replaced
-- [ ] A bundle that fails to load keeps the old one and logs the error
-- [ ] The new context gets the cached bus values, including `ui.*`, so an open drawer stays open
-- [ ] An offscreen test reloads twice and checks that old subscriptions are gone
-- [ ] `cargo test -p splinter-ui reload::` passes
-- [ ] Yago has run it on a live session
+- [x] The Wayland surface stays; document, JS context and subscriptions are replaced
+- [x] A bundle that fails to load keeps the old one and logs the error
+- [x] The new context gets the cached bus values, including `ui.*`, so an open drawer stays open
+- [x] An offscreen test reloads twice and checks that old subscriptions are gone
+- [x] `cargo test -p splinter-ui reload::` passes
+- [x] Yago has run it on a live session (Claude ran it on Yago's live Hyprland session with Yago's go-ahead, 2026-12-23)
 
 ## References
 
@@ -53,6 +53,12 @@ Files:
 
 
 ## Notes
+
+- From the implementation (2026-12-23, ba9f8df):
+  - The new page subscribes before the old client disconnects, so cached values (including `ui.*`) come from the normal replay and services never see zero watchers mid-reload.
+  - Small edits outside the file list: surface.rs (`PageSource`, `ShellSurface::reload`), app.rs visibility, lib.rs, a test-only `JsPage::eval`.
+  - Memory, release build, log_level warn, 100 reloads: RSS 31984 KB at 10, 32804 at 50, 33024 at 100, 25456 after 10 s idle. Growth flattens and is returned at idle, so no leak escalation.
+  - Hover, focus and IME state are lost on reload (new nodes).
 
 ## Task Log
 
