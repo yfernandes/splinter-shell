@@ -12,13 +12,13 @@ use blitz_dom::{
 pub(super) const FRAGMENT_TAG: &str = "blitz-fragment";
 
 /// Element names live in the HTML namespace.
-pub(super) fn qual(name: &str) -> QualName {
+pub(crate) fn qual(name: &str) -> QualName {
     QualName::new(None, ns!(html), LocalName::from(name))
 }
 
 /// Attribute names live in the null namespace. Using `ns!(html)` here makes `class`
 /// invisible to selector matching: the element gets no classes and no error is raised.
-pub(super) fn attr_qual(name: &str) -> QualName {
+pub(crate) fn attr_qual(name: &str) -> QualName {
     QualName::new(None, ns!(), LocalName::from(name))
 }
 

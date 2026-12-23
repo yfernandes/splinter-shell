@@ -1,11 +1,13 @@
 //! One layer surface with its own document, JS context and renderer.
 
+use std::cell::RefCell;
 use std::ffi::c_void;
 use std::ptr::NonNull;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use blitz_dom::BaseDocument;
 use blitz_traits::events::UiEvent;
 use blitz_traits::shell::{ColorScheme, Viewport};
 use smithay_client_toolkit::{
@@ -21,10 +23,11 @@ use splinter_ipc::broker::ClientId;
 
 use crate::app::{App, AppConfig};
 use crate::backend::{Backend, SurfaceHandle};
+use crate::crash::{Crash, CrashCount, CrashKind, Limits, Verdict, error_page};
 use crate::frames::{Frame, FrameStats};
 use crate::ime::{Edit, Field};
 use crate::input::{Clock, CursorIcon, ShellBridge};
-use crate::js::{Bus, JsPage, transformed_rect};
+use crate::js::{Bus, JsPage, new_document, transformed_rect};
 use crate::reload::PageSource;
 use crate::surface_commands::{Change, InputRect, clip_input, clip_rects};
 use crate::timers::{Backoff, FrameCallback};
@@ -147,8 +150,15 @@ pub(crate) struct ShellSurface {
     backend: Backend,
     /// Created on the first configure.
     page: Option<JsPage>,
-    /// The script didn't start. The surface stays unmapped.
-    failed: bool,
+    /// The core's error page, once the script crashed too often. Replaces `page`.
+    stopped: Option<Rc<RefCell<BaseDocument>>>,
+    /// Recent crashes, for deciding when to stop.
+    crashes: CrashCount,
+    /// A call ran past a limit; [`recover`](Self::recover) rebuilds the page.
+    crash: Option<String>,
+    limits: Limits,
+    /// The keyboard was let go while stopped.
+    keyboard_released: bool,
     /// Unmapped by `shell.surface.set_visible`. The document and JS context stay.
     hidden: bool,
     layer: LayerSurface,
@@ -202,7 +212,11 @@ impl ShellSurface {
             last_frame: None,
             backend: Backend::new(app.config.renderer, &app.shm, layer.wl_surface()),
             page: None,
-            failed: false,
+            stopped: None,
+            crashes: CrashCount::default(),
+            crash: None,
+            limits: Limits::default(),
+            keyboard_released: false,
             hidden: false,
             layer,
             width: 0,
@@ -286,7 +300,7 @@ impl ShellSurface {
         let Some((width, height)) = self.spec.size(suggested) else {
             return;
         };
-        if self.failed || self.hidden {
+        if self.hidden {
             return;
         }
         if !config.renderer.supports(width, height) {
@@ -310,12 +324,12 @@ impl ShellSurface {
         self.width = width;
         self.height = height;
 
-        if self.page.is_none() {
-            self.start_page(config, scale);
+        if self.page.is_none() && self.stopped.is_none() {
+            self.start_page(config, qh, compositor);
         }
-        let Some(page) = &self.page else { return };
+        let Some(doc) = self.shown_doc() else { return };
         let viewport = Viewport::new(width, height, scale, ColorScheme::Dark);
-        page.doc.borrow_mut().set_viewport(viewport);
+        doc.borrow_mut().set_viewport(viewport);
 
         // A configure always presents, even with a frame callback outstanding. That one still
         // arrives, or takes effect with this commit if its own never happened.
@@ -345,23 +359,163 @@ impl ShellSurface {
             surface: &self.spec.name,
             output: self.output_name.as_deref(),
             clock: &self.clock,
+            limits: self.limits,
         }
     }
 
-    /// Mount the shell's UI, or log why it can't start.
-    fn start_page(&mut self, config: &AppConfig, scale: f32) {
+    /// The document on screen: the page's, or the error page once stopped.
+    fn shown_doc(&self) -> Option<Rc<RefCell<BaseDocument>>> {
+        match &self.page {
+            Some(page) => Some(page.doc.clone()),
+            None => self.stopped.clone(),
+        }
+    }
+
+    /// Mount the shell's UI. If it doesn't start, that is a crash.
+    fn start_page(
+        &mut self,
+        config: &AppConfig,
+        qh: &QueueHandle<App>,
+        compositor: &CompositorState,
+    ) {
+        let built = self.span.in_scope(|| self.page_source(config, 1.0).build());
+        match built {
+            Ok(page) => self.fresh_page(page),
+            Err(err) => self.crashed(err, true, config, qh, compositor),
+        }
+    }
+
+    /// Show a page that just started, from a clean slate. The caller presents.
+    fn fresh_page(&mut self, page: JsPage) {
+        // An old page drops here, after the new one subscribed.
+        self.page = Some(page);
+        self.stopped = None;
+        self.check_input_selector();
+        if std::mem::take(&mut self.keyboard_released) {
+            self.layer.set_keyboard_interactivity(self.spec.keyboard);
+        }
+        self.input_rects = None;
+        self.timer_backoff = Backoff::default();
+        self.frame_backoff = Backoff::default();
+        self.last_frame = None;
+        self.dirty = true;
+    }
+
+    /// Keep the crash a call into the page reported, for [`recover`](Self::recover).
+    fn note_crash(&mut self) {
+        if let Some(err) = self.page.as_ref().and_then(JsPage::take_crash) {
+            self.crash.get_or_insert(err);
+        }
+    }
+
+    /// Whether a call into the page crashed since the last [`recover`](Self::recover).
+    pub fn has_crashed(&self) -> bool {
+        self.crash.is_some()
+    }
+
+    /// Rebuild the page after a crash a call into it reported, or stop.
+    pub fn recover(
+        &mut self,
+        config: &AppConfig,
+        qh: &QueueHandle<App>,
+        compositor: &CompositorState,
+    ) {
+        if let Some(err) = self.crash.take() {
+            self.crashed(err, false, config, qh, compositor);
+        }
+    }
+
+    /// Record a crash, then rebuild the page the way dev reload does (so it picks its state up
+    /// from the bus), until it starts or there have been too many.
+    fn crashed(
+        &mut self,
+        mut message: String,
+        starting: bool,
+        config: &AppConfig,
+        qh: &QueueHandle<App>,
+        compositor: &CompositorState,
+    ) {
         let span = self.span.clone();
         let _in_span = span.enter();
-        let page = match self.page_source(config, scale).build() {
-            Ok(page) => page,
-            Err(err) => {
-                tracing::error!("the shell's script could not start: {err}");
-                self.failed = true;
+        let mut kind = CrashKind::of(&message, starting).unwrap_or(CrashKind::Start);
+        loop {
+            let crash = Crash::new(self.clock.elapsed(), &self.spec.name, kind, &message);
+            let verdict = self.crashes.record(crash.at);
+            crash.log(self.crashes.len());
+            if verdict == Verdict::Stop {
+                self.stop(&crash, config, qh, compositor);
                 return;
             }
-        };
-        self.page = Some(page);
-        self.check_input_selector();
+            match self.page_source(config, 1.0).build() {
+                Ok(page) => {
+                    tracing::info!("restarted after the crash");
+                    self.fresh_page(page);
+                    self.schedule(qh, compositor);
+                    return;
+                }
+                Err(err) => {
+                    kind = CrashKind::of(&err, true).unwrap_or(CrashKind::Start);
+                    message = err;
+                }
+            }
+        }
+    }
+
+    /// Give up on the script: drop the page and draw the error in its place, at the same size,
+    /// taking no pointer or keyboard input.
+    fn stop(
+        &mut self,
+        crash: &Crash,
+        config: &AppConfig,
+        qh: &QueueHandle<App>,
+        compositor: &CompositorState,
+    ) {
+        tracing::error!(
+            "stopped after {} crashes in {} s; save a fixed bundle in dev mode to try again",
+            crate::crash::MAX_CRASHES,
+            crate::crash::WINDOW.as_secs()
+        );
+        // Leaves the bus.
+        self.page = None;
+        self.crash = None;
+        let mut doc = new_document(
+            self.width.max(1),
+            self.height.max(1),
+            1.0,
+            None,
+            config.fonts.clone(),
+        );
+        error_page(&mut doc, crash);
+        self.stopped = Some(Rc::new(RefCell::new(doc)));
+        if self.spec.keyboard != KeyboardInteractivity::None {
+            self.layer
+                .set_keyboard_interactivity(KeyboardInteractivity::None);
+            self.keyboard_released = true;
+        }
+        self.input_rects = None;
+        self.dirty = true;
+        if self.width > 0 && self.height > 0 {
+            self.schedule(qh, compositor);
+        }
+    }
+
+    /// Forget the crashes and, if the surface stopped, start its script again: the hook for
+    /// `splinter-shell ctl reload`. Returns whether it had stopped.
+    pub fn retry(
+        &mut self,
+        config: &AppConfig,
+        qh: &QueueHandle<App>,
+        compositor: &CompositorState,
+    ) -> bool {
+        self.crashes.reset();
+        if self.stopped.is_none() {
+            return false;
+        }
+        self.span
+            .in_scope(|| tracing::info!("trying the stopped script again"));
+        self.start_page(config, qh, compositor);
+        self.schedule(qh, compositor);
+        true
     }
 
     fn check_input_selector(&mut self) {
@@ -375,50 +529,37 @@ impl ShellSurface {
     }
 
     /// Dev reload: replace the page with one made from `config`, keeping the Wayland surface.
-    /// Returns `false` if the new page didn't start, in which case the old one stays.
+    /// A new bundle clears the crash count, so a stopped surface tries again. Returns `false`
+    /// if the new page didn't start, in which case a running old one stays.
     pub fn reload(
         &mut self,
         config: &AppConfig,
         qh: &QueueHandle<App>,
         compositor: &CompositorState,
     ) -> bool {
-        let scale = 1.0;
-        match &mut self.page {
-            // Not configured yet: the first configure starts the new bundle.
-            None if !self.failed => return true,
-            None => {
-                // The old script never started; a configured surface gets no new configure.
-                self.failed = false;
-                if self.width == 0 || self.height == 0 {
-                    return true;
-                }
-                self.start_page(config, scale);
-                if self.page.is_none() {
-                    return false;
-                }
-            }
-            Some(_) => {
-                let source = self.page_source(config, scale);
-                let built = self.span.in_scope(|| source.build());
-                match built {
-                    // The old page drops here, after the new one subscribed.
-                    Ok(page) => self.page = Some(page),
-                    Err(err) => {
-                        tracing::error!(
-                            parent: &self.span,
-                            "dev reload failed, keeping the old page: {err}"
-                        );
-                        return false;
-                    }
-                }
-                self.check_input_selector();
+        self.crashes.reset();
+        self.crash = None;
+        // Not configured yet: the first configure starts the new bundle.
+        if self.width == 0 || self.height == 0 {
+            return true;
+        }
+        if self.page.is_none() {
+            // Stopped: a configured surface gets no new configure, so start here.
+            self.start_page(config, qh, compositor);
+            self.schedule(qh, compositor);
+            return self.stopped.is_none();
+        }
+        let built = self.span.in_scope(|| self.page_source(config, 1.0).build());
+        match built {
+            Ok(page) => self.fresh_page(page),
+            Err(err) => {
+                tracing::error!(
+                    parent: &self.span,
+                    "dev reload failed, keeping the old page: {err}"
+                );
+                return false;
             }
         }
-        self.input_rects = None;
-        self.timer_backoff = Backoff::default();
-        self.frame_backoff = Backoff::default();
-        self.last_frame = None;
-        self.dirty = true;
         self.schedule(qh, compositor);
         true
     }
@@ -426,8 +567,12 @@ impl ShellSurface {
     /// Match the surface's input region to the page. Applied by the next commit, which is
     /// the present in `redraw`.
     fn update_input_region(&mut self, compositor: &CompositorState) {
-        let Some(page) = &self.page else { return };
-        let rects = input_rects(&self.spec.input, page, self.width, self.height);
+        // Stopped: clicks go through to whatever is below.
+        let rects = match &self.page {
+            Some(page) => input_rects(&self.spec.input, page, self.width, self.height),
+            None if self.stopped.is_some() => Vec::new(),
+            None => return,
+        };
         if self.input_rects.as_ref() == Some(&rects) {
             return;
         }
@@ -458,11 +603,14 @@ impl ShellSurface {
         qh: &QueueHandle<App>,
         compositor: &CompositorState,
     ) -> (Duration, Duration) {
-        let Some(page) = self.page.as_ref().filter(|_| !self.hidden) else {
+        let Some(doc) = self.shown_doc().filter(|_| !self.hidden) else {
             return Default::default();
         };
         let started = Instant::now();
-        self.span.in_scope(|| page.resolve(self.clock.now()));
+        match &self.page {
+            Some(page) => self.span.in_scope(|| page.resolve(self.clock.now())),
+            None => doc.borrow_mut().resolve_frame(self.clock.now()),
+        }
         let resolve = started.elapsed();
         self.update_input_region(compositor);
         self.request_frame(qh);
@@ -470,8 +618,7 @@ impl ShellSurface {
         self.frames += 1;
 
         let started = Instant::now();
-        let page = self.page.as_ref().expect("checked above");
-        let mut doc = page.doc.borrow_mut();
+        let mut doc = doc.borrow_mut();
         self.backend.render(&mut doc, 1.0, self.width, self.height);
         (resolve, started.elapsed())
     }
@@ -484,6 +631,10 @@ impl ShellSurface {
             return;
         }
         let Some(page) = self.page.as_mut() else {
+            // The error page waits for this callback to show.
+            if self.stopped.is_some() && self.dirty {
+                self.redraw(qh, compositor);
+            }
             return;
         };
         let now = self.clock.now();
@@ -493,6 +644,10 @@ impl ShellSurface {
             self.dirty |= run.dirty;
             self.frame_backoff.ran(self.clock.elapsed(), run.failed);
         }
+        self.note_crash();
+        let Some(page) = self.page.as_ref() else {
+            return;
+        };
         let js = started.elapsed();
         self.dirty |= self.bridge.take_redraw();
         let animating = page.doc.borrow().is_animating();
@@ -547,6 +702,7 @@ impl ShellSurface {
         }
         if let Some(page) = self.page.as_mut() {
             self.dirty |= self.span.in_scope(|| page.handle(event));
+            self.note_crash();
         }
         self.dirty |= self.bridge.take_redraw();
         self.schedule(qh, compositor);
@@ -559,6 +715,7 @@ impl ShellSurface {
         let now = self.clock.now();
         if let Some(page) = self.page.as_mut() {
             self.dirty |= self.span.in_scope(|| page.apply_ime(edit, now));
+            self.note_crash();
         }
         self.dirty |= self.bridge.take_redraw();
         self.schedule(qh, compositor);
@@ -575,6 +732,7 @@ impl ShellSurface {
         if let Some(page) = self.page.as_mut() {
             self.dirty |= self.span.in_scope(|| page.receive(envelope));
             self.received = true;
+            self.note_crash();
         }
     }
 
@@ -620,6 +778,7 @@ impl ShellSurface {
             let run = self.span.in_scope(|| page.run_timers());
             self.dirty |= run.dirty;
             self.timer_backoff.ran(self.clock.elapsed(), run.failed);
+            self.note_crash();
         }
         self.schedule(qh, compositor);
     }

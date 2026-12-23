@@ -215,7 +215,15 @@ mod tests {
             };
             let doc = new_document(100, 100, 1.0, None, None);
             let clock = Rc::new(Clock::Manual(Cell::new(Duration::ZERO)));
-            let page = JsPage::on_bus(&self.bus, doc, &bundle, surface, None, clock)?;
+            let page = JsPage::on_bus(
+                &self.bus,
+                doc,
+                &bundle,
+                surface,
+                None,
+                clock,
+                Default::default(),
+            )?;
             self.pages.push(page);
             Ok(())
         }
