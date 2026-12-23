@@ -43,11 +43,11 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] `debug`, `info`, `warn`, `error` map to tracing levels; `RUST_LOG` overrides
-- [ ] Lines carry `app_id` and the module; `__log` lines also carry the surface name
-- [ ] Output goes to stderr
-- [ ] The level mapping and override are tested
-- [ ] `cargo test -p splinter log::` passes
+- [x] `debug`, `info`, `warn`, `error` map to tracing levels; `RUST_LOG` overrides
+- [x] Lines carry `app_id` and the module; `__log` lines also carry the surface name
+- [x] Output goes to stderr
+- [x] The level mapping and override are tested
+- [x] `cargo test -p splinter log::` passes
 
 ## References
 
@@ -55,6 +55,10 @@ Files:
 
 
 ## Notes
+
+- From the implementation (2026-12-23, d9d862a, plus a fix):
+  - Adds the `env-filter` feature to `tracing-subscriber`. Every line starts with `app_id=<id>`; continuation lines of multi-line messages (JS stack traces) don't. A bad `RUST_LOG` goes to stderr with eprintln and falls back to `log_level`.
+  - Fix: unknown surface and plugin warnings from the user config were dropped because they came before the subscriber; they are now logged right after `starting`.
 
 ## Task Log
 
