@@ -48,12 +48,12 @@ Owns: `config.error`
 
 ## Acceptance Criteria
 
-- [ ] The diff (settings, surfaces, plugins) is pure and tested
-- [ ] `[settings]` changes publish `config.settings`
-- [ ] Only changed surfaces are recreated
-- [ ] Invalid config keeps the running one, logs, and publishes `config.error`
-- [ ] `cargo test -p splinter reload::` passes
-- [ ] Yago has run it on a live session
+- [x] The diff (settings, surfaces, plugins) is pure and tested
+- [x] `[settings]` changes publish `config.settings`
+- [x] Only changed surfaces are recreated
+- [x] Invalid config keeps the running one, logs, and publishes `config.error`
+- [x] `cargo test -p splinter reload::` passes
+- [x] Yago has run it on a live session (Claude ran it on Yago's live Hyprland session with Yago's go-ahead, 2026-12-23)
 
 ## References
 
@@ -63,6 +63,13 @@ Owns: `config.error`
 ## Notes
 
 - Decision (Yago, 2026-12-23): `ctl reload` is a bus command (`shell.reload`) over the socket, so it can return errors. Add a SIGHUP fallback only if the bus path proves unreliable. Reload should also call `App::retry_stopped()` (see W0-36).
+
+- From the implementation (2026-12-23, cbce6b1):
+  - Beyond the file list: `App::update_surfaces` in splinter-ui, the crash page text, `shell.reload` in the schema, regenerated TS and fixtures.
+  - Reload doesn't re-read the bundle; `ui`, `css`, `fonts`, `app_id`, `lua`, `log_level` and `renderer` are restart-only and produce a warning. Plugin changes are only logged until the W2 supervisor exists.
+  - Errors use `ErrorCode::Internal` (no config-specific code). `config.error` is cached, so a later good reload doesn't clear it; follow-up if that matters.
+  - `surface.rs` still logs "save a fixed bundle in dev mode to try again" without mentioning `ctl reload`.
+  - Verified live: settings change, one-surface recreation (bar kept its layers), invalid TOML (exit 1, `config.error`, layers kept), SIGHUP.
 
 ## Task Log
 
