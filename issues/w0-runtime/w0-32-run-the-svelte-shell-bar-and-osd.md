@@ -61,6 +61,13 @@ Files:
 
 ## Notes
 
+- From the implementation (2026-12-23, svelte-shell branch `w0-32-splinter-bar-osd` at 80564ed, not merged):
+  - Not merged because svelte-shell's main folder has Yago's uncommitted edits to `AGENTS.md` and `CLAUDE.md`, which this branch also changes. Yago merges.
+  - Verified: `bun run check` (0 errors) and `bun run build` pass; bar and OSD seen live on eDP-1 (OSD toggled with `ctl cmd ui.set`). One early run showed no OSD after `ui.set`, unexplained; two later runs worked.
+  - Not verified: browser showcase at runtime, a second monitor.
+  - Splinter gaps found: no `network.connect`/`disconnect`, no `session.*`, no `hyprland.focus` (uses `hyprland.dispatch`), no manifest way to declare an element input region, the Vite preset doesn't emit fonts.
+  - The SDK is linked with `link:../splinter/packages/*`; a worktree needs a `splinter` symlink beside it.
+
 ## Task Log
 
 <!-- docket:task-log:start -->
