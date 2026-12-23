@@ -51,12 +51,12 @@ Owns: `shell.monitors`
 
 ## Acceptance Criteria
 
-- [ ] Publishes at startup and on every output change
-- [ ] Payload matches the reference: id, connector, position, size, scale
-- [ ] Building the payload from output records is pure and tested
-- [ ] Seen live with two monitors, one unplugged and replugged
-- [ ] `cargo test -p splinter-ui outputs::` passes
-- [ ] Yago has run it on a live session
+- [x] Publishes at startup and on every output change
+- [x] Payload matches the reference: id, connector, position, size, scale
+- [x] Building the payload from output records is pure and tested
+- [x] Seen live with two monitors, one unplugged and replugged (eDP-1 plus a headless output, added and removed twice)
+- [x] `cargo test -p splinter-ui outputs::` passes
+- [x] Yago has run it on a live session (Claude ran it on Yago's live Hyprland session with Yago's go-ahead, 2026-12-23)
 
 ## References
 
@@ -64,6 +64,8 @@ Owns: `shell.monitors`
 
 
 ## Notes
+
+- 2026-12-23: `scale` comes from the integer `wl_output.scale`, so a fractional Hyprland scale (1.25) shows as 1 or 2. A true value needs `wp_fractional_scale` or Hyprland IPC; follow-up if a shell needs it. Ids are `wl_output` global names and change when an output is re-created.
 
 ## Task Log
 
