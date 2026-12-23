@@ -1,0 +1,10 @@
+app_id=splinter-w033-separate-gpu 2026-12-23T23:22:44.718252Z  INFO splinter_shell::run: starting
+app_id=splinter-w033-separate-gpu 2026-12-23T23:22:44.718877Z  INFO splinter_shell::run: serving the bus on /run/user/1000/splinter-w033-separate-gpu/ipc.sock
+app_id=splinter-w033-separate-gpu 2026-12-23T23:22:44.845613Z  INFO vello::wgpu_engine: Initialising shader modules in parallel using 14 threads
+app_id=splinter-w033-separate-gpu 2026-12-23T23:22:44.974339Z  INFO surface{name=bar output=eDP-1}: splinter_ui::surface: first frame after 255.4 ms, 48x1165 at scale 1 (48x1165), vello (wgpu)
+app_id=splinter-w033-separate-gpu 2026-12-23T23:22:45.002821Z  INFO vello::wgpu_engine: Initialising shader modules in parallel using 14 threads
+app_id=splinter-w033-separate-gpu 2026-12-23T23:22:45.133033Z  INFO surface{name=osd output=eDP-1}: splinter_ui::surface: first frame after 414.1 ms, 68x404 at scale 1 (68x404), vello (wgpu)
+app_id=splinter-w033-separate-gpu 2026-12-23T23:22:59.746906Z  INFO surface{name=bar output=eDP-1}: splinter_ui::surface: 601 frames, 0 late (>25 ms), p50/p95/max ms: interval 16.66/17.14/18.31, js 0.11/0.22/0.43, resolve 0.25/0.46/1.09, paint 2.18/2.89/5.16, work 2.57/3.42/5.51
+app_id=splinter-w033-separate-gpu 2026-12-23T23:22:59.747129Z  INFO surface{name=osd output=eDP-1}: splinter_ui::surface: 600 frames, 0 late (>25 ms), p50/p95/max ms: interval 16.67/17.56/23.66, js 0.07/0.13/0.23, resolve 0.18/0.33/0.68, paint 1.93/3.87/5.35, work 2.20/4.22/5.69
+app_id=splinter-w033-separate-gpu 2026-12-23T23:23:05.716889Z  INFO splinter_shell::run: received SIGTERM, shutting down
+app_id=splinter-w033-separate-gpu 2026-12-23T23:23:05.776295Z  INFO splinter_shell::run: stopped

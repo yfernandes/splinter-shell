@@ -1,0 +1,6 @@
+app_id=splinter-w033-drawer-cpu 2026-12-23T23:19:27.836564Z  INFO splinter_shell::run: starting
+app_id=splinter-w033-drawer-cpu 2026-12-23T23:19:27.837203Z  INFO splinter_shell::run: serving the bus on /run/user/1000/splinter-w033-drawer-cpu/ipc.sock
+app_id=splinter-w033-drawer-cpu 2026-12-23T23:19:27.945495Z  INFO surface{name=drawer output=eDP-1}: splinter_ui::surface: first frame after 108.3 ms, 960x565 at scale 2 (1920x1130), vello_cpu (wl_shm)
+app_id=splinter-w033-drawer-cpu 2026-12-23T23:19:42.919611Z  INFO surface{name=drawer output=eDP-1}: splinter_ui::surface: 216 frames, 209 late (>25 ms), p50/p95/max ms: interval 49.80/66.17/67.21, js 0.14/0.22/0.26, resolve 0.53/0.78/1.24, paint 35.28/48.25/52.22, work 35.90/49.00/53.19
+app_id=splinter-w033-drawer-cpu 2026-12-23T23:19:48.730214Z  INFO splinter_shell::run: received SIGTERM, shutting down
+app_id=splinter-w033-drawer-cpu 2026-12-23T23:19:48.733339Z  INFO splinter_shell::run: stopped

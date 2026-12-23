@@ -1,0 +1,16 @@
+html, body { margin: 0; background: transparent; font-family: sans-serif; }
+.drawer { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: linear-gradient(160deg, #1e2030ee, #3b2f4aee); border-radius: 24px; padding: 48px; color: #e6e6f0; overflow: hidden; }
+.head { font-size: 40px; margin-bottom: 32px; }
+.grid { display: flex; flex-wrap: wrap; gap: 24px; }
+.tile { width: 160px; height: 140px; border-radius: 18px; background: #ffffff14; box-shadow: 0 4px 16px #0006; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+.icon { width: 64px; height: 64px; border-radius: 32px; background: radial-gradient(circle, #9ad0ff, #5060c0); }
+.name { font-size: 14px; }
+.bar { position: absolute; left: 0; top: 0; bottom: 0; width: 48px; background: #1e2030; display: flex; flex-direction: column; align-items: center; padding-top: 12px; gap: 10px; }
+.ws { width: 20px; height: 20px; border-radius: 10px; background: #ffffff30; }
+.ind { position: absolute; left: 10px; top: 12px; width: 28px; height: 28px; border-radius: 14px; background: #9ad0ff80; }
+.clock { position: absolute; bottom: 16px; color: #e6e6f0; font-size: 14px; }
+.osd { position: absolute; right: 0; top: 50%; margin-top: -202px; width: 68px; height: 404px; background: #1e2030; border-radius: 20px 0 0 20px; display: flex; flex-direction: column; align-items: center; padding: 16px 0; box-sizing: border-box; gap: 12px; }
+.osd.solo { top: 0; margin-top: 0; }
+.track { flex: 1; width: 24px; border-radius: 12px; background: #ffffff20; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+.fill { width: 24px; background: #9ad0ff; border-radius: 12px; }
+.pct { color: #e6e6f0; font-size: 14px; }
