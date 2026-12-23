@@ -49,7 +49,7 @@ Owns: `config.settings`
 - [x] SIGTERM and SIGINT stop services, remove surfaces and exit 0
 - [x] A JS exception is logged with the surface name and the surface keeps its last frame
 - [x] `cargo test -p splinter cli::` passes
-- [x] Yago has run it on a live session (Claude ran it on Yago's live Hyprland session with his go-ahead, 2026-12-23)
+- [x] Yago has run it on a live session (Claude ran it on Yago's live Hyprland session with Yago's go-ahead, 2026-12-23)
 
 ## References
 
