@@ -51,6 +51,8 @@ fn fail(context: &str) -> impl FnOnce(String) -> RunError + '_ {
 struct Prepared {
     config: Config,
     app: AppConfig,
+    /// Warnings found while loading, logged once the subscriber exists.
+    warnings: Vec<String>,
 }
 
 /// Resolves `shell`, loads and merges its config layers and reads its bundle.
@@ -60,6 +62,7 @@ fn prepare(env: &Env, shell: &OsStr) -> Result<Prepared, RunError> {
     let manifest =
         config::load::load_manifest(&manifest_path).map_err(|e| RunError(e.to_string()))?;
 
+    let mut warnings = Vec::new();
     let mut merged = manifest.clone();
     if let Some(app_id) = manifest
         .app_id
@@ -71,10 +74,16 @@ fn prepare(env: &Env, shell: &OsStr) -> Result<Prepared, RunError> {
             config::load::load_user_config(&user_path).map_err(|e| RunError(e.to_string()))?;
         let result = config::merge::merge_user(manifest, user);
         for name in &result.unknown_surfaces {
-            tracing::warn!("{}: ignoring unknown surface `{name}`", user_path.display());
+            warnings.push(format!(
+                "{}: ignoring unknown surface `{name}`",
+                user_path.display()
+            ));
         }
         for name in &result.unknown_plugins {
-            tracing::warn!("{}: ignoring unknown plugin `{name}`", user_path.display());
+            warnings.push(format!(
+                "{}: ignoring unknown plugin `{name}`",
+                user_path.display()
+            ));
         }
         merged = result.config;
     }
@@ -92,7 +101,11 @@ fn prepare(env: &Env, shell: &OsStr) -> Result<Prepared, RunError> {
         },
         frame_stats: false,
     };
-    Ok(Prepared { config, app })
+    Ok(Prepared {
+        config,
+        app,
+        warnings,
+    })
 }
 
 fn read_text(kind: &str, path: &str) -> Result<String, RunError> {
@@ -198,9 +211,13 @@ pub fn run(shell: &OsStr) -> Result<(), RunError> {
     let Prepared {
         config,
         app: app_config,
+        warnings,
     } = prepare(&env, shell)?;
     crate::log::init(config.log_level, &config.app_id);
     tracing::info!("starting");
+    for warning in &warnings {
+        tracing::warn!("{warning}");
+    }
 
     let mut event_loop: EventLoop<'static, App> =
         EventLoop::try_new().map_err(|e| RunError(format!("creating the event loop: {e}")))?;
