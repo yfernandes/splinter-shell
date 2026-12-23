@@ -23,7 +23,8 @@ use splinter_services::ctx::ServiceMessage;
 use splinter_services::runtime::{Service, Services};
 use splinter_services::socket::{self, Clients, SocketEvent};
 use splinter_ui::{
-    App, AppConfig, Bundle, InputRegion, KeyboardInteractivity, SurfaceConfig, SurfaceSpec,
+    App, AppConfig, Bundle, DevReload, InputRegion, KeyboardInteractivity, SurfaceConfig,
+    SurfaceSpec,
 };
 
 use crate::config::{self, Config, paths::Env};
@@ -191,6 +192,16 @@ fn surface_spec(app_id: &str, name: &str, surface: &config::Surface) -> SurfaceS
     }
 }
 
+/// Dev mode: read the bundle and its fonts again and rebuild the surfaces from them. A file
+/// that can't be read leaves everything as it was.
+fn reload(app: &mut App, config: &Config) {
+    let read = read_bundle(config).and_then(|bundle| Ok((bundle, read_fonts(config)?)));
+    match read {
+        Ok((bundle, fonts)) => app.reload(bundle, fonts),
+        Err(err) => tracing::error!("dev reload: {err}, keeping the old bundle"),
+    }
+}
+
 /// Services the shell gets. More join as their modules expose a constructor.
 fn declared_services(config: &Config) -> Vec<Service> {
     let mut services = vec![splinter_services::sysstat::service()];
@@ -319,6 +330,12 @@ fn run_loop(
         return Err(RunError("the shell enables no surfaces".into()));
     }
     app.set_surfaces(surfaces).map_err(RunError)?;
+    // Dev mode registered the `dev` service; without it the subscription fails.
+    let dev_reload = splinter_services::dev::enabled(std::env::var_os("SPLINTER_DEV").as_deref())
+        .then(|| DevReload::subscribe(broker))
+        .transpose()
+        .map_err(RunError)?;
+    let mut changed = false;
 
     while !app.is_done() && !stop.get() {
         event_loop
@@ -345,11 +362,21 @@ fn run_loop(
                     services.forward(&transition);
                 }
             },
-            // The only clients that aren't surfaces are the socket's.
+            // The clients that aren't surfaces are the socket's and the dev reload's.
             |outbound| {
-                clients.deliver(&outbound);
+                if dev_reload
+                    .as_ref()
+                    .is_some_and(|dev| dev.is_change(&outbound))
+                {
+                    changed = true;
+                } else {
+                    clients.deliver(&outbound);
+                }
             },
         );
+        if std::mem::take(&mut changed) {
+            reload(&mut app, config);
+        }
     }
     if !stop.get() {
         tracing::info!("the last surface closed");

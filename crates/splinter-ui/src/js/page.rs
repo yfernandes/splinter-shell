@@ -305,6 +305,12 @@ impl JsPage {
         run
     }
 
+    /// Run a script in the page's context.
+    #[cfg(test)]
+    pub fn eval<T: for<'js> rquickjs::FromJs<'js>>(&self, code: &str) -> JsResult<T> {
+        self.host.eval(code)
+    }
+
     /// The page's identity on the bus, once it has used it.
     pub fn bus_client(&self) -> Option<ClientId> {
         self.host.state.bus.client()
