@@ -862,3 +862,15 @@
   claimed_at: 2026-12-22T16:40:06.900Z
   lease_until: 2026-12-22T20:40:06.891Z
   released_at: null
+- task_id: w0-19-binary-wiring-and-main-loop
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter
+  branch: w0-19-binary-wiring
+  claim_id: 6a58c4fb-e7b7-44e8-9756-40fbb5b6046f
+  base_commit: 6da8b8000de9854b750626c7497f10f081e5bed1
+  claimed_at: 2026-12-23T19:21:57.321Z
+  lease_until: 2026-12-23T23:21:57.314Z
+  released_at: null
