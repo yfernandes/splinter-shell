@@ -4050,6 +4050,7 @@ dependencies = [
  "kurbo",
  "raw-window-handle",
  "rquickjs",
+ "serde",
  "serde_json",
  "smithay-client-toolkit",
  "splinter-ipc",
