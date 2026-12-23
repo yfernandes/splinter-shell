@@ -1,11 +1,11 @@
 ---
 id: w0-20-surfaces-from-config-on-every-output
 title: W0-20 Surfaces from config on every output
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w0-runtime, c3, live-session, ui, config]
 created_at: 2026-12-17
 closed_at: null
@@ -89,5 +89,8 @@ Input device gaps left by W0-12, rare hotplug cases found in review: (1) a keybo
 
 - 2026-12-17T02:53:55.864Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:53:55.864Z -->
+
+- 2026-12-23T19:25:25.235Z — claude claimed task
+<!-- docket:event id=claim-2026-12-23T19:25:25.235Z -->
 
 <!-- docket:task-log:end -->
