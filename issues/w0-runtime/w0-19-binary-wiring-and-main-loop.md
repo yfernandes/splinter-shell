@@ -1,11 +1,11 @@
 ---
 id: w0-19-binary-wiring-and-main-loop
 title: W0-19 Binary wiring and main loop
-status: in-progress
+status: ready-for-agent
 priority: P2
-owner: claude
-owner_type: agent
-agent_id: claude
+owner: human
+owner_type: human
+agent_id: null
 tags: [w0-runtime, c3, live-session, config, ipc]
 created_at: 2026-12-17
 closed_at: null
@@ -78,5 +78,8 @@ Owns: `config.settings`
 
 - 2026-12-22T16:40:06.900Z — claude claimed task
 <!-- docket:event id=claim-2026-12-22T16:40:06.900Z -->
+
+- 2026-12-23T19:21:42.108Z — claude claim expired
+<!-- docket:event id=expiry-2026-12-22T20:40:06.891Z -->
 
 <!-- docket:task-log:end -->
