@@ -12,6 +12,7 @@ mod js;
 mod seat;
 mod shm;
 mod surface;
+mod surfaces;
 mod text_input;
 mod timers;
 
@@ -21,3 +22,4 @@ pub use blitz_dom::FontContext;
 pub use js::{Bundle, font_context};
 pub use smithay_client_toolkit::shell::wlr_layer::{Anchor, KeyboardInteractivity, Layer};
 pub use surface::{InputRegion, SurfaceSpec};
+pub use surfaces::{OutputSlot, SurfaceConfig, creation_order, placements};

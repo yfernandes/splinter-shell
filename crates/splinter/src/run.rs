@@ -20,7 +20,9 @@ use splinter_ipc::broker::Broker;
 use splinter_ipc::ui_state::UiState;
 use splinter_services::ctx::ServiceMessage;
 use splinter_services::runtime::{Service, Services};
-use splinter_ui::{App, AppConfig, Bundle, InputRegion, KeyboardInteractivity, SurfaceSpec};
+use splinter_ui::{
+    App, AppConfig, Bundle, InputRegion, KeyboardInteractivity, SurfaceConfig, SurfaceSpec,
+};
 
 use crate::config::{self, Config, paths::Env};
 
@@ -122,23 +124,19 @@ fn read_fonts(config: &Config) -> Result<Option<splinter_ui::FontContext>, RunEr
         .map_err(fail("loading the shell's fonts"))
 }
 
-/// Surfaces to create, in creation order: `order`, then name.
-fn surface_specs(config: &Config) -> Vec<SurfaceSpec> {
-    let mut surfaces: Vec<_> = config
+/// The configured surfaces. `splinter_ui` drops the disabled ones, orders the rest and places
+/// them on the outputs.
+fn surface_configs(config: &Config) -> Vec<SurfaceConfig> {
+    config
         .surfaces
         .iter()
-        .filter(|(_, surface)| surface.enabled)
-        .collect();
-    surfaces.sort_by_key(|(name, surface)| (surface.order, *name));
-    surfaces
-        .into_iter()
-        .map(|(name, surface)| {
-            if !surface.monitors.is_empty() {
-                tracing::warn!(
-                    "surfaces.{name}.monitors is not supported yet; using the compositor's output"
-                );
-            }
-            surface_spec(&config.app_id, name, surface)
+        .map(|(name, surface)| SurfaceConfig {
+            spec: surface_spec(&config.app_id, name, surface),
+            enabled: surface.enabled,
+            order: surface.order,
+            monitors: surface.monitors.clone(),
+            singleton: surface.singleton,
+            visible: surface.visible,
         })
         .collect()
 }
@@ -278,17 +276,13 @@ fn run_loop(
     inbox: &RefCell<VecDeque<ServiceMessage>>,
 ) -> Result<(), RunError> {
     let mut app = App::new(event_loop.handle(), app_config).map_err(RunError)?;
-    let specs = surface_specs(config);
-    if specs.is_empty() {
+    let surfaces = surface_configs(config);
+    if !surfaces.iter().any(|surface| surface.enabled) {
         return Err(RunError("the shell enables no surfaces".into()));
     }
-    for spec in specs {
-        let name = spec.name.clone();
-        app.add_surface(spec, None)
-            .map_err(|e| RunError(format!("surfaces.{name}: {e}")))?;
-    }
+    app.set_surfaces(surfaces).map_err(RunError)?;
 
-    while app.has_surfaces() && !stop.get() {
+    while !app.is_done() && !stop.get() {
         event_loop
             .dispatch(app.timeout(), &mut app)
             .map_err(|e| RunError(format!("event loop: {e}")))?;
