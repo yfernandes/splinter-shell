@@ -20,6 +20,7 @@ use splinter_ipc::broker::Broker;
 use splinter_ipc::ui_state::UiState;
 use splinter_services::ctx::ServiceMessage;
 use splinter_services::runtime::{Service, Services};
+use splinter_services::socket::{self, Clients, SocketEvent};
 use splinter_ui::{
     App, AppConfig, Bundle, InputRegion, KeyboardInteractivity, SurfaceConfig, SurfaceSpec,
 };
@@ -246,6 +247,24 @@ pub fn run(shell: &OsStr) -> Result<(), RunError> {
         })
         .map_err(|e| RunError(format!("connecting the services thread: {e}")))?;
 
+    // Before the loop runs, so a second instance fails here rather than serving nothing.
+    let socket_path = config::paths::socket_path(&env, &config.app_id);
+    let (socket_service, mut clients, socket_events) = socket::serve(&socket_path)
+        .map_err(|e| RunError(format!("opening {}: {e}", socket_path.display())))?;
+    services
+        .register(&mut broker, socket_service)
+        .map_err(|e| RunError(format!("registering the socket server: {e}")))?;
+    let socket_inbox: Rc<RefCell<VecDeque<SocketEvent>>> = Rc::default();
+    let queued = socket_inbox.clone();
+    handle
+        .insert_source(socket_events, move |event, _, _| {
+            if let Event::Msg(event) = event {
+                queued.borrow_mut().push_back(event);
+            }
+        })
+        .map_err(|e| RunError(format!("connecting the socket server: {e}")))?;
+    tracing::info!("serving the bus on {}", socket_path.display());
+
     let result = run_loop(
         &mut event_loop,
         app_config,
@@ -255,6 +274,8 @@ pub fn run(shell: &OsStr) -> Result<(), RunError> {
         &mut services,
         &mut ui_state,
         &inbox,
+        &socket_inbox,
+        &mut clients,
     );
 
     if !services.shutdown(&mut broker, SHUTDOWN_GRACE) {
@@ -274,6 +295,8 @@ fn run_loop(
     services: &mut Services,
     ui_state: &mut UiState,
     inbox: &RefCell<VecDeque<ServiceMessage>>,
+    socket_inbox: &RefCell<VecDeque<SocketEvent>>,
+    clients: &mut Clients,
 ) -> Result<(), RunError> {
     let mut app = App::new(event_loop.handle(), app_config).map_err(RunError)?;
     app.register_commands(broker).map_err(RunError)?;
@@ -297,6 +320,9 @@ fn run_loop(
         while let Some(message) = inbox.borrow_mut().pop_front() {
             services.apply(broker, message);
         }
+        while let Some(event) = socket_inbox.borrow_mut().pop_front() {
+            clients.apply(broker, event);
+        }
         app.pump_bus(
             broker,
             |broker| {
@@ -305,8 +331,10 @@ fn run_loop(
                     services.forward(&transition);
                 }
             },
-            // No other clients until the socket server lands.
-            |_outbound| {},
+            // The only clients that aren't surfaces are the socket's.
+            |outbound| {
+                clients.deliver(&outbound);
+            },
         );
     }
     if !stop.get() {
