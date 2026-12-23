@@ -1,14 +1,14 @@
 ---
 id: w0-36-js-crash-restart
 title: W0-36 JS crash restart
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, c3, live-session, ui]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-23
 ---
 
 ## Context
@@ -71,6 +71,9 @@ Files:
 
 ### Commits
 
+- `a2d2a2f4b109` feat(w0-36): restart crashed JS and stop with a core error page
+<!-- docket:commit hash=a2d2a2f4b109121733819abf5cf19bcaf64e133f -->
+
 ### Implementation Notes
 
 #### 2026-12-21 18:49 UTC — comment — human
@@ -89,5 +92,8 @@ From W0-11: an async start that rejects, and unhandled rejections in handlers, a
 
 - 2026-12-23T21:28:53.788Z — claude claimed task
 <!-- docket:event id=claim-2026-12-23T21:28:53.788Z -->
+
+- 2026-12-23 — task closed by claude
+<!-- docket:event id=close-2026-12-23 -->
 
 <!-- docket:task-log:end -->

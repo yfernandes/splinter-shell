@@ -983,7 +983,7 @@
   lease_until: 2026-12-24T02:28:53.709Z
   released_at: 2026-12-23T21:43:09.605Z
 - task_id: w0-36-js-crash-restart
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -993,7 +993,7 @@
   base_commit: 3931598e423c534ad268b350d8e6ccc21816a6ea
   claimed_at: 2026-12-23T21:28:53.788Z
   lease_until: 2026-12-24T02:28:53.783Z
-  released_at: null
+  released_at: 2026-12-23T21:54:15.465Z
 - task_id: w0-37-generic-payload-types-in-the-ts-generator
   status: released
   owner: claude
