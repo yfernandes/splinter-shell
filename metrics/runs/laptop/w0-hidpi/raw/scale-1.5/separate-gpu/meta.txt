@@ -1,0 +1,4 @@
+root_pid=609246
+command=target/release/splinter-shell /tmp/claude-1000/s/541157340561/scratchpad/w033/separate-gpu
+interval=1.0
+started_at=2026-12-23T20:23:29-0300

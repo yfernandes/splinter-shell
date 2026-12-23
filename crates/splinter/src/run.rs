@@ -69,7 +69,9 @@ fn prepare(env: &Env, shell: &OsStr) -> Result<Prepared, RunError> {
             config::Renderer::Cpu => splinter_ui::Renderer::Cpu,
             config::Renderer::Gpu => splinter_ui::Renderer::Gpu,
         },
-        frame_stats: false,
+        // `SPLINTER_FRAME_STATS=1` logs a per-surface frame summary when each animation ends.
+        frame_stats: std::env::var_os("SPLINTER_FRAME_STATS").as_deref()
+            == Some(std::ffi::OsStr::new("1")),
     };
     Ok(Prepared {
         config,

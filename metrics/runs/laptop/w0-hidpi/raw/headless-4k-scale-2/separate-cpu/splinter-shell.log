@@ -1,0 +1,8 @@
+app_id=splinter-w033-separate-cpu-hl 2026-12-23T23:26:04.794456Z  INFO splinter_shell::run: starting
+app_id=splinter-w033-separate-cpu-hl 2026-12-23T23:26:04.795146Z  INFO splinter_shell::run: serving the bus on /run/user/1000/splinter-w033-separate-cpu-hl/ipc.sock
+app_id=splinter-w033-separate-cpu-hl 2026-12-23T23:26:04.889200Z  INFO surface{name=bar output=W033H}: splinter_ui::surface: first frame after 94.0 ms, 48x1165 at scale 2 (96x2330), vello_cpu (wl_shm)
+app_id=splinter-w033-separate-cpu-hl 2026-12-23T23:26:04.958061Z  INFO surface{name=osd output=W033H}: splinter_ui::surface: first frame after 162.9 ms, 68x404 at scale 2 (136x808), vello_cpu (wl_shm)
+app_id=splinter-w033-separate-cpu-hl 2026-12-23T23:26:19.814218Z  INFO surface{name=bar output=W033H}: splinter_ui::surface: 600 frames, 0 late (>25 ms), p50/p95/max ms: interval 16.67/17.07/18.30, js 0.10/0.14/0.26, resolve 0.17/0.33/0.71, paint 1.10/1.29/1.66, work 1.38/1.68/2.57
+app_id=splinter-w033-separate-cpu-hl 2026-12-23T23:26:19.814435Z  INFO surface{name=osd output=W033H}: splinter_ui::surface: 600 frames, 0 late (>25 ms), p50/p95/max ms: interval 16.67/17.22/18.11, js 0.06/0.09/0.20, resolve 0.15/0.24/0.46, paint 0.72/1.06/1.33, work 0.93/1.34/1.60
+app_id=splinter-w033-separate-cpu-hl 2026-12-23T23:26:25.692105Z  INFO splinter_shell::run: received SIGTERM, shutting down
+app_id=splinter-w033-separate-cpu-hl 2026-12-23T23:26:25.696469Z  INFO splinter_shell::run: stopped

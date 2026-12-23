@@ -1,0 +1,8 @@
+app_id=splinter-w033-full-gpu 2026-12-23T23:16:12.470858Z  INFO splinter_shell::run: starting
+app_id=splinter-w033-full-gpu 2026-12-23T23:16:12.471502Z  INFO splinter_shell::run: serving the bus on /run/user/1000/splinter-w033-full-gpu/ipc.sock
+app_id=splinter-w033-full-gpu 2026-12-23T23:16:12.601543Z  INFO vello::wgpu_engine: Initialising shader modules in parallel using 14 threads
+app_id=splinter-w033-full-gpu 2026-12-23T23:16:12.745968Z  INFO surface{name=full output=eDP-1}: splinter_ui::surface: first frame after 274.4 ms, 1920x1165 at scale 1 (1920x1165), vello (wgpu)
+app_id=splinter-w033-full-gpu 2026-12-23T23:16:12.755462Z  INFO surface{name=full output=eDP-1}: splinter_ui::js::console: {"v":1,"type":"reply","id":"w033-region","channel":"shell.surface.set_input_region","payload":{"ok":true}}
+app_id=splinter-w033-full-gpu 2026-12-23T23:16:27.510554Z  INFO surface{name=full output=eDP-1}: splinter_ui::surface: 601 frames, 0 late (>25 ms), p50/p95/max ms: interval 16.67/17.13/17.94, js 0.18/0.27/0.60, resolve 0.50/0.68/0.87, paint 4.07/4.93/7.87, work 4.75/5.70/8.53
+app_id=splinter-w033-full-gpu 2026-12-23T23:16:33.477324Z  INFO splinter_shell::run: received SIGTERM, shutting down
+app_id=splinter-w033-full-gpu 2026-12-23T23:16:33.515681Z  INFO splinter_shell::run: stopped

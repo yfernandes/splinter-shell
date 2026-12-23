@@ -41,8 +41,13 @@ impl FrameStats {
             let at = |q: f64| ms[((ms.len() - 1) as f64 * q).round() as usize];
             format!("{name} {:.2}/{:.2}/{:.2}", at(0.5), at(0.95), at(1.0))
         };
+        // A gap over 1.5 periods of a 60 Hz output missed at least one vblank.
+        let late = frames
+            .iter()
+            .filter(|f| f.interval.as_secs_f64() * 1000.0 > 1.5 * 1000.0 / 60.0)
+            .count();
         Some(format!(
-            "{} frames, p50/p95/max ms: {}, {}, {}, {}, {}",
+            "{} frames, {late} late (>25 ms), p50/p95/max ms: {}, {}, {}, {}, {}",
             frames.len(),
             column("interval", |f| f.interval),
             column("js", |f| f.js),

@@ -1,0 +1,13 @@
+app_id = "splinter-w033-drawer-cpu-hl"
+ui = "app.js"
+css = ["app.css"]
+renderer = "cpu"
+log_level = "info"
+[surfaces.drawer]
+layer = "overlay"
+anchor = ["left","right","top","bottom"]
+width = 0
+height = 0
+keyboard = "none"
+monitors = ["W033H"]
+input = "none"

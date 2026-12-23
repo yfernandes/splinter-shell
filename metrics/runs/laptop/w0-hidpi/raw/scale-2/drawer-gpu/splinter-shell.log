@@ -1,0 +1,7 @@
+app_id=splinter-w033-drawer-gpu 2026-12-23T23:19:48.984574Z  INFO splinter_shell::run: starting
+app_id=splinter-w033-drawer-gpu 2026-12-23T23:19:48.985423Z  INFO splinter_shell::run: serving the bus on /run/user/1000/splinter-w033-drawer-gpu/ipc.sock
+app_id=splinter-w033-drawer-gpu 2026-12-23T23:19:49.116095Z  INFO vello::wgpu_engine: Initialising shader modules in parallel using 14 threads
+app_id=splinter-w033-drawer-gpu 2026-12-23T23:19:49.272532Z  INFO surface{name=drawer output=eDP-1}: splinter_ui::surface: first frame after 287.1 ms, 960x565 at scale 2 (1920x1130), vello (wgpu)
+app_id=splinter-w033-drawer-gpu 2026-12-23T23:20:04.034001Z  INFO surface{name=drawer output=eDP-1}: splinter_ui::surface: 601 frames, 0 late (>25 ms), p50/p95/max ms: interval 16.66/17.17/18.05, js 0.13/0.19/0.47, resolve 0.51/0.76/1.03, paint 6.74/8.36/9.65, work 7.38/9.05/10.64
+app_id=splinter-w033-drawer-gpu 2026-12-23T23:20:10.007660Z  INFO splinter_shell::run: received SIGTERM, shutting down
+app_id=splinter-w033-drawer-gpu 2026-12-23T23:20:10.030071Z  INFO splinter_shell::run: stopped

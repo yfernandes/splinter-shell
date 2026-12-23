@@ -1,0 +1,7 @@
+app_id=splinter-w033-full-cpu 2026-12-23T23:20:10.309145Z  INFO splinter_shell::run: starting
+app_id=splinter-w033-full-cpu 2026-12-23T23:20:10.309674Z  INFO splinter_shell::run: serving the bus on /run/user/1000/splinter-w033-full-cpu/ipc.sock
+app_id=splinter-w033-full-cpu 2026-12-23T23:20:10.414182Z  INFO surface{name=full output=eDP-1}: splinter_ui::surface: first frame after 104.5 ms, 960x565 at scale 2 (1920x1130), vello_cpu (wl_shm)
+app_id=splinter-w033-full-cpu 2026-12-23T23:20:10.447596Z  INFO surface{name=full output=eDP-1}: splinter_ui::js::console: {"v":1,"type":"reply","id":"w033-region","channel":"shell.surface.set_input_region","payload":{"ok":true}}
+app_id=splinter-w033-full-cpu 2026-12-23T23:20:25.348664Z  INFO surface{name=full output=eDP-1}: splinter_ui::surface: 599 frames, 2 late (>25 ms), p50/p95/max ms: interval 16.65/17.23/37.87, js 0.17/0.25/0.39, resolve 0.52/0.73/1.20, paint 6.51/7.60/9.93, work 7.21/8.49/11.29
+app_id=splinter-w033-full-cpu 2026-12-23T23:20:31.251023Z  INFO splinter_shell::run: received SIGTERM, shutting down
+app_id=splinter-w033-full-cpu 2026-12-23T23:20:31.254335Z  INFO splinter_shell::run: stopped
