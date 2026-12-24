@@ -37,6 +37,14 @@ body {
 }
 * { user-select: none; }
 input { cursor: text; }
+/* Covers the box its panels are placed in, and never takes the pointer from them. */
+merged-shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 "#;
 
 /// A document for a surface of `width` x `height` logical pixels. `font_ctx` holds the shell's
@@ -333,6 +341,17 @@ impl JsPage {
         self.host.eval(code)
     }
 
+    #[cfg(test)]
+    pub fn merged_shapes(&self) -> std::cell::Ref<'_, crate::merged_shape::MergedShapes> {
+        self.host.state.merged.borrow()
+    }
+
+    /// How many outlines the page's merged shapes worked out.
+    #[cfg(test)]
+    pub fn outlines(&self) -> usize {
+        self.merged_shapes().outlines()
+    }
+
     /// The page's identity on the bus, once it has used it.
     pub fn bus_client(&self) -> Option<ClientId> {
         self.host.state.bus.client()
@@ -363,9 +382,12 @@ impl JsPage {
         }
     }
 
-    /// Advance CSS animations to `now`, then run style and layout.
+    /// Advance CSS animations to `now`, then run style and layout, and bring the merged shapes
+    /// up to date with it.
     pub fn resolve(&self, now: Timestamp) {
-        self.doc.borrow_mut().resolve_frame(now);
+        let mut doc = self.doc.borrow_mut();
+        doc.resolve_frame(now);
+        self.host.state.merged.borrow_mut().follow(&mut doc);
         self.host.state.stale.set(false);
     }
 }

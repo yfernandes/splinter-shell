@@ -11,6 +11,7 @@ use super::dom::{
     FRAGMENT_TAG, attr_qual, js_id, live, node_type, qual, set_input_value, transformed_rect,
 };
 use super::host::HostState;
+use crate::merged_shape;
 
 /// Borrow the document for one host call. A failed borrow means JS was entered while the
 /// loop held the document, which the design rules out; report it as a JS exception.
@@ -57,7 +58,11 @@ pub(super) fn install(ctx: &Ctx<'_>, state: &Rc<HostState>) -> rquickjs::Result<
             "svg" | "path" => QualName::new(None, ns!(svg), name.as_str().into()),
             _ => qual(&name),
         };
-        Ok(s.created(doc.mutate().create_element(tag, vec![])))
+        let id = doc.mutate().create_element(tag, vec![]);
+        if name == merged_shape::TAG {
+            s.merged.borrow_mut().add(id);
+        }
+        Ok(s.created(id))
     }));
     host!("__frag", |ctx, s| with_doc(&ctx, &s, |doc| {
         Ok(s.created(doc.mutate().create_element(qual(FRAGMENT_TAG), vec![])))
