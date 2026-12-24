@@ -45,7 +45,7 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 - [x] [W3-11](done/2026-12-24-w3-11-polkit-request-reducer.md) Polkit request reducer — `c1`, done
 - [ ] [W3-12](w3-12-polkit-agent.md) Polkit agent — `c3`, `live-session`, ready-for-agent
 - [x] [W3-13](done/2026-12-24-w3-13-greetd-reducer.md) Greetd reducer — `c1`, done
-- [ ] [W3-14](w3-14-greetd-service.md) Greetd service — `c2`, ready-for-agent
+- [x] [W3-14](done/2026-12-24-w3-14-greetd-service.md) Greetd service — `c2`, done
 - [x] [W3-15](done/2026-12-18-w3-15-app-sorting-and-exec-parsing.md) App sorting and exec parsing — `c1`, done
 - [x] [W3-16](done/2026-12-24-w3-16-app-index-and-launch.md) App index and launch — `c2`, done
 - [x] [W3-17](done/2026-12-24-w3-17-filesystem-service.md) Filesystem service — `c2`, done
