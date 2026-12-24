@@ -1799,7 +1799,7 @@
   lease_until: 2026-12-25T04:00:46.676Z
   released_at: 2026-12-24T23:18:05.579Z
 - task_id: w4-03-aur-package
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1809,7 +1809,7 @@
   base_commit: 08161f39e12922490192ef6ef5075e984938b0e8
   claimed_at: 2026-12-24T23:00:46.747Z
   lease_until: 2026-12-25T04:00:46.742Z
-  released_at: null
+  released_at: 2026-12-24T23:55:06.703Z
 - task_id: w2-07-lua-state-and-subscribe
   status: active
   owner: claude
