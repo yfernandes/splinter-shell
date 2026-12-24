@@ -1582,3 +1582,15 @@
   claimed_at: 2026-12-24T18:49:10.535Z
   lease_until: 2026-12-24T23:49:10.511Z
   released_at: null
+- task_id: w3-13-greetd-reducer
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w3-13
+  branch: w3-13-greetd-reducer
+  claim_id: 2087b047-b62d-4527-bb3f-5d21dac69b8f
+  base_commit: 81f4eee608b82112d780495b1743c2a5f6f60f55
+  claimed_at: 2026-12-24T18:53:49.984Z
+  lease_until: 2026-12-24T23:53:49.970Z
+  released_at: null
