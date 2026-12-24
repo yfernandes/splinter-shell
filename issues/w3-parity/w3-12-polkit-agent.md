@@ -60,11 +60,56 @@ Owns: `polkit.request`, `polkit.prompt`, `polkit.info`, `polkit.error`, `polkit.
 ## Acceptance Criteria
 
 - [ ] `pkexec` succeeds with the right password, and fails cleanly with a wrong one
-- [ ] Cancelling from either side ends the request
-- [ ] Another registered agent is logged and does not stop the process
-- [ ] Responses are wiped after use and never logged
-- [ ] `cargo build && cargo test -p splinter-services polkit::` passes
+- [x] Cancelling from either side ends the request
+- [x] Another registered agent is logged and does not stop the process
+- [x] Responses are wiped after use and never logged
+- [x] `cargo build && cargo test -p splinter-services polkit::` passes
 - [ ] Yago has run it on a live session
+
+## Steps for Yago
+
+Merged on 2026-12-24 after a security review. Only you can do this one: it needs your password. About 10 minutes. Run `cargo build` in `splinter/` first.
+
+**Rules**
+
+- No package upgrades from start to finish.
+- **Never quit the shell or the script, or press Ctrl+C on `pkexec`, while a password question is open.** Each counts as a wrong password, and three within 15 minutes lock the account for 10 minutes, `sudo` and login included.
+- If a faillock count differs from the one given, stop and go to "Restore".
+
+**Prepare**
+
+1. Log in as root on another TTY (Ctrl+Alt+F3) and leave it open. If the account locks, run `faillock --user yago --reset` there.
+2. `faillock --user yago` must show no entries. If it shows any, stop.
+3. Baseline with noctalia: `pkexec true` with the right password. Never cancel this one. Still no faillock entries.
+4. In noctalia: Settings, Security, turn "Polkit Agent" off.
+
+**Start**
+
+5. Terminal A (shows no window): `/home/yago/Projects/personal/incubating/caelestia-zig/splinter/target/debug/splinter-shell /home/yago/Projects/personal/incubating/caelestia-zig/briefings/polkit-manual/hidden`
+6. Terminal B: `python3 /home/yago/Projects/personal/incubating/caelestia-zig/briefings/polkit-manual/polkit-dialog.py splinter-w312`
+7. Wait until terminal A logs "registered as the polkit agent of session ...". No `pkexec` before that. If it logs "not the polkit agent", run `systemctl --user restart noctalia-shell` (the bar restarts) and wait for the line. If it doesn't come, go to "Restore".
+
+**Test**
+
+8. In terminal C, once per row: `pkexec --disable-internal-agent true; echo $?`. Answer in terminal B, then run `faillock --user yago` in terminal C and count the entries. Keep this order.
+
+| # | In terminal B | Terminal B says | Exit code | faillock entries |
+|---|---|---|---|---|
+| 1 | right password | completed, ok: True | 0 | 0 |
+| 2 | wrong password | completed, ok: False | not 0 | 1 |
+| 3 | right password | completed, ok: True | 0 | 0 |
+| 4 | only Enter (cancel) | cancelling, then ok: False | not 0 | 1 |
+| 5 | right password | completed, ok: True | 0 | 0 |
+
+**Restore**
+
+9. No question may be open in terminal B. If one is, answer it with the right password.
+10. Stop the test shell first: Ctrl+C in terminal A. Terminal B then says "the shell is gone".
+11. Only then turn "Polkit Agent" on again in noctalia. In the other order noctalia is refused and stays without an agent.
+12. `pkexec true` with the right password in noctalia's dialog. If it asks in the terminal instead, enter the password there, run `systemctl --user restart noctalia-shell` and try once more.
+13. `faillock --user yago` must show no entries. Log out of the root TTY.
+
+Then tick the two boxes and run `./task close w3-12-polkit-agent --commit eec8f57`.
 
 ## References
 
@@ -81,6 +126,12 @@ Owns: `polkit.request`, `polkit.prompt`, `polkit.info`, `polkit.error`, `polkit.
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 22:16 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T22:16:34.329Z kind=comment -->
+
+Merged after an opus security review (merge after fixes; fixes checked by the coordinator). Tested only against a mock authority on a private bus and a fake helper, never the real polkitd. From source, not tried: on this machine every end of an open prompt counts in pam_faillock, a cancel included; libpolkit-agent has the same problem (polkit issue 713). So an open prompt has no time limit, and one event that ends several requests costs at most one attempt. Separate unattended events can still add up. The agent registers only while polkit.request and polkit.prompt both have a subscriber. Upgrade trap, from source: systemd 262.3 or later with polkit 128-1.1 makes even the right password fail, with any agent; upgrade to polkit 128-2 at the same time. Also changed: runtime.rs (Service::watched_when_all), ctx.rs, auth/child.rs visibility. Evidence: full workspace tests green on the merged tree, polkit tests 10/10. Commits eec8f57, 9f99c02.
 
 ### History
 
