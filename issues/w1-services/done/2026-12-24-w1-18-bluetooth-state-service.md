@@ -1,14 +1,14 @@
 ---
 id: w1-18-bluetooth-state-service
 title: W1-18 Bluetooth state service
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w1-services, c2, live-session, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -77,6 +77,9 @@ Owns: `bt.adapters`, `bt.devices`
 
 ### Commits
 
+- `d01d63ea7c9e` feat(w1-18): follow BlueZ adapters and devices
+<!-- docket:commit hash=d01d63ea7c9e72e2a15a046eb0b5c89d40e6fbc6 -->
+
 ### Implementation Notes
 
 #### 2026-12-24 02:00 UTC — comment — claude
@@ -95,5 +98,8 @@ Also edits crates/splinter/src/run.rs (registration). One PropertiesChanged matc
 
 - 2026-12-24T01:45:22.825Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T01:45:22.825Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
