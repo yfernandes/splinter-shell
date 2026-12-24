@@ -1715,7 +1715,7 @@
   lease_until: 2026-12-25T03:00:09.293Z
   released_at: 2026-12-24T22:50:25.911Z
 - task_id: w3-32-svelte-shell-lock-screen
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1725,7 +1725,7 @@
   base_commit: 3ffe3c8730ffb867415b3e44055b0606f8cbd58f
   claimed_at: 2026-12-24T22:00:30.082Z
   lease_until: 2026-12-25T03:00:30.069Z
-  released_at: null
+  released_at: 2026-12-24T22:50:26.028Z
 - task_id: w3-31-network-usage-stats
   status: released
   owner: claude

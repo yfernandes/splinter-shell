@@ -1,11 +1,11 @@
 ---
 id: w3-32-svelte-shell-lock-screen
 title: W3-32 Svelte-shell lock screen
-status: in-progress
+status: open
 priority: P2
-owner: claude
-owner_type: agent
-agent_id: claude
+owner: human
+owner_type: human
+agent_id: null
 tags: [w3-parity, c2, live-session, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -118,5 +118,8 @@ Merged in svelte-shell. Sandbox only, never the real session or a real password:
 
 - 2026-12-24T22:00:30.082Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T22:00:30.082Z -->
+
+- 2026-12-24T22:50:26.028Z — claude released task
+<!-- docket:event id=release-2026-12-24T22:50:26.028Z -->
 
 <!-- docket:task-log:end -->
