@@ -42,7 +42,7 @@ Files:
 - [x] Bar popouts and tray menus work (Claude, on Yago's live session with Yago's go-ahead, 2026-12-24)
 - [x] Panels merge smoothly with the merged shape element (Claude, on Yago's live session with Yago's go-ahead, 2026-12-24)
 - [x] A Python plugin runs against the live bus (Claude, on Yago's live session with Yago's go-ahead, 2026-12-24)
-- [ ] Suspend and resume report `session.sleep`
+- [x] Suspend and resume report `session.sleep` (Yago, 2026-12-24: sleeping false, sleeps 1)
 - [x] ≤ 230 MB PSS with 2 monitors on Vello CPU (Claude, on Yago's live session with Yago's go-ahead, 2026-12-24)
 
 ## References
@@ -77,6 +77,12 @@ Left for Yago, one session for W2-13, W2-04 and W2-01:
 3. Suspend: `../splinter/target/release/splinter-shell ctl cmd session.suspend '{}'`, resume, then `... ctl get session.sleep`: sleeping false, sleeps one higher.
 4. Last, with work saved: `... ctl cmd session.logout '{}'`. If Hyprland survives it, `uwsm stop`.
 5. W2-01's port-log entry: copy it from its note into blitz-spike, or drop that criterion.
+
+#### 2026-12-24 18:02 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T18:02:46.536Z kind=comment -->
+
+Yago ran the bar, popouts and suspend/resume on the live session, 2026-12-24. All criteria met. Logout stays with W2-04 and the port log with W2-01.
 
 ### History
 
