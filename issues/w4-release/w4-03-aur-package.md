@@ -47,12 +47,26 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] The package is `splinter-shell` and installs `/usr/bin/splinter-shell` (D-05)
+- [x] The package is `splinter-shell` and installs `/usr/bin/splinter-shell` (D-05)
 - [ ] Before starting: AUR account registration was closed on 2026-12-17. If it still is, ship the PKGBUILD in the repository only and note it here
 - [ ] Builds in a clean chroot
-- [ ] Optional tools (power-profiles-daemon) are `optdepends`
+- [x] Optional tools (power-profiles-daemon) are `optdepends`
 - [ ] Installs the binary, licence and `splinter/shells` directory
 - [ ] `cd packaging/aur && makepkg --printsrcinfo && namcap PKGBUILD` passes
+
+## Steps for Yago
+
+Part of the release, in order. Nothing is published yet.
+
+1. Licence: once it is decided and in the repository, set `license=('...')` and add `install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"` to `package()`. Claude can do this.
+2. Push the tag `v0.1.0`. In `packaging/aur`: `updpkgsums`, delete the two comments about the missing tag, set the `# Maintainer:` line, `makepkg --printsrcinfo > .SRCINFO`, commit.
+3. Clean chroot build and namcap (both need root):
+   ```sh
+   sudo pacman -S --needed devtools namcap
+   cd ~/Projects/personal/incubating/caelestia-zig/splinter/packaging/aur && pkgctl build .
+   namcap PKGBUILD splinter-shell-0.1.0-1-x86_64.pkg.tar.zst
+   ```
+4. Open https://aur.archlinux.org/register in a browser. If registration is open: account, SSH key, then `git clone ssh://aur@aur.archlinux.org/splinter-shell.git`, copy PKGBUILD and .SRCINFO in, commit, push. If it is closed, the PKGBUILD stays in the repository only.
 
 ## References
 
@@ -68,6 +82,12 @@ Files:
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 23:55 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T23:55:06.644Z kind=comment -->
+
+Prepared and merged, nothing published. makepkg built and packaged a local archive without root; check() passed before the last change to the build flags. Rebuild once more after the Lua tasks, which add a C dependency. Needs options=(!lto): makepkg's LTO breaks the link. AUR registration page is behind a bot check, so its state on 2026-12-24 is unknown; the name splinter-shell was free. Not run: clean chroot (root), namcap (not installed). Blocked by the licence. RUSTUP_TOOLCHAIN=stable, from the Arch guidelines, makes rustup fetch the stable toolchain on machines that use rustup.
 
 ### History
 
