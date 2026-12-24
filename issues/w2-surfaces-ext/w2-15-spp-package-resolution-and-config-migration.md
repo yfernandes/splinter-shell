@@ -1,11 +1,11 @@
 ---
 id: w2-15-spp-package-resolution-and-config-migration
 title: W2-15 SPP package resolution and config migration
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w2-surfaces-ext]
 created_at: 2026-12-21
 closed_at: null
@@ -62,5 +62,8 @@ Files: crates/splinter/src/config/, reload.rs, plugin fixtures, docs/config.md a
 
 - 2026-12-21T18:17:01.346Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-21T18:17:01.346Z -->
+
+- 2026-12-24T11:24:45.283Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T11:24:45.283Z -->
 
 <!-- docket:task-log:end -->
