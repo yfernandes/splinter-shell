@@ -1,11 +1,11 @@
 ---
 id: w3-10-session-lock
 title: W3-10 Session lock
-status: in-progress
+status: open
 priority: P2
-owner: claude
-owner_type: agent
-agent_id: claude
+owner: human
+owner_type: human
+agent_id: null
 tags: [w3-parity, c3, live-session, ui, services]
 created_at: 2026-12-17
 closed_at: null
@@ -229,5 +229,8 @@ Merged after an opus security review (merge after fixes; the fixes were checked 
 
 - 2026-12-24T20:02:10.965Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T20:02:10.965Z -->
+
+- 2026-12-24T22:00:00.306Z — claude released task
+<!-- docket:event id=release-2026-12-24T22:00:00.306Z -->
 
 <!-- docket:task-log:end -->

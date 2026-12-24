@@ -1631,7 +1631,7 @@
   lease_until: 2026-12-25T00:37:58.378Z
   released_at: 2026-12-24T20:05:04.801Z
 - task_id: w3-10-session-lock
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1641,7 +1641,7 @@
   base_commit: 5e75d4f8467a8743b02a2a3de65e0e988d471e0f
   claimed_at: 2026-12-24T20:02:10.965Z
   lease_until: 2026-12-25T01:02:10.958Z
-  released_at: null
+  released_at: 2026-12-24T22:00:00.306Z
 - task_id: w3-06-idle-inhibitor
   status: released
   owner: claude
