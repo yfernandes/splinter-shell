@@ -1,7 +1,7 @@
 ---
 id: w4-05-first-bar-guide
 title: W4-05 First bar guide
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -84,5 +84,8 @@ Merged (9088bd8). scripts/check-guide.ts (in bun run test) proves every snippet 
 
 - 2026-12-24T23:18:05.579Z — claude released task
 <!-- docket:event id=release-2026-12-24T23:18:05.579Z -->
+
+- 2026-12-24T23:18:05.642Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-24T23:18:05.642Z -->
 
 <!-- docket:task-log:end -->
