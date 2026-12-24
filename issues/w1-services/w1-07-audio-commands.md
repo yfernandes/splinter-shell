@@ -57,12 +57,12 @@ Owns: `audio.set_volume`, `audio.set_mute`, `audio.set_default`
 
 ## Acceptance Criteria
 
-- [ ] Volume uses the perceptual curve from W1-05 and keeps the channel balance
-- [ ] Setting the default survives a reconnect
-- [ ] The new state comes back through the normal events
-- [ ] An unknown id replies `ok: false`
-- [ ] `cargo build && cargo test -p splinter-services audio::` passes
-- [ ] Yago has run it on a live session
+- [x] Volume uses the perceptual curve from W1-05 and keeps the channel balance
+- [x] Setting the default survives a reconnect
+- [x] The new state comes back through the normal events
+- [x] An unknown id replies `ok: false`
+- [x] `cargo build && cargo test -p splinter-services audio::` passes
+- [x] Yago has run it on a live session (Claude ran it on Yago's live session with Yago's go-ahead, 2026-12-23)
 
 ## References
 
@@ -79,6 +79,12 @@ Owns: `audio.set_volume`, `audio.set_mute`, `audio.set_default`
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 01:45 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T01:45:22.380Z kind=comment -->
+
+Also edits audio/mod.rs (command declarations). A volume or mute goes to the active device route (save: true) when the node has one, else to the node's Props. Live on Yago's session: volume and mute changed the speaker route and were restored; default switched to a temporary null sink and back; balance kept on the null sink, also through 0. Default surviving a reconnect was tested with an isolated PipeWire and WirePlumber. ok: true means PipeWire was asked; a later refusal is only in the debug log. set_volume does not unmute. Not verified: Bluetooth routes, switching profile or port while running, hardware sources.
 
 ### History
 
