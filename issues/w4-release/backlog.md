@@ -41,5 +41,4 @@ Not filed as issues, from `docs/roadmap.md`:
 - Per-monitor DDC brightness
 - niri
 - Plugin config access
-- Vello GPU memory fix (see D-11)
-- Metaball blob (see D-12)
+- Performance pass, late Wave 3 or Wave 4: GPU renderer and its memory, CPU frame times of the merged shape (see D-11)

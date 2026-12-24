@@ -27,6 +27,6 @@ Settle the open decisions before the tasks that need them come up.
 - [x] [D-07](done/2026-12-17-d-07-lua-command-form.md) Lua command form — decided 2026-12-17
 - [x] [D-08](done/2026-12-17-d-08-cross-surface-ui-state.md) Cross-surface UI state — decided 2026-12-17
 - [x] [D-09](done/2026-12-17-d-09-http-for-shell-typescript.md) HTTP for shell TypeScript — decided 2026-12-17
-- [ ] [D-10](d-10-popup-protocol.md) Popup protocol — `human`, ready-for-human
+- [x] [D-10](done/2026-12-24-d-10-popup-protocol.md) Popup protocol — decided 2026-12-24
 - [x] [D-11](done/2026-12-17-d-11-vello-gpu-support.md) Vello GPU support — decided 2026-12-17
 - [x] [D-12](done/2026-12-17-d-12-metaball-blob.md) Metaball blob — decided 2026-12-17
