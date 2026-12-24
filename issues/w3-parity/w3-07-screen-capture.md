@@ -1,11 +1,11 @@
 ---
 id: w3-07-screen-capture
 title: W3-07 Screen capture
-status: in-progress
+status: open
 priority: P2
-owner: claude
-owner_type: agent
-agent_id: claude
+owner: human
+owner_type: human
+agent_id: null
 tags: [w3-parity, c2, live-session, ui, services]
 created_at: 2026-12-17
 closed_at: null
@@ -114,5 +114,8 @@ Merged. Tested only in the sandbox: full output, region, scale 1.5, 1.6 and 2, r
 
 - 2026-12-24T22:00:09.304Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T22:00:09.304Z -->
+
+- 2026-12-24T22:50:25.911Z — claude released task
+<!-- docket:event id=release-2026-12-24T22:50:25.911Z -->
 
 <!-- docket:task-log:end -->
