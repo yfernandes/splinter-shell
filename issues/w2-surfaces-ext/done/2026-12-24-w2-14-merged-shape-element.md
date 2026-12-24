@@ -1,14 +1,14 @@
 ---
 id: w2-14-merged-shape-element
 title: W2-14 Merged shape element
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w2-surfaces-ext, c3, live-session, ui]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -70,6 +70,9 @@ Files:
 
 ### Commits
 
+- `070bc1f10093` docs: decide the popup protocol and keep the CPU renderer for now
+<!-- docket:commit hash=070bc1f10093986120d2c6ecf3a5c1bdf6822cd0 -->
+
 ### Implementation Notes
 
 #### 2026-12-24 12:34 UTC — comment — claude
@@ -115,5 +118,8 @@ Yago decided on 2026-12-24: about 11 ms a frame on the CPU renderer is fine for 
 
 - 2026-12-24T12:56:21.851Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T12:56:21.851Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
