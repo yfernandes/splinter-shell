@@ -13,8 +13,15 @@ splinter-ipc = { path = "../splinter-ipc" }
 splinter-ui = { path = "../splinter-ui" }
 splinter-services = { path = "../splinter-services" }
 calloop = { workspace = true, features = ["signals"] }
+libc.workspace = true
+rustix = { workspace = true, features = ["process"] }
 serde.workspace = true
 serde_json.workspace = true
 toml.workspace = true
+tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
+
+# Paused time in tests.
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }

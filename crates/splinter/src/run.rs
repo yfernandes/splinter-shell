@@ -2,8 +2,8 @@
 //! UI on one calloop loop until the last surface is gone or a signal arrives.
 //!
 //! Startup order: everything that can fail on the user's files (shell resolution, config, the
-//! bundle and its fonts) runs before the Wayland connection. Shutdown order: services stop,
-//! then the surfaces go with the `App`, then the connection.
+//! bundle and its fonts) runs before the Wayland connection. Shutdown order: the
+//! surfaces go with the `App` and its connection, then the plugins stop, then the services.
 
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
@@ -29,8 +29,9 @@ use splinter_ui::{
     SurfaceSpec,
 };
 
-use crate::config::load::{Loaded, load_shell};
+use crate::config::load::{Loaded, load_shell, load_shell_at_startup};
 use crate::config::{self, Config, paths::Env};
+use crate::plugins::Plugins;
 use crate::reload;
 
 /// How long services get to return once asked to stop.
@@ -60,7 +61,7 @@ struct Prepared {
 
 /// Resolves `shell`, loads and merges its config layers and reads its bundle.
 fn prepare(env: &Env, shell: &OsStr) -> Result<Prepared, RunError> {
-    let loaded = load_shell(env, shell).map_err(RunError)?;
+    let loaded = load_shell_at_startup(env, shell).map_err(RunError)?;
     let config = &loaded.config;
     let app = AppConfig {
         bundle: read_bundle(config)?,
@@ -108,9 +109,18 @@ impl ConfigReload {
     }
 
     /// Reload once for everything that asked since the last turn and answer each request.
-    fn run(&mut self, app: &mut App, broker: &mut Broker) {
+    fn run(
+        &mut self,
+        app: &mut App,
+        broker: &mut Broker,
+        services: &mut Services,
+        plugins: &mut Plugins,
+    ) {
         self.signalled.set(false);
         let result = self.apply(app, broker);
+        if result.is_ok() {
+            plugins.apply(&self.running, services, broker);
+        }
         if let Err(message) = &result {
             tracing::error!("config reload: {message}; keeping the running config");
             let error = serde_json::json!({ "message": message });
@@ -164,11 +174,9 @@ impl ConfigReload {
             tracing::info!("config reload: [settings] changed");
         }
         if !diff.plugins.is_empty() {
-            // The supervisor that applies this is Wave 2 (docs/plugins.md → Lifecycle).
             tracing::info!(
                 "config reload: plugins added {:?}, removed {:?}, replaced {:?}, \
-                 with new settings {:?}; \
-                 not applied until the plugin supervisor exists",
+                 with new settings {:?}",
                 diff.plugins.added,
                 diff.plugins.removed,
                 diff.plugins.replaced,
@@ -322,6 +330,9 @@ pub fn run(shell: &OsStr) -> Result<(), RunError> {
     for warning in &loaded.warnings {
         tracing::warn!("{warning}");
     }
+    for error in &loaded.skipped {
+        tracing::error!("{error}; starting without this plugin");
+    }
 
     let mut event_loop: EventLoop<'static, App> =
         EventLoop::try_new().map_err(|e| RunError(format!("creating the event loop: {e}")))?;
@@ -398,6 +409,12 @@ pub fn run(shell: &OsStr) -> Result<(), RunError> {
         .map_err(|e| RunError(format!("connecting the socket server: {e}")))?;
     tracing::info!("serving the bus on {}", socket_path.display());
 
+    let (mut plugins, wakeups) =
+        Plugins::new().map_err(|e| RunError(format!("setting up plugins: {e}")))?;
+    handle
+        .insert_source(wakeups, |(), (), _| {})
+        .map_err(|e| RunError(format!("connecting the plugins: {e}")))?;
+
     let result = run_loop(
         &mut event_loop,
         app_config,
@@ -410,8 +427,11 @@ pub fn run(shell: &OsStr) -> Result<(), RunError> {
         &socket_inbox,
         &mut clients,
         &mut config_reload,
+        &mut plugins,
     );
 
+    // First, while the services thread that supervises them is still there.
+    plugins.shutdown(&mut broker);
     if !services.shutdown(&mut broker, SHUTDOWN_GRACE) {
         tracing::warn!("some services did not stop within {SHUTDOWN_GRACE:?}");
     }
@@ -432,6 +452,7 @@ fn run_loop(
     socket_inbox: &RefCell<VecDeque<SocketEvent>>,
     clients: &mut Clients,
     config_reload: &mut ConfigReload,
+    plugins: &mut Plugins,
 ) -> Result<(), RunError> {
     let mut app = App::new(event_loop.handle(), app_config).map_err(RunError)?;
     app.register_commands(broker).map_err(RunError)?;
@@ -446,6 +467,8 @@ fn run_loop(
         .transpose()
         .map_err(RunError)?;
     let mut changed = false;
+    // Last, so a shell that can't start doesn't start them.
+    plugins.apply(&config_reload.running, services, broker);
 
     while !app.is_done() && !stop.get() {
         event_loop
@@ -464,14 +487,16 @@ fn run_loop(
         while let Some(event) = socket_inbox.borrow_mut().pop_front() {
             clients.apply(broker, event);
         }
+        plugins.receive();
         // Before the pump, so the replies go out in this turn.
         if config_reload.pending() {
-            config_reload.run(&mut app, broker);
+            config_reload.run(&mut app, broker, services, plugins);
         }
         app.pump_bus(
             broker,
             |broker| {
                 ui_state.run(broker);
+                plugins.sync(broker);
                 while let Some(transition) = broker.drain_transition() {
                     services.forward(&transition);
                 }

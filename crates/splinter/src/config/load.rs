@@ -1,5 +1,5 @@
 //! Reads `shell.toml` and `config.toml` into partial config layers, and all of a shell's config
-//! at once with [`load_shell`].
+//! at once with [`load_shell`] and [`load_shell_at_startup`].
 
 use super::packages::{self, PluginPlan};
 use super::paths::{self, Env};
@@ -68,11 +68,24 @@ pub struct Loaded {
     pub plugins: PluginPlan,
     /// For the log. They name files and keys, never values.
     pub warnings: Vec<String>,
+    /// Why some plugins are missing from `plugins`. Only [`load_shell_at_startup`] skips any.
+    pub skipped: Vec<String>,
 }
 
 /// Resolves `shell` and loads, merges and validates its config layers and plugin packages.
-/// Startup and reload both read the config this way.
+/// For a reload: one plugin that can't run fails it, so that the running config stays.
 pub fn load_shell(env: &Env, shell: &OsStr) -> Result<Loaded, String> {
+    let mut loaded = load_shell_at_startup(env, shell)?;
+    if loaded.skipped.is_empty() {
+        Ok(loaded)
+    } else {
+        Err(loaded.skipped.swap_remove(0))
+    }
+}
+
+/// Like [`load_shell`], but leaves out plugins that can't run: there is no running config to
+/// keep, and one broken package is no reason to have no shell at all.
+pub fn load_shell_at_startup(env: &Env, shell: &OsStr) -> Result<Loaded, String> {
     let manifest_path = paths::resolve_shell(env, shell).map_err(|e| e.to_string())?;
     let mut merged = load_manifest(&manifest_path).map_err(|e| e.to_string())?;
 
@@ -99,13 +112,13 @@ pub fn load_shell(env: &Env, shell: &OsStr) -> Result<Loaded, String> {
     let config = merged
         .resolve()
         .map_err(|e| format!("{}: {e}", manifest_path.display()))?;
-    let (plugins, more) =
-        packages::resolve(env, &config.app_id, &config.plugins).map_err(|e| e.to_string())?;
-    warnings.extend(more);
+    let resolved = packages::resolve(env, &config.app_id, &config.plugins);
+    warnings.extend(resolved.warnings);
     Ok(Loaded {
         config,
-        plugins,
+        plugins: resolved.plan,
         warnings,
+        skipped: resolved.errors.iter().map(ToString::to_string).collect(),
     })
 }
 

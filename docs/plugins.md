@@ -5,7 +5,7 @@ Wave 2 implementation plan, 2026-12-21. The working baseline is **SPP Draft 1.2*
 A newer draft gets its own file and an entry under [Spec revisions](#spec-revisions). Pin
 example messages in tests before implementing the codec. No build or test should read a
 sibling checkout. This page describes Splinter's integration choices. It makes no claim
-of conformance or current runtime support.
+of conformance.
 
 ## Spec revisions
 
@@ -21,7 +21,7 @@ Draft 1.2 (2026-12-21) replaces 1.1 as the baseline. What it adds, and where it 
 ## What changes when
 
 Waves 0 and 1 keep Envelope v1, Rust schemas, generated TypeScript, the Unix socket,
-the SDK and fixture-based development. The config parser resolves [plugin packages](config.md#plugin-packages). No plugin supervisor ships yet. Continue the runtime and bar work now.
+the SDK and fixture-based development. The config parser resolves [plugin packages](config.md#plugin-packages), and the [supervisor](#supervision) runs them.
 
 Wave 2 hosts a **trusted executable service** with a Splinter frontend. The first
 end-to-end example is a Python package using the standard library. It must work headlessly
@@ -113,6 +113,31 @@ through stderr or external I/O.
   2 seconds if needed. Reap owned processes. Test with fake time and isolated children.
 - Reconcile package changes on reload. Preserve unchanged instances. Update settings
   through the config watch. Validate replacement packages before stopping old ones.
+
+## Supervision
+
+`crates/splinter/src/plugins/` runs the packages (W2-10). The numbers below are the current choices
+where the draft leaves room.
+
+- **Capabilities.** The host implements `system.log@1` and advertises nothing else. A package that
+  requires another one is rejected.
+- **Backoff.** 1, 2, 4, 8, 16, then 30 s for as long as it keeps failing. It starts over once a
+  service ended 30 s or more after its `ready`. A package that can't be executed counts as a crash.
+  A rejected handshake stays down until a reload changes the plugin's package or config.
+- **Process group.** Each service leads its own. When the service ends, for whatever reason, what is
+  left in the group gets TERM, then KILL after 2 s. A helper that has to live longer must leave the
+  group (`setsid`) and is then the plugin's own responsibility.
+- **Slow and loud services.** A service that stops reading is `overloaded` at 1024 queued messages
+  or 32 MiB. One that writes faster than the host handles is held back by its pipe. stderr and
+  complaints about bad lines are limited per second, and the log says how many were left out.
+- **Shell shutdown.** The surfaces go first, then every service gets `stop`, so a service that ignores
+  it delays the exit by up to 5 s, not the disappearance of the shell. Reloading the UI bundle and
+  restarting a crashed surface don't touch services.
+- **A daemon that dies without a shutdown** (SIGKILL, abort). The kernel kills each service at once
+  (`PR_SET_PDEATHSIG`), without `stop`. Its helpers aren't covered: they only see their pipes close.
+- **`suspend` and `resume`** follow `session.sleep`. The session service publishes it whether or not
+  anyone subscribes, so this adds no wakeups. The session being idle or locked isn't reported yet.
+- **`since`** in `bus.service.<alias>` is Unix time in milliseconds.
 
 ## Docket delivery order
 

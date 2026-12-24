@@ -3,7 +3,7 @@
 //!
 //! Pure: [`diff`] compares two loaded configs, and the run loop applies the result. `[settings]`
 //! goes out on `config.settings`, changed surfaces are recreated while the others keep their
-//! pages, and the plugin diff waits for the supervisor (W2-10). Keys read only at startup, such
+//! pages, and the plugin supervisor moves to the new plan. Keys read only at startup, such
 //! as `ui` or `renderer`, are listed so the caller can say a restart is needed.
 
 use std::collections::BTreeMap;
@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use splinter_ipc::schema::shell::ReloadReply;
 
 use crate::config::load::Loaded;
-use crate::config::packages::{PluginLaunch, PluginPlan};
+use crate::config::packages::PluginPlan;
 
 /// Names added, removed or changed in a `[surfaces.*]` map.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -60,8 +60,8 @@ impl NameDiff {
 /// Aliases of the running plugins that differ in the new plan, each in one list and sorted.
 /// Plugins that aren't listed keep running.
 ///
-/// Package ids are unique within a plan but can move between aliases, so stop everything in
-/// `removed` and `replaced` before starting `added` and `replaced`.
+/// For the log and the `shell.reload` reply. The supervisor works from the whole plan instead,
+/// since a reload can arrive while it is still applying the last one.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct PluginDiff {
     /// Start: new or newly enabled.
@@ -77,13 +77,10 @@ pub struct PluginDiff {
 impl PluginDiff {
     fn of(old: &PluginPlan, new: &PluginPlan) -> Self {
         let names = NameDiff::of(old, new);
-        let (settings, replaced) = names.changed.into_iter().partition(|alias| {
-            let with_new_settings = PluginLaunch {
-                settings: new[alias].settings.clone(),
-                ..old[alias].clone()
-            };
-            with_new_settings == new[alias]
-        });
+        let (settings, replaced) = names
+            .changed
+            .into_iter()
+            .partition(|alias| old[alias].same_but_settings(&new[alias]));
         Self {
             added: names.added,
             removed: names.removed,
@@ -193,6 +190,7 @@ mod tests {
             config: partial.resolve().unwrap(),
             plugins: PluginPlan::new(),
             warnings: vec![],
+            skipped: vec![],
         }
     }
 
