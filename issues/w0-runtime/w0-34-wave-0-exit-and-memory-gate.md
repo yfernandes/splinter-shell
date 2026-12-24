@@ -39,9 +39,9 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] svelte-shell bar and OSD run from `shell.toml` on every monitor
-- [ ] ≤ 230 MB PSS with 2 monitors on Vello CPU
-- [ ] Idle wakeups near zero
+- [x] svelte-shell bar and OSD run from `shell.toml` on every monitor
+- [x] ≤ 230 MB PSS with 2 monitors on Vello CPU
+- [x] Idle wakeups near zero
 
 ## References
 
@@ -49,6 +49,12 @@ Files:
 
 
 ## Notes
+
+- Run by Claude on Yago's live session with Yago's go-ahead (2026-12-23, 64fc753). Results: `metrics/runs/laptop/w0/summary.md`.
+  - PSS median over the last 10 of 20 minutes: 60.7 MiB (60.5-61.2), Vello CPU, eDP-1 plus a headless 1920x1080 second output; GPU memory 0, swap 0. About 26% of the 230 MB budget.
+  - Idle: 2.17 voluntary switches/s, 0.125% of one core, all on the main thread. Most likely svelte-shell's two bar clocks ticking once a second each (one per monitor), not a Splinter tick; not confirmed.
+  - Bar and OSD on both outputs from `shell.toml`; OSD toggled through `ctl cmd ui.set`.
+  - Limits: headless second output (no scan-out), one run, fixture data, compositor cost not included.
 
 ## Task Log
 
