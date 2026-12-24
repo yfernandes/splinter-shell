@@ -44,11 +44,11 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] `audio.streams`, `audio.stream.set_volume`, `audio.stream.set_mute`, `hyprland.keyboards`, `hyprland.options`, `system.gpu`, `system.temps`, `system.net_usage` are registered
-- [ ] Names and units follow the existing channels of the same service
-- [ ] The proposed shapes are written in the issue notes for review before W3-28 to W3-31 use them
-- [ ] Types are regenerated and the SDK typechecks
-- [ ] `cargo test -p splinter-ipc schema::` passes
+- [x] `audio.streams`, `audio.stream.set_volume`, `audio.stream.set_mute`, `hyprland.keyboards`, `hyprland.options`, `system.gpu`, `system.temps`, `system.net_usage` are registered
+- [x] Names and units follow the existing channels of the same service
+- [x] The proposed shapes are written in the issue notes for review before W3-28 to W3-31 use them
+- [x] Types are regenerated and the SDK typechecks
+- [x] `cargo test -p splinter-ipc schema::` passes
 
 ## References
 
@@ -70,6 +70,20 @@ Files:
 <!-- docket:note id=note-2026-12-24T18:17:50.760Z kind=decision -->
 
 Yago, 2026-12-24: an opus reviewer may approve the proposed shapes. Write them in these notes; Yago can object later.
+
+#### 2026-12-24 19:18 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T19:18:56.661Z kind=comment -->
+
+Proposed shapes, reviewed by an opus reviewer on 2026-12-24 (approved with 5 changes, all applied). Yago can object later. Exact types with docs: packages/sdk/src/ipc-types.ts.
+- audio.streams { streams: [{ id, name, description?, kind: playback|capture, app_name?, app_icon?, binary?, media_name?, volume, muted, target_id? }] }. id is the PipeWire node id, valid while the stream lives. Volume as on audio.sinks. Audio/Internal nodes are left out.
+- audio.stream.set_volume { id, volume }, audio.stream.set_mute { id, muted }: reply { ok }.
+- hyprland.keyboards { keyboards: [{ name, main, layout, variant, options, active_layout_index, active_keymap, caps_lock, num_lock }] }. Lock state is re-read when the service learns a lock key was used; how is W3-29's decision.
+- hyprland.options { options: { name: boolean | number | string } }: every option from one j/descriptions request, on connect and config reload. Vectors are "0 0".
+- system.gpu { gpus: [{ id, device?, driver, vendor: amd|nvidia|intel|other, name?, primary, percent?, vram_total_bytes?, vram_used_bytes?, celsius? }] }. Empty list: no GPU. primary: boot_vga, else the first driver with a usage figure, else the first id.
+- system.temps { sensors: [{ chip, label?, device?, index, celsius, critical_celsius? }] }.
+- system.net_usage { rx_bytes_per_sec, tx_bytes_per_sec, rx_total_bytes, tx_total_bytes, interfaces: [the same per name] }. No interval field: a measured window jitters and defeats publish-on-change.
+Beyond the file list: schema/mod.rs (test inspector), interest.rs (tests list the system.* channels), docs/services.md. Outside this issue: Caelestia shows the CPU model name, which system.cpu doesn't have.
 
 ### History
 
