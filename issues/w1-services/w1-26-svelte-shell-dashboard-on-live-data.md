@@ -1,11 +1,11 @@
 ---
 id: w1-26-svelte-shell-dashboard-on-live-data
 title: W1-26 Svelte-shell dashboard on live data
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w1-services, c2, live-session, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -74,5 +74,8 @@ Files:
 
 - 2026-12-17T02:54:01.420Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:01.420Z -->
+
+- 2026-12-24T02:26:33.548Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T02:26:33.548Z -->
 
 <!-- docket:task-log:end -->

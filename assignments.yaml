@@ -1258,3 +1258,15 @@
   claimed_at: 2026-12-24T02:14:02.982Z
   lease_until: 2026-12-24T07:14:02.976Z
   released_at: 2026-12-24T02:26:31.536Z
+- task_id: w1-26-svelte-shell-dashboard-on-live-data
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w1-26
+  branch: w1-26-svelte-shell-dashboard-on-live-data
+  claim_id: c43fb4a6-81c2-4c2e-9630-ceb3b8a734b7
+  base_commit: 29c872f1a54c68ab0ebe66561c556e13b4ab5d5c
+  claimed_at: 2026-12-24T02:26:33.548Z
+  lease_until: 2026-12-24T07:26:33.541Z
+  released_at: null
