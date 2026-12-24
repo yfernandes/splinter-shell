@@ -1,11 +1,11 @@
 ---
 id: w3-03-schema-for-channels-new-in-splinter
 title: W3-03 Schema for channels new in Splinter
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c2, ipc]
 created_at: 2026-12-17
 closed_at: null
@@ -78,5 +78,8 @@ Yago, 2026-12-24: an opus reviewer may approve the proposed shapes. Write them i
 
 - 2026-12-17T02:54:03.714Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:03.714Z -->
+
+- 2026-12-24T18:38:39.857Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T18:38:39.857Z -->
 
 <!-- docket:task-log:end -->

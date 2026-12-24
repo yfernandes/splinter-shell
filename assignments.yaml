@@ -1534,3 +1534,15 @@
   claimed_at: 2026-12-24T18:11:04.959Z
   lease_until: 2026-12-24T23:11:04.954Z
   released_at: null
+- task_id: w3-03-schema-for-channels-new-in-splinter
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w3-03
+  branch: w3-03-schema-for-channels-new-in-splinter
+  claim_id: 0ecef851-5c33-4cb9-912a-fc4e8a7d3931
+  base_commit: 3bd78cb0f7257e5eeda1bb6dc7f550416579f6bc
+  claimed_at: 2026-12-24T18:38:39.857Z
+  lease_until: 2026-12-24T23:38:39.846Z
+  released_at: null
