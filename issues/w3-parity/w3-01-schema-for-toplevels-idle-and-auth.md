@@ -47,11 +47,11 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] Every field, optional marker and string union matches the reference, under the W0-03 casing rule
-- [ ] One valid and one invalid payload test per channel
-- [ ] Types are regenerated and the SDK typechecks
-- [ ] `idle_inhibitor.*`, `polkit.*` and `screen.*`, missing from the zig schema, are taken from what the zig services actually publish
-- [ ] `cargo test -p splinter-ipc schema::` passes
+- [x] Every field, optional marker and string union matches the reference, under the W0-03 casing rule
+- [x] One valid and one invalid payload test per channel
+- [x] Types are regenerated and the SDK typechecks
+- [x] `idle_inhibitor.*`, `polkit.*` and `screen.*`, missing from the zig schema, are taken from what the zig services actually publish
+- [x] `cargo test -p splinter-ipc schema::` passes
 
 ## References
 
@@ -67,6 +67,12 @@ Files:
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 18:38 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T18:38:18.179Z kind=comment -->
+
+Beyond the file list: schema/mod.rs (secret_command: validation errors for auth.respond, polkit.respond and greetd.respond never quote the payload), docs/architecture.md and docs/services.md. New compared with zig: optional region on screen.capture and reason on screen.capture_failed (W3-07 needs both); idle_inhibitor.* replies {ok, error?} instead of null. polkit.request is ephemeral, so a page that reloads with a dialog open loses it: W3-12 has to deal with that. Checked by types and tests only; no service uses these yet.
 
 ### History
 
