@@ -1798,3 +1798,15 @@
   claimed_at: 2026-12-24T23:00:46.683Z
   lease_until: 2026-12-25T04:00:46.676Z
   released_at: null
+- task_id: w4-03-aur-package
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w4-03
+  branch: w4-03-aur-package
+  claim_id: 6ca1bec9-8b0a-433c-9d0a-4959faac52d9
+  base_commit: 08161f39e12922490192ef6ef5075e984938b0e8
+  claimed_at: 2026-12-24T23:00:46.747Z
+  lease_until: 2026-12-25T04:00:46.742Z
+  released_at: null
