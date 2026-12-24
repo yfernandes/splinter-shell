@@ -1,14 +1,14 @@
 ---
 id: w3-06-idle-inhibitor
 title: W3-06 Idle inhibitor
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w3-parity, c2, live-session, ui, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -76,6 +76,9 @@ Owns: `idle_inhibitor.state`, `idle_inhibitor.enable`, `idle_inhibitor.disable`,
 
 ### Commits
 
+- `36f6e786910c` feat(w3-06): idle inhibitor on the bar surface
+<!-- docket:commit hash=36f6e786910cbfda413da41016cc3ab7fee42bde -->
+
 ### Implementation Notes
 
 #### 2026-12-24 20:26 UTC — comment — claude
@@ -94,5 +97,8 @@ Live on Hyprland 0.57.2: the inhibitor moves when its surface is hidden, parks w
 
 - 2026-12-24T20:05:06.550Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T20:05:06.550Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->

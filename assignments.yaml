@@ -1643,7 +1643,7 @@
   lease_until: 2026-12-25T01:02:10.958Z
   released_at: null
 - task_id: w3-06-idle-inhibitor
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1653,4 +1653,4 @@
   base_commit: 76b7085208674069b3049fce6605658354f6633c
   claimed_at: 2026-12-24T20:05:06.550Z
   lease_until: 2026-12-25T01:05:06.543Z
-  released_at: null
+  released_at: 2026-12-24T20:26:20.674Z
