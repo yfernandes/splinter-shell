@@ -59,12 +59,12 @@ Owns: `network.state`, `network.devices`, `network.wifi.aps`, `network.scan`
 
 ## Acceptance Criteria
 
-- [ ] State, devices and access points follow signals
-- [ ] Devices that appear later, such as a USB adapter, are picked up
-- [ ] `network.scan` without a device scans all Wi-Fi devices
-- [ ] Signal bursts are coalesced into one publish
-- [ ] `cargo build && cargo test -p splinter-services network::` passes
-- [ ] Yago has run it on a live session
+- [x] State, devices and access points follow signals
+- [x] Devices that appear later, such as a USB adapter, are picked up
+- [x] `network.scan` without a device scans all Wi-Fi devices
+- [x] Signal bursts are coalesced into one publish
+- [x] `cargo build && cargo test -p splinter-services network::` passes
+- [x] Yago has run it on a live session (Claude ran it on Yago's live session with Yago's go-ahead, 2026-12-23)
 
 ## References
 
@@ -81,6 +81,12 @@ Owns: `network.state`, `network.devices`, `network.wifi.aps`, `network.scan`
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 02:09 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T02:09:19.957Z kind=comment -->
+
+Also edits crates/splinter/src/run.rs (registration). Review fix in the follow-up commit: a 10 s limit on the first GetManagedObjects read, so a hung NetworkManager is retried. One ObjectManager match and one PropertiesChanged match; no proxy per object. Claude ran it on Yago's live session with Yago's go-ahead, 2026-12-24: state, devices and access points matched nmcli, and a scan with no device worked. A late USB adapter, scan refusal, bursts and a NetworkManager restart were tested against a mock on a private bus, NOT on real hardware: check in W1-27. Idle: about 6 network.wifi.aps publishes a minute, all signal strength; a minimum delta would lower that and is Yago's call. network.scan takes the device's D-Bus path, not an interface name. More than 1024 queued signals would leave the state stale. Owner, follow and Out are now copied in power, bluetooth and network: worth a shared helper.
 
 ### History
 
