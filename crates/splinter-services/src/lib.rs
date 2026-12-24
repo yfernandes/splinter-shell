@@ -9,6 +9,7 @@ pub mod brightness;
 pub mod ctx;
 pub mod dev;
 pub mod fs;
+pub mod greetd;
 pub mod hyprland;
 pub mod icons;
 pub mod image;
