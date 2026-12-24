@@ -268,7 +268,7 @@ impl Watcher {
 }
 
 /// Waits until the fd is readable and reads one batch of events.
-async fn read_events(fd: &mut AsyncFd<Inotify>) -> io::Result<Vec<EventOwned>> {
+pub(crate) async fn read_events(fd: &mut AsyncFd<Inotify>) -> io::Result<Vec<EventOwned>> {
     let mut buffer = [0_u8; 4096];
     loop {
         let mut guard = fd.readable_mut().await?;
