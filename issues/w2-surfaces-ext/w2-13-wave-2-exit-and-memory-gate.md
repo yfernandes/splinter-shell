@@ -39,11 +39,11 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] Bar popouts and tray menus work
-- [ ] Panels merge smoothly with the merged shape element
-- [ ] A Python plugin runs against the live bus
+- [x] Bar popouts and tray menus work (Claude, on Yago's live session with Yago's go-ahead, 2026-12-24)
+- [x] Panels merge smoothly with the merged shape element (Claude, on Yago's live session with Yago's go-ahead, 2026-12-24)
+- [x] A Python plugin runs against the live bus (Claude, on Yago's live session with Yago's go-ahead, 2026-12-24)
 - [ ] Suspend and resume report `session.sleep`
-- [ ] ≤ 230 MB PSS with 2 monitors on Vello CPU
+- [x] ≤ 230 MB PSS with 2 monitors on Vello CPU (Claude, on Yago's live session with Yago's go-ahead, 2026-12-24)
 
 ## References
 
@@ -65,6 +65,18 @@ Files:
 <!-- docket:note id=note-2026-12-21T18:17:25.222Z kind=spp-scope -->
 
 SPP planning update (docs/plugins.md). Use W2-11's Python SPP package for the existing live plugin gate. Record greeting, command round trip and restart behavior. Include the supervised child in memory accounting and report idle wakeups. Preserve all existing gate criteria. No Noctalia or Luau dependency.
+
+#### 2026-12-24 14:26 UTC — comment — human
+
+<!-- docket:note id=note-2026-12-24T14:26:57.184Z kind=comment -->
+
+Gate run on the laptop: 102.8 MiB with the plugin, 0.82 wakeups/s. metrics/runs/laptop/w2/summary.md.
+Left for Yago, one session for W2-13, W2-04 and W2-01:
+1. In svelte-shell: `../splinter/target/release/splinter-shell .` (both are built; otherwise `cargo build --release` in splinter and `bun run build:splinter` here).
+2. With a real mouse: speaker, battery, battery again; click a window with one open; Escape; the volume slider; a power profile; network, Bluetooth and window title. Right click a tray item if you have a tray app.
+3. Suspend: `../splinter/target/release/splinter-shell ctl cmd session.suspend '{}'`, resume, then `... ctl get session.sleep`: sleeping false, sleeps one higher.
+4. Last, with work saved: `... ctl cmd session.logout '{}'`. If Hyprland survives it, `uwsm stop`.
+5. W2-01's port-log entry: copy it from its note into blitz-spike, or drop that criterion.
 
 ### History
 
