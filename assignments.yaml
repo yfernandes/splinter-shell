@@ -1595,7 +1595,7 @@
   lease_until: 2026-12-24T23:53:49.970Z
   released_at: 2026-12-24T19:10:13.588Z
 - task_id: w3-09-pam-authentication-service
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1605,7 +1605,7 @@
   base_commit: 9a7c6974a20b06f371cbb11b6a622c7e7081d88a
   claimed_at: 2026-12-24T19:11:08.527Z
   lease_until: 2026-12-25T00:11:08.518Z
-  released_at: null
+  released_at: 2026-12-24T20:01:58.208Z
 - task_id: w3-14-greetd-service
   status: released
   owner: claude

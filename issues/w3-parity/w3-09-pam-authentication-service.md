@@ -1,11 +1,11 @@
 ---
 id: w3-09-pam-authentication-service
 title: W3-09 PAM authentication service
-status: in-progress
+status: open
 priority: P2
-owner: claude
-owner_type: agent
-agent_id: claude
+owner: human
+owner_type: human
+agent_id: null
 tags: [w3-parity, c3, live-session, services]
 created_at: 2026-12-17
 closed_at: null
@@ -134,5 +134,8 @@ Merged after an opus security review (first: merge after fixes; second: merge). 
 
 - 2026-12-24T19:11:08.527Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T19:11:08.527Z -->
+
+- 2026-12-24T20:01:58.208Z — claude released task
+<!-- docket:event id=release-2026-12-24T20:01:58.208Z -->
 
 <!-- docket:task-log:end -->
