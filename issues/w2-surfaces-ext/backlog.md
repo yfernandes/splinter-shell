@@ -21,9 +21,9 @@ Bar popouts and tray menus work, and plugins use the same bus as the UI.
 
 ## Exit criteria
 
-- [ ] Bar popouts and tray menus work.
-- [ ] A Python plugin runs against the live bus.
-- [ ] ≤ 230 MB PSS with 2 monitors on Vello CPU, and idle wakeups near zero.
+- [x] Bar popouts and tray menus work.
+- [x] A Python plugin runs against the live bus.
+- [x] ≤ 230 MB PSS with 2 monitors on Vello CPU, and idle wakeups near zero.
 
 ## Tasks
 
