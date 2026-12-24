@@ -337,6 +337,7 @@ fn declared_services(env: &Env, config: &Config) -> Vec<Service> {
         splinter_services::tray::service(config::paths::cache_dir(env, &config.app_id)),
         splinter_services::bluetooth::service(),
         splinter_services::network::service(),
+        splinter_services::notifications::service(config::paths::cache_dir(env, &config.app_id)),
     ];
     if splinter_services::dev::enabled(std::env::var_os("SPLINTER_DEV").as_deref()) {
         let files = std::iter::once(&config.ui)

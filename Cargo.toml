@@ -34,7 +34,7 @@ calloop = "=0.14.5"
 # Services (splinter-services).
 # Services thread: one tokio current-thread runtime. zbus 6 is the D-Bus base.
 tokio = { version = "=1.54.2", default-features = false, features = ["rt", "net", "sync", "time", "process", "macros"] }
-zbus = { version = "=6.7.0", default-features = false, features = ["tokio", "proxy"] }
+zbus = { version = "=6.7.0", default-features = false, features = ["tokio", "proxy", "service"] }
 # Stream::next for zbus signal streams. Already in the lockfile through zbus's dependencies.
 futures-lite = { version = "=2.7.0", default-features = false, features = ["std"] }
 zbus_polkit = "=7.1.0"
