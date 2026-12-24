@@ -9,17 +9,18 @@
 //! open (of any item, including the same one) stops the first one. The v1 schema has no close
 //! command, so a menu stays open until it is replaced or its item goes away. When an item goes
 //! away its menu is published empty (`items: []`) and the session is dropped. A replaced session
-//! sends `closed` to its menu, and a new one sends `opened`, as applications expect.
+//! sends `closed` to its menu, and a new one sends `opened`, as applications expect. A session
+//! that is replaced while it waits for its application publishes nothing more.
 //!
 //! A session does this, each call with a timeout because applications differ:
 //!
 //! 1. Subscribes to `LayoutUpdated` and `ItemsPropertiesUpdated` before anything is read.
 //! 2. `AboutToShow(0)`. Some applications fill their menu then; some answer with an error or
 //!    never answer, which is waited for only so long.
-//! 3. `GetLayout` for the whole tree, and `AboutToShow` for every submenu that came back empty
-//!    (a lazily filled one), then `GetLayout` again if any of them asked for it. This happens
-//!    once, not on every update, so an application that always asks cannot make a loop.
-//! 4. Publishes, replies to the command, sends `opened`.
+//! 3. `GetLayout` for the whole tree. Publishes it, replies to the command, sends `opened`.
+//! 4. `AboutToShow` for every submenu that came back empty (a lazily filled one), then
+//!    `GetLayout` and a publish again if any of them asked for it. This happens once, not on
+//!    every update, so an application that always asks cannot make a loop.
 //! 5. Waits for a signal, lets a burst of them settle, reads the layout again and publishes if
 //!    it changed. No polling.
 //!
@@ -31,7 +32,7 @@
 //! A click is only sent for an entry of the open menu that is enabled, so an unknown item or entry
 //! is an `ok: false` reply and never reaches the application.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 use std::rc::Rc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -304,6 +305,8 @@ struct Shared {
 struct MenuOut {
     ctx: ServiceCtx,
     last: RefCell<Option<TrayMenu>>,
+    /// The session that owns the channel: the last one opened.
+    current: Cell<u64>,
 }
 
 impl MenuOut {
@@ -312,6 +315,13 @@ impl MenuOut {
         if last.as_ref() != Some(&menu) {
             self.ctx.publish(MENU, &menu);
             *last = Some(menu);
+        }
+    }
+
+    /// Publishes for a session, unless a newer one took over while it waited for its application.
+    fn publish_from(&self, session: u64, menu: TrayMenu) {
+        if self.current.get() == session {
+            self.publish(menu);
         }
     }
 }
@@ -342,6 +352,7 @@ impl Menus {
             out: Rc::new(MenuOut {
                 ctx: ctx.clone(),
                 last: RefCell::new(None),
+                current: Cell::new(0),
             }),
             open: None,
         }
@@ -366,7 +377,10 @@ impl Menus {
         }
         let shared = Rc::new(RefCell::new(Shared::default()));
         let (stop, stopped) = oneshot::channel();
+        let number = self.out.current.get() + 1;
+        self.out.current.set(number);
         let abort = calls.spawn_local(session(Session {
+            number,
             conn: conn.clone(),
             out: self.out.clone(),
             shared: shared.clone(),
@@ -473,6 +487,8 @@ async fn menu_proxy(
 }
 
 struct Session {
+    /// Which session this is, see [`MenuOut::current`].
+    number: u64,
     conn: Connection,
     out: Rc<MenuOut>,
     shared: Rc<RefCell<Shared>>,
@@ -500,7 +516,7 @@ async fn session(mut s: Session) {
     let menu = match start(&s).await {
         Ok(menu) => menu,
         Err(message) => {
-            s.out.publish(empty);
+            s.out.publish_from(s.number, empty);
             return s.answer(&failed(&message));
         }
     };
@@ -511,7 +527,7 @@ async fn session(mut s: Session) {
     ) {
         (Ok(a), Ok(b)) => (a, b),
         (Err(err), _) | (_, Err(err)) => {
-            s.out.publish(empty);
+            s.out.publish_from(s.number, empty);
             return s.answer(&failed(&format!("following the menu: {err}")));
         }
     };
@@ -519,21 +535,21 @@ async fn session(mut s: Session) {
 
     // Some applications build the menu now. An error or a timeout is not a reason to stop.
     ask(&menu, 0).await;
-    let Some(mut root) = layout(&menu).await else {
-        s.out.publish(empty);
+    let Some(root) = layout(&menu).await else {
+        s.out.publish_from(s.number, empty);
         return s.answer(&failed("the menu did not send its layout"));
     };
-    let lazy = lazy_submenus(&root);
-    let mut refresh = false;
-    for id in lazy {
-        refresh |= ask(&menu, id).await;
-    }
-    if refresh && let Some(newer) = layout(&menu).await {
-        root = newer;
-    }
+    // The menu shows now; submenus that are filled on request follow, as they can be slow.
     publish(&s, &root);
     s.answer(&done(true, None));
     event(&menu, "opened").await;
+    let mut refresh = false;
+    for id in lazy_submenus(&root) {
+        refresh |= ask(&menu, id).await;
+    }
+    if refresh && let Some(newer) = layout(&menu).await {
+        publish(&s, &newer);
+    }
 
     loop {
         tokio::select! {
@@ -566,10 +582,13 @@ async fn session(mut s: Session) {
 fn publish(s: &Session, root: &Node) {
     let items = flatten(root);
     s.shared.borrow_mut().items.clone_from(&items);
-    s.out.publish(TrayMenu {
-        id: s.id.clone(),
-        items,
-    });
+    s.out.publish_from(
+        s.number,
+        TrayMenu {
+            id: s.id.clone(),
+            items,
+        },
+    );
 }
 
 /// The proxy to the item's menu, or what to tell the caller.
