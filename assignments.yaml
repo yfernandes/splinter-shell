@@ -1115,7 +1115,7 @@
   lease_until: 2026-12-24T05:57:50.957Z
   released_at: 2026-12-24T01:26:40.465Z
 - task_id: w1-11-power-service
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1125,7 +1125,7 @@
   base_commit: f5c6dfcea79b0e3781cb1e1745a26f462d16940d
   claimed_at: 2026-12-24T00:57:51.131Z
   lease_until: 2026-12-24T05:57:51.122Z
-  released_at: null
+  released_at: 2026-12-24T01:28:00.700Z
 - task_id: w1-20-icon-paths-and-pixmap-files
   status: released
   owner: claude

@@ -1,14 +1,14 @@
 ---
 id: w1-11-power-service
 title: W1-11 Power service
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w1-services, c2, live-session, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -78,6 +78,9 @@ Owns: `power.battery`, `power.profile`, `power.profile.set`
 
 ### Commits
 
+- `e48644f04988` feat(w1-11): power service for UPower and power-profiles-daemon
+<!-- docket:commit hash=e48644f049882a2af263e6283f01f4a742893bd5 -->
+
 ### Implementation Notes
 
 #### 2026-12-24 01:28 UTC — comment — claude
@@ -96,5 +99,8 @@ Edits beyond the file list: crates/splinter/src/run.rs (registration); futures-l
 
 - 2026-12-24T00:57:51.131Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T00:57:51.131Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
