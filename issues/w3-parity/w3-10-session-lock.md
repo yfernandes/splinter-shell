@@ -15,7 +15,7 @@ closed_at: null
 
 After: [G1-03](../g1-text-input/done/2026-12-17-g1-03-fcitx5-run-and-text-input-decision.md) Fcitx5 run and text input decision; [W0-20](../w0-runtime/w0-20-surfaces-from-config-on-every-output.md) Surfaces from config on every output; [W3-01](../w3-parity/w3-01-schema-for-toplevels-idle-and-auth.md) Schema for toplevels idle and auth; [W3-09](../w3-parity/w3-09-pam-authentication-service.md) PAM authentication service
 
-**Needs info:** the specs do not say how a shell declares its lock surface in `shell.toml`; `[surfaces.<name>]` only describes layer surfaces.
+**Decided (Yago, 2026-12-24):** a shell declares its lock surface as `[surfaces.lock]` with `kind = "lock"`: one per output, created only while locked. Layer-only keys (`layer`, `anchor`, `exclusive_zone`, ...) are a config error there.
 
 Port from:
 

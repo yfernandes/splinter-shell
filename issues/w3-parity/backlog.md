@@ -41,7 +41,7 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 - [ ] [W3-07](w3-07-screen-capture.md) Screen capture — `c2`, `live-session`, ready-for-agent
 - [ ] [W3-08](w3-08-pam-conversation-reducer-and-frames.md) PAM conversation reducer and frames — `c1`, ready-for-agent
 - [ ] [W3-09](w3-09-pam-authentication-service.md) PAM authentication service — `c3`, `live-session`, ready-for-agent
-- [ ] [W3-10](w3-10-session-lock.md) Session lock — `c3`, `live-session`, needs-info
+- [ ] [W3-10](w3-10-session-lock.md) Session lock — `c3`, `live-session`, ready-for-agent
 - [ ] [W3-11](w3-11-polkit-request-reducer.md) Polkit request reducer — `c1`, ready-for-agent
 - [ ] [W3-12](w3-12-polkit-agent.md) Polkit agent — `c3`, `live-session`, ready-for-agent
 - [ ] [W3-13](w3-13-greetd-reducer.md) Greetd reducer — `c1`, ready-for-agent
@@ -62,6 +62,6 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 
 ## Channels without a task
 
-- `hyprland.focus`: in the zig schema, never had a handler. Drop or implement is undecided (`docs/services.md`).
+- `hyprland.focus`: in the zig schema, never had a handler. Dropped by Yago, 2026-12-24: `hyprland.dispatch` covers it (`docs/services.md`).
 - `network.connect`, `network.disconnect`: Later in the roadmap, so strict parity excludes them.
 - `idleInhibitor.isEnabled`: dropped in `docs/services.md`.
