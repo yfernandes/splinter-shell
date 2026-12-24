@@ -1,4 +1,5 @@
-//! The PipeWire thread: one loop that follows nodes, their volume and the default devices.
+//! The PipeWire thread: one loop that follows nodes, their volume and the default devices, and
+//! changes them.
 //!
 //! PipeWire calls listeners from C, where a panic aborts the process and dropping the proxy that
 //! is calling is undefined behaviour. So **listeners only queue an [`Event`]**. The loop runs here
@@ -12,6 +13,10 @@
 //! **Settling.** A new node's volume arrives a round trip after the node. Each bind is therefore
 //! followed by a `sync`, and nothing is published until the last one is answered, so no snapshot
 //! shows a node at volume 0 that isn't.
+//!
+//! **Commands** wait for that too, since they need what a node has said about itself. A volume or
+//! mute goes to the active route of the node's device, if it has one: that is what the hardware
+//! follows and the session manager remembers. Other nodes, such as virtual ones, get it directly.
 //!
 //! **Reconnecting.** A connection that is lost, or can't be made, clears the state. It is retried
 //! with a bounded [`Backoff`]. Meanwhile an inotify watch on the socket's directory reports
@@ -28,6 +33,7 @@ use inotify::{Inotify, WatchMask};
 use pipewire::channel::Receiver;
 use pipewire::context::ContextRc;
 use pipewire::core::{self, CoreRc, PW_ID_CORE};
+use pipewire::device::{Device, DeviceListener};
 use pipewire::loop_::{IoSource, Loop, LoopRc, Timeout};
 use pipewire::metadata::{Metadata, MetadataListener};
 use pipewire::node::{Node, NodeListener};
@@ -36,15 +42,20 @@ use pipewire::registry::{self, GlobalObject, RegistryRc};
 use pipewire::spa;
 use pipewire::spa::param::ParamType;
 use pipewire::spa::pod::deserialize::PodDeserializer;
-use pipewire::spa::pod::{Value, ValueArray};
+use pipewire::spa::pod::{Pod, Property, Value, ValueArray};
 use pipewire::spa::support::system::IoFlags;
 use pipewire::spa::utils::result::AsyncSeq;
 use pipewire::types::ObjectType;
 use rustix::io::Errno;
+use splinter_ipc::schema::audio::{AudioSetDefaultArgs, AudioSetMuteArgs, AudioSetVolumeArgs};
+use splinter_ipc::schema::shell::OkReply;
+use splinter_ipc::{ErrorCode, ErrorPayload};
 
 use super::Published;
+use super::commands::{self, Balance, Route};
 use super::reducer::{AudioKind, AudioState, NodeUpdate};
-use crate::ctx::{ServiceCtx, ServiceResult, ToService};
+use super::volume::linear_volume;
+use crate::ctx::{Command, ServiceCtx, ServiceResult, ToService};
 use crate::runtime::Backoff;
 
 /// How long a connection has to last before losing it starts the backoff over.
@@ -53,12 +64,23 @@ const HEALTHY: Duration = Duration::from_secs(30);
 /// What a callback saw, for the code between two turns of the loop.
 enum Event {
     Message(ToService),
-    /// An audio node or the default metadata appeared.
+    /// An audio node, an audio device or the default metadata appeared.
     Global(GlobalObject<PropertiesBox>),
     GlobalRemoved(u32),
     /// The `Props` param of a node, as the bytes of its pod.
     Props {
         node: u32,
+        pod: Vec<u8>,
+    },
+    /// The device a node belongs to, and which of the device's nodes it is.
+    NodeDevice {
+        node: u32,
+        device: u32,
+        profile_device: i32,
+    },
+    /// A `Route` param of a device, as the bytes of its pod.
+    Route {
+        device: u32,
         pod: Vec<u8>,
     },
     /// A property of the default metadata: key and value, `None` for all keys or no value.
@@ -116,10 +138,14 @@ pub(super) fn run(ctx: &ServiceCtx, receiver: Receiver<ToService>) -> ServiceRes
     let mut state = AudioState::new();
     let mut published = Published::default();
     let mut link = Link::new(&main_loop, context, events.clone());
+    let mut waiting = Vec::new();
     while !ctx.is_stopped() {
         link.connect_if_due();
         if link.settled() {
             published.publish(ctx, &state);
+            for command in waiting.drain(..) {
+                link.command(ctx, command);
+            }
         }
         let turn = main_loop.iterate(link.timeout());
         if turn < 0 && turn != -Errno::INTR.raw_os_error() {
@@ -129,8 +155,7 @@ pub(super) fn run(ctx: &ServiceCtx, receiver: Receiver<ToService>) -> ServiceRes
         for event in events.take() {
             match event {
                 Event::Message(ToService::Stop) => return Ok(()),
-                // None is declared yet. Dropping one answers it with an error.
-                Event::Message(ToService::Command(command)) => drop(command),
+                Event::Message(ToService::Command(command)) => waiting.push(command),
                 Event::Message(ToService::Watched(_)) => {}
                 event => link.handle(event, &mut state),
             }
@@ -229,9 +254,28 @@ impl<'l> Link<'l> {
             Event::Global(global) => connection.bind(&global, &self.events, state),
             Event::GlobalRemoved(id) => connection.remove(id, state),
             Event::Props { node, pod } => {
-                if let Some(bound) = connection.nodes.get(&node) {
+                if let Some(bound) = connection.nodes.get_mut(&node) {
                     let props = decode_props(&pod);
+                    if let Some(volumes) = &props.channel_volumes {
+                        bound.balance.follow(volumes);
+                    }
                     state.update(bound.update(node, &props));
+                }
+            }
+            Event::NodeDevice {
+                node,
+                device,
+                profile_device,
+            } => {
+                if let Some(bound) = connection.nodes.get_mut(&node) {
+                    bound.device = Some((device, profile_device));
+                }
+            }
+            Event::Route { device, pod } => {
+                if let Some(bound) = connection.devices.get_mut(&device)
+                    && let Some(route) = commands::decode_route(&pod)
+                {
+                    bound.routes.insert(route.device, route);
                 }
             }
             Event::Metadata(key, value) => {
@@ -264,6 +308,35 @@ impl<'l> Link<'l> {
             Event::SocketCreated | Event::Message(_) => {}
         }
     }
+
+    /// Carries out a command and answers it.
+    fn command(&self, ctx: &ServiceCtx, command: Command) {
+        let done = match command.channel() {
+            commands::SET_VOLUME => command.args().map(|args: AudioSetVolumeArgs| {
+                self.connection
+                    .as_ref()
+                    .is_some_and(|connection| connection.set_volume(args.id, args.volume))
+            }),
+            commands::SET_MUTE => command.args().map(|args: AudioSetMuteArgs| {
+                self.connection.as_ref().is_some_and(|connection| {
+                    connection.set_props(args.id, commands::mute_property(args.muted))
+                })
+            }),
+            commands::SET_DEFAULT => command.args().map(|args: AudioSetDefaultArgs| {
+                self.connection
+                    .as_ref()
+                    .is_some_and(|connection| connection.set_default(&args))
+            }),
+            other => Err(ErrorPayload {
+                code: ErrorCode::UnknownCommand,
+                message: format!("audio has no command '{other}'"),
+            }),
+        };
+        match done {
+            Ok(ok) => ctx.reply(command, &OkReply { ok }),
+            Err(error) => ctx.fail(command, error),
+        }
+    }
 }
 
 /// One connection and its proxies.
@@ -271,6 +344,7 @@ impl<'l> Link<'l> {
 /// The field order is the drop order: listeners before their proxy, everything before the core.
 struct Connection {
     nodes: BTreeMap<u32, BoundNode>,
+    devices: BTreeMap<u32, BoundDevice>,
     metadata: Option<BoundMetadata>,
     _registry_listener: registry::Listener,
     registry: RegistryRc,
@@ -284,16 +358,28 @@ struct Connection {
 /// A sink or source. The listener comes first, so it is dropped before its proxy.
 struct BoundNode {
     _listener: NodeListener,
-    _proxy: Node,
+    proxy: Node,
     kind: AudioKind,
     name: String,
     nick: String,
+    balance: Balance,
+    /// Its device, and which of the device's nodes it is. `None` for a virtual node.
+    device: Option<(u32, i32)>,
+}
+
+/// A sound card or Bluetooth device. Same order as [`BoundNode`].
+struct BoundDevice {
+    _listener: DeviceListener,
+    proxy: Device,
+    /// The active routes by [`Route::device`]. PipeWire doesn't say when one goes away, but then
+    /// its node goes too.
+    routes: BTreeMap<i32, Route>,
 }
 
 /// The metadata object that names the defaults. Same order as [`BoundNode`].
 struct BoundMetadata {
     _listener: MetadataListener,
-    _proxy: Metadata,
+    proxy: Metadata,
     id: u32,
 }
 
@@ -329,6 +415,7 @@ impl Connection {
             .register();
         let mut connection = Self {
             nodes: BTreeMap::new(),
+            devices: BTreeMap::new(),
             metadata: None,
             _registry_listener: registry_listener,
             registry,
@@ -354,6 +441,7 @@ impl Connection {
     ) {
         let bound = match global.type_ {
             ObjectType::Node => self.bind_node(global, events, state),
+            ObjectType::Device => self.bind_device(global, events),
             // Only one is named `default`; if there ever are two, the first one stays.
             ObjectType::Metadata if self.metadata.is_none() => self.bind_metadata(global, events),
             _ => return,
@@ -381,9 +469,24 @@ impl Connection {
             prop(*pipewire::keys::NODE_DESCRIPTION),
         );
         let proxy: Node = self.registry.bind(global)?;
-        let events = events.clone();
+        let (linked, events) = (events.clone(), events.clone());
         let listener = proxy
             .add_listener_local()
+            // The registry leaves `card.profile.device` out.
+            .info(move |info| {
+                let prop = |key| info.props().and_then(|props| props.get(key));
+                if let Some(device) = prop(*pipewire::keys::DEVICE_ID)
+                    && let Some(profile_device) = prop("card.profile.device")
+                    && let (Ok(device), Ok(profile_device)) =
+                        (device.parse(), profile_device.parse())
+                {
+                    linked.push(Event::NodeDevice {
+                        node: id,
+                        device,
+                        profile_device,
+                    });
+                }
+            })
             .param(move |_seq, param, _index, _next, pod| {
                 if param == ParamType::Props
                     && let Some(pod) = pod
@@ -398,13 +501,46 @@ impl Connection {
         proxy.subscribe_params(&[ParamType::Props]);
         let node = BoundNode {
             _listener: listener,
-            _proxy: proxy,
+            proxy,
             kind,
             name,
             nick,
+            balance: Balance::default(),
+            device: None,
         };
         state.update(node.update(id, &NodeProps::default()));
         self.nodes.insert(id, node);
+        Ok(())
+    }
+
+    fn bind_device(
+        &mut self,
+        global: &GlobalObject<PropertiesBox>,
+        events: &Events,
+    ) -> Result<(), pipewire::Error> {
+        let id = global.id;
+        let proxy: Device = self.registry.bind(global)?;
+        let events = events.clone();
+        let listener = proxy
+            .add_listener_local()
+            .param(move |_seq, param, _index, _next, pod| {
+                if param == ParamType::Route
+                    && let Some(pod) = pod
+                {
+                    events.push(Event::Route {
+                        device: id,
+                        pod: pod.as_bytes().to_vec(),
+                    });
+                }
+            })
+            .register();
+        proxy.subscribe_params(&[ParamType::Route]);
+        let device = BoundDevice {
+            _listener: listener,
+            proxy,
+            routes: BTreeMap::new(),
+        };
+        self.devices.insert(id, device);
         Ok(())
     }
 
@@ -430,7 +566,7 @@ impl Connection {
             .register();
         self.metadata = Some(BoundMetadata {
             _listener: listener,
-            _proxy: proxy,
+            proxy,
             id: global.id,
         });
         Ok(())
@@ -439,6 +575,8 @@ impl Connection {
     fn remove(&mut self, id: u32, state: &mut AudioState) {
         if self.nodes.remove(&id).is_some() {
             state.remove(id);
+        } else if self.devices.remove(&id).is_some() {
+            // Its nodes are removed on their own.
         } else if self
             .metadata
             .take_if(|metadata| metadata.id == id)
@@ -447,6 +585,57 @@ impl Connection {
             // The session manager is gone, and its choice of defaults with it.
             state.set_defaults(None, None);
         }
+    }
+
+    /// Returns whether there is such a node and PipeWire was asked, as the other two do.
+    fn set_volume(&self, id: u32, volume: f64) -> bool {
+        self.nodes
+            .get(&id)
+            .and_then(|node| node.balance.at(linear_volume(volume)))
+            .is_some_and(|channels| self.set_props(id, commands::volume_property(channels)))
+    }
+
+    fn set_props(&self, id: u32, property: Property) -> bool {
+        let Some(node) = self.nodes.get(&id) else {
+            return false;
+        };
+        let route = node.device.and_then(|(device, profile_device)| {
+            let device = self.devices.get(&device)?;
+            Some((&device.proxy, *device.routes.get(&profile_device)?))
+        });
+        let pod = match route {
+            Some((_, route)) => commands::route_pod(route, property),
+            None => commands::props_pod(property),
+        };
+        let Some(pod) = pod.as_deref().and_then(Pod::from_bytes) else {
+            return false;
+        };
+        match route {
+            Some((device, _)) => device.set_param(ParamType::Route, 0, pod),
+            None => node.proxy.set_param(ParamType::Props, 0, pod),
+        }
+        true
+    }
+
+    fn set_default(&self, args: &AudioSetDefaultArgs) -> bool {
+        let Some(kind) = commands::default_kind(&args.kind) else {
+            return false;
+        };
+        let known = self
+            .nodes
+            .values()
+            .any(|node| node.kind == kind && node.name == args.name);
+        if let Some(metadata) = &self.metadata
+            && known
+            && let Some((key, value)) = commands::default_property(kind, &args.name)
+        {
+            let json = Some("Spa:String:JSON");
+            metadata
+                .proxy
+                .set_property(PW_ID_CORE, key, json, Some(&value));
+            return true;
+        }
+        false
     }
 }
 
@@ -470,6 +659,7 @@ fn is_relevant(global: &GlobalObject<&spa::utils::dict::DictRef>) -> bool {
         ObjectType::Node => prop(*pipewire::keys::MEDIA_CLASS)
             .and_then(audio_kind)
             .is_some(),
+        ObjectType::Device => prop(*pipewire::keys::MEDIA_CLASS) == Some("Audio/Device"),
         ObjectType::Metadata => prop("metadata.name") == Some("default"),
         _ => false,
     }
