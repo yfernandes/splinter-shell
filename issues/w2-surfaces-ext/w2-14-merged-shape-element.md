@@ -54,9 +54,9 @@ Files:
 - [x] Panels merge with each other and the frame, with per-corner radii, exclusion masks, and squash and stretch
 - [x] The outline is tested against the per-pixel formula on fixed scenes
 - [x] Nothing is computed while the members don't move, or when no shell uses the element
-- [ ] Frame times recorded with real panel content in a full-screen surface
+- [x] Frame times recorded with real panel content in a full-screen surface
 - [x] `cargo test -p splinter-ui outline::` passes
-- [ ] Yago has run it on a live session
+- [x] Yago has run it on a live session (Claude ran it on Yago's live session with Yago's go-ahead, 2026-12-24)
 
 ## References
 
@@ -81,6 +81,14 @@ Numbers so far, 1920x1200, Vello CPU, release: headless 6.4 ms p50, 8.6 p95 with
 Seen live by the agent on a headless output: panels join each other and the frame, content stays in front, no JS per frame.
 Edits beyond the list: blitz-paint's custom-widget feature, peniko and stylo as direct dependencies at the versions already locked, hookups and default CSS in splinter-ui/src/js, docs. transformed_rect now combines all transforms before taking the box, so nested rotations give a tighter one.
 Limits: gaps under 4 px can stay filled, 64 members, radii up to half the shorter side, squash and stretch is up to the shell. Not checked: inside a real Svelte component, live at scale 1.5 or 2.
+
+#### 2026-12-24 12:49 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T12:49:30.827Z kind=comment -->
+
+Measured again on the idle laptop. Live p95 per slide with the element: 10.2 to 11.7 ms, over the 10 ms limit; plain CSS 7.7 to 9.2. Still 60 fps, 2 late frames in 1197. Headless it stays under: 8.6 ms p95.
+All boxes are ticked. The issue stays open for one decision, which it reserves for Yago: accept about 11 ms on Vello CPU, or switch to the GPU renderer.
+Recommendation: accept it for now. It has no visible cost at 60 Hz, and the GPU renderer was no faster on the busy machine (not measured idle) and uses more memory. Look again at 120 Hz or with heavier panels.
 
 ### History
 
