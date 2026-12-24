@@ -1523,7 +1523,7 @@
   lease_until: 2026-12-24T23:11:04.824Z
   released_at: 2026-12-24T18:43:45.843Z
 - task_id: w3-18-image-cache
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1533,7 +1533,7 @@
   base_commit: 6f95788e8c604a1eb66e16d4c308549eed84ac6c
   claimed_at: 2026-12-24T18:11:04.959Z
   lease_until: 2026-12-24T23:11:04.954Z
-  released_at: null
+  released_at: 2026-12-24T18:53:43.013Z
 - task_id: w3-03-schema-for-channels-new-in-splinter
   status: active
   owner: claude
