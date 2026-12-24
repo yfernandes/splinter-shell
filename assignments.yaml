@@ -1318,3 +1318,15 @@
   claimed_at: 2026-12-24T11:24:44.927Z
   lease_until: 2026-12-24T16:24:44.921Z
   released_at: null
+- task_id: w2-09-plugin-identity-in-the-broker
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w2-09
+  branch: w2-09-plugin-identity-in-the-broker
+  claim_id: 7ef75ef0-af8f-400f-8da9-9d61569aba8e
+  base_commit: 726e4cc10f1a67ca203873bcbf910b7f60dc8b52
+  claimed_at: 2026-12-24T11:24:45.046Z
+  lease_until: 2026-12-24T16:24:45.039Z
+  released_at: null

@@ -1,11 +1,11 @@
 ---
 id: w2-09-plugin-identity-in-the-broker
 title: W2-09 Plugin identity in the broker
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w2-surfaces-ext, c2, ipc]
 created_at: 2026-12-17
 closed_at: null
@@ -91,5 +91,8 @@ SPP planning update (docs/plugins.md). Revised objective and acceptance replace 
 
 - 2026-12-21T18:17:29.831Z — task triaged open -> ready-for-agent
 <!-- docket:event id=triage-2026-12-21T18:17:29.831Z -->
+
+- 2026-12-24T11:24:45.046Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T11:24:45.046Z -->
 
 <!-- docket:task-log:end -->
