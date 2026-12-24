@@ -65,6 +65,12 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-24 18:17 UTC — decision — claude
+
+<!-- docket:note id=note-2026-12-24T18:17:50.760Z kind=decision -->
+
+Yago, 2026-12-24: an opus reviewer may approve the proposed shapes. Write them in these notes; Yago can object later.
+
 ### History
 
 - 2026-12-17T02:54:03.658Z — task created by human
