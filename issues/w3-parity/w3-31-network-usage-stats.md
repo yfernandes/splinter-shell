@@ -56,10 +56,10 @@ Owns: `system.net_usage`
 
 ## Acceptance Criteria
 
-- [ ] Rates come from `procfs` counters and a passed-in clock, with tests
-- [ ] Counter resets and new interfaces do not give spikes
-- [ ] Loopback and virtual interfaces are left out
-- [ ] `cargo build && cargo test -p splinter-services sysstat::` passes
+- [x] Rates come from `procfs` counters and a passed-in clock, with tests
+- [x] Counter resets and new interfaces do not give spikes
+- [x] Loopback and virtual interfaces are left out
+- [x] `cargo build && cargo test -p splinter-services sysstat::` passes
 
 ## References
 
@@ -76,6 +76,12 @@ Owns: `system.net_usage`
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 22:25 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T22:25:49.654Z kind=comment -->
+
+Physical interfaces only: those with a sysfs device link. Rates use CLOCK_BOOTTIME, so the first window after a resume averages over the sleep. After a pause a new subscriber first gets the cached snapshot with old rates; the first fresh one follows two samples later. Live (hidden shell on Yago's session): loopback traffic left out, rates agree with its own totals. Not verified: suspend and resume, USB tethering, bonds, Wi-Fi P2P, a same-instant comparison of totals with /proc/net/dev. Beyond the file list: sysstat/mod.rs, splinter/src/run.rs instead of lib.rs, docs/services.md. Evidence: full workspace tests green on the merged tree, sysstat tests 10/10.
 
 ### History
 
