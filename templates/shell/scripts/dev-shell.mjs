@@ -3,11 +3,11 @@
 import { spawn, spawnSync } from "node:child_process";
 
 // Splinter needs the bundle to exist when it starts, so the first build is not left to the watcher.
-const first = spawnSync("npx", ["vite", "build", "--config", "vite.shell.config.ts"], { stdio: "inherit" });
+const first = spawnSync("vite", ["build", "--config", "vite.shell.config.ts"], { stdio: "inherit" });
 if (first.status !== 0) process.exit(first.status ?? 1);
 
 const children = [
-	spawn("npx", ["vite", "build", "--watch", "--config", "vite.shell.config.ts"], { stdio: "inherit" }),
+	spawn("vite", ["build", "--watch", "--config", "vite.shell.config.ts"], { stdio: "inherit" }),
 	// SPLINTER_DEV=1 makes splinter-shell watch dist/app.js and dist/app.css.
 	spawn("splinter-shell", ["."], { stdio: "inherit", env: { ...process.env, SPLINTER_DEV: "1" } }),
 ];
