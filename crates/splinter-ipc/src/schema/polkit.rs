@@ -9,9 +9,9 @@
 //! - `request_id` is the polkit cookie, which is what authorises answering the request. It is
 //!   not kept around for whoever subscribes later.
 //!
-//! The cost is that a page that reloads while a dialog is open loses it, and the service keeps
-//! waiting. The way out is for the shell to answer `polkit.cancel` for the id it last saw. A
-//! `polkit.pending` state channel would fix it properly and is left to the service.
+//! The cost is that a page that reloads while a dialog is open loses it. So the service publishes the
+//! open requests and the open prompt again when the channels are watched after a moment without a
+//! subscriber, and cancels a request that nobody reacts to.
 //!
 //! `polkit.respond` carries the user's secret, so it is handled like `auth.respond`.
 
@@ -23,6 +23,7 @@ use ts_rs::TS;
 
 use super::shell::OkReply;
 use super::{CommandSpec, EventSpec, command, ephemeral, secret_command};
+use crate::secret::wipe_string;
 
 pub(super) const EVENTS: &[EventSpec] = &[
     ephemeral::<PolkitRequest>("polkit.request"),
@@ -113,6 +114,15 @@ impl fmt::Debug for PolkitRespondArgs {
             .field("prompt_id", &self.prompt_id)
             .field("response", &self.response.as_ref().map(|_| "<redacted>"))
             .finish()
+    }
+}
+
+// Every decoded copy is wiped, wherever it was made.
+impl Drop for PolkitRespondArgs {
+    fn drop(&mut self) {
+        if let Some(response) = &mut self.response {
+            wipe_string(response);
+        }
     }
 }
 

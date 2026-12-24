@@ -195,6 +195,12 @@ impl ServiceCtx {
         self.origin.over.load(Ordering::Acquire) || self.watched.has_changed().is_err()
     }
 
+    /// The watched state as something to follow. Unlike the methods above, it also tells when the
+    /// channels were left and watched again before the service looked.
+    pub fn follow_watched(&self) -> Watched {
+        Watched(self.watched.clone())
+    }
+
     async fn wait_watched(&self, wanted: bool) -> Result<(), Stopped> {
         let mut watched = self.watched.clone();
         // `wait_for` accepts a matching value even when the sender is gone.
@@ -205,6 +211,28 @@ impl ServiceCtx {
             Ok(_) => Ok(()),
             Err(_) => Err(Stopped),
         }
+    }
+}
+
+/// See [`ServiceCtx::follow_watched`].
+pub struct Watched(watch::Receiver<bool>);
+
+impl Watched {
+    /// Whether any of the service's channels is watched now.
+    pub fn now(&self) -> bool {
+        *self.0.borrow()
+    }
+
+    /// Like [`now`](Self::now), and [`changed`](Self::changed) only tells what comes after.
+    pub fn catch_up(&mut self) -> bool {
+        *self.0.borrow_and_update()
+    }
+
+    /// Waits for a change and returns the state after it. `true` twice in a row means that there was a
+    /// moment without a subscriber in between. Cancel safe.
+    pub async fn changed(&mut self) -> Result<bool, Stopped> {
+        self.0.changed().await.map_err(|_| Stopped)?;
+        Ok(*self.0.borrow_and_update())
     }
 }
 
@@ -352,6 +380,18 @@ mod tests {
     use splinter_ipc::schema::auth::AuthRespondArgs;
 
     use super::*;
+
+    #[tokio::test]
+    async fn a_quick_resubscription_is_noticed() {
+        let (watched, receiver) = watch::channel(true);
+        let mut follower = Watched(receiver);
+        watched.send_replace(false);
+        watched.send_replace(true);
+        assert_eq!(follower.changed().await, Ok(true));
+        assert!(follower.now());
+        drop(watched);
+        assert_eq!(follower.changed().await, Err(Stopped));
+    }
 
     #[test]
     fn a_secret_command_shows_nothing_of_its_arguments() {

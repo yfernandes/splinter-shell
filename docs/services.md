@@ -198,6 +198,15 @@ dismisses it. A dev reload rebuilds both pages and leaves it open.
 | greetd       | `greetd.state`                                               | `greetd.authenticate`, `.respond`, `.start`, `.cancel` | S                | greetd_ipc                            | 3    |
 
 - `polkit.*` was published in zig but missing from its schema. Add it.
+- The shell is the session's polkit agent only while something subscribes to a `polkit.*` channel, so
+  a shell without a dialog leaves the place to another agent. If another agent is registered, it tries
+  again when polkitd reports a change.
+- `identities[0]` of `polkit.request` is whose password is asked: the current user if they may
+  approve, otherwise the first user polkit names (often root). A dialog should show it.
+- After a page reload the service publishes open `polkit.request`s and the open `polkit.prompt` again:
+  a page must treat a `request_id` it knows as the same request. Without a subscriber for ten
+  seconds, or with nothing happening for five minutes, requests are cancelled.
+- `polkit.completed { ok }` is for showing. polkitd decides by what its own helper reports.
 - `session.unlock` only works after `auth.result { ok: true }` for the lock's conversation. The
   UI can't unlock on its own.
 - `auth.*` always asks about the user the shell runs as, with the PAM service `login`; `auth.begin`

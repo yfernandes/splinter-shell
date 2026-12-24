@@ -183,8 +183,9 @@ impl Launcher {
     }
 }
 
-/// Runs between fork and exec, after the standard descriptors are in place.
-fn prepare(parent: libc::pid_t) -> io::Result<()> {
+/// Runs between fork and exec, after the standard descriptors are in place. Also used for polkit's
+/// helper.
+pub(crate) fn prepare(parent: libc::pid_t) -> io::Result<()> {
     let check = |result: c_int| match result {
         -1 => Err(io::Error::last_os_error()),
         _ => Ok(()),
@@ -309,6 +310,12 @@ impl Helper {
 
 /// The name of the user this process runs as. May block on NSS.
 pub(super) fn current_user() -> Option<CString> {
+    // SAFETY: always succeeds.
+    user_name(unsafe { libc::getuid() })
+}
+
+/// The name of the user `uid`. May block on NSS.
+pub(crate) fn user_name(uid: libc::uid_t) -> Option<CString> {
     let mut buffer = vec![0 as c_char; 16 * 1024];
     let mut entry = MaybeUninit::<libc::passwd>::uninit();
     let mut found = ptr::null_mut();
@@ -316,7 +323,7 @@ pub(super) fn current_user() -> Option<CString> {
     // whose strings point into it.
     unsafe {
         let status = libc::getpwuid_r(
-            libc::getuid(),
+            uid,
             entry.as_mut_ptr(),
             buffer.as_mut_ptr(),
             buffer.len(),
