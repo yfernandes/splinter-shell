@@ -1,14 +1,14 @@
 ---
 id: w3-08-pam-conversation-reducer-and-frames
 title: W3-08 PAM conversation reducer and frames
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w3-parity, c1, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -66,6 +66,9 @@ Files:
 
 ### Commits
 
+- `454ed8acf7b3` feat(w3-08): PAM conversation reducer and helper frames
+<!-- docket:commit hash=454ed8acf7b32a5c9255f103673624c036dba59f -->
+
 ### Implementation Notes
 
 #### 2026-12-24 19:10 UTC — comment — claude
@@ -84,5 +87,8 @@ Files:
 
 - 2026-12-24T18:38:39.998Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T18:38:39.998Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->

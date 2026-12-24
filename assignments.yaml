@@ -1547,7 +1547,7 @@
   lease_until: 2026-12-24T23:38:39.846Z
   released_at: null
 - task_id: w3-08-pam-conversation-reducer-and-frames
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1557,7 +1557,7 @@
   base_commit: 3bd78cb0f7257e5eeda1bb6dc7f550416579f6bc
   claimed_at: 2026-12-24T18:38:39.998Z
   lease_until: 2026-12-24T23:38:39.992Z
-  released_at: null
+  released_at: 2026-12-24T19:10:12.117Z
 - task_id: w3-04-toplevels
   status: active
   owner: claude
