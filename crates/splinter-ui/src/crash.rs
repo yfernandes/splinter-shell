@@ -32,6 +32,8 @@ pub const WINDOW: Duration = Duration::from_secs(60);
 pub(crate) const TIMED_OUT: &str = "ran past its time limit";
 /// What QuickJS throws when an allocation would pass the memory limit.
 pub(crate) const OUT_OF_MEMORY: &str = "out of memory";
+/// The host's words for a lock page that closed its own surface.
+pub(crate) const CLOSED_LOCK: &str = "the page closed its lock surface";
 
 /// What a surface's JS context may use.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -59,6 +61,8 @@ pub enum CrashKind {
     TimeLimit,
     /// The context hit [`Limits::memory`].
     MemoryLimit,
+    /// A lock page closed its surface, which only unlocking may do.
+    ClosedLock,
 }
 
 impl CrashKind {
@@ -69,6 +73,8 @@ impl CrashKind {
             Some(Self::TimeLimit)
         } else if error.contains(OUT_OF_MEMORY) {
             Some(Self::MemoryLimit)
+        } else if error == CLOSED_LOCK {
+            Some(Self::ClosedLock)
         } else {
             starting.then_some(Self::Start)
         }
@@ -81,6 +87,7 @@ impl fmt::Display for CrashKind {
             Self::Start => "its script failed to start",
             Self::TimeLimit => "its script ran past the time limit",
             Self::MemoryLimit => "its script hit the memory limit",
+            Self::ClosedLock => "its script closed the lock surface",
         })
     }
 }

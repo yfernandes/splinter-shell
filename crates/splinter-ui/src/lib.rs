@@ -12,6 +12,7 @@ mod headless;
 mod ime;
 mod input;
 mod js;
+mod lock;
 mod merged_shape;
 mod outline;
 mod outputs;

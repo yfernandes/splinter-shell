@@ -198,14 +198,63 @@ dismisses it. A dev reload rebuilds both pages and leaves it open.
 | greetd       | `greetd.state`                                               | `greetd.authenticate`, `.respond`, `.start`, `.cancel` | S                | greetd_ipc                            | 3    |
 
 - `polkit.*` was published in zig but missing from its schema. Add it.
-- `session.unlock` only works after `auth.result { ok: true }` for the lock's conversation. The
-  UI can't unlock on its own.
+- The session unlocks by itself when PAM accepts the user. The UI can't unlock on its own; see
+  [Session lock](#session-lock).
 - `auth.*` always asks about the user the shell runs as, with the PAM service `login`; `auth.begin`
   refuses any other `service` or `user`. A page should begin when the user starts typing: a
   conversation in which nothing happens for five minutes ends with `timed out`. The lock takes its
   proof from `auth::service_reporting`, not from the bus.
 - Lock surfaces render with the same Blitz path as layer surfaces; text input (PORT-01) is a
   hard prerequisite.
+
+### Session lock
+
+The shell declares its lock screen as a [surface with `kind = "lock"`](config.md#lock-surface).
+
+- `session.lock` replies once the compositor has answered: `ok: true` when the session is locked,
+  `ok: false` when it refused, for example because another program holds the lock, or when the shell
+  has no lock surface. If we hold the lock already, it replies `ok: true` at once. Hyprland waits for a
+  frame on every output and gives up after 5 s, which is also when an SDK command times out. To act on
+  the lock, for example before a suspend, wait for `session.state`.
+- `session.state` says `locked: true` only after the compositor confirmed it. After a restart it says
+  `false` even if the compositor is still locked by the process before, since the protocol has no way
+  to ask.
+- **What unlocks:** a conversation that PAM accepted and that began after `session.state` said
+  `locked: true`. The proof goes straight from the auth service to the lock, which acts on it at once or
+  drops it. There is no other way: no command, setting, variable or timeout.
+- `session.unlock` is always refused with `not authenticated` while the session is locked. When it isn't,
+  the reply is `ok: true`, so a page may send it after `auth.result`.
+- So a lock page calls `auth.begin` when the user starts typing, not when it starts. Its surface is gone
+  as soon as the session unlocks, usually before it sees `auth.result { ok: true }`.
+- A lock page that crashes is rebuilt like any other. One that closes itself counts as crashed. After 3
+  crashes in 60 s the core shows its error page on that output, which takes no keys. The session stays
+  locked; follow the steps below.
+
+**Getting back in.** If the shell stops while the session is locked, for whatever reason, the compositor
+keeps it locked. Switch to another TTY (Ctrl+Alt+F3), log in as the same user and:
+
+1. If the shell still runs and only its lock page is broken, try the page again. Then go back and unlock.
+
+   ```sh
+   splinter-shell ctl --app-id APP_ID reload
+   ```
+
+2. If the shell is gone, start it again and let it take over the lock. Hyprland refuses that unless
+   `misc.allow_session_lock_restore` is on. It is off by default; turn it on first:
+
+   ```sh
+   hyprctl -i 0 locked           # true; `hyprctl instances` lists them if there are several
+   hyprctl -i 0 eval 'hl.config({ misc = { allow_session_lock_restore = true } })'
+   hyprctl -i 0 eval 'hl.exec_cmd("splinter-shell /path/to/shell")'
+   splinter-shell ctl --app-id APP_ID cmd session.lock
+   ```
+
+   With a hyprlang config the second one is `hyprctl -i 0 keyword misc:allow_session_lock_restore 1`.
+   The last command replies `ok: true` once the lock screen is back. Go back to the session's TTY and
+   unlock as usual.
+
+3. If no lock screen works, end the session from the TTY with `loginctl terminate-session ID`
+   (`loginctl list-sessions` shows the id). Unsaved work is lost.
 
 ## Out of the framework (shell-side)
 
