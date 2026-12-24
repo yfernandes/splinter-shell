@@ -10,6 +10,7 @@ calloop.workspace = true
 fast_image_resize.workspace = true
 freedesktop-desktop-entry.workspace = true
 freedesktop-icons.workspace = true
+futures-lite.workspace = true
 greetd_ipc.workspace = true
 image.workspace = true
 inotify.workspace = true

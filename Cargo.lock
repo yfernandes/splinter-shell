@@ -4020,6 +4020,7 @@ dependencies = [
  "fast_image_resize",
  "freedesktop-desktop-entry",
  "freedesktop-icons",
+ "futures-lite",
  "greetd_ipc",
  "image",
  "inotify",
