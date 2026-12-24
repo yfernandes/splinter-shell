@@ -1139,7 +1139,7 @@
   lease_until: 2026-12-24T05:57:51.294Z
   released_at: 2026-12-24T01:24:23.441Z
 - task_id: w1-07-audio-commands
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1149,7 +1149,7 @@
   base_commit: 08294dd171db1dc355e9352bab76ed585377f153
   claimed_at: 2026-12-24T01:28:00.962Z
   lease_until: 2026-12-24T06:28:00.952Z
-  released_at: null
+  released_at: 2026-12-24T01:45:22.480Z
 - task_id: w1-09-mpris-service
   status: active
   owner: claude

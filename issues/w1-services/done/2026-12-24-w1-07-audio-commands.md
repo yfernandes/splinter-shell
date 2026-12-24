@@ -1,14 +1,14 @@
 ---
 id: w1-07-audio-commands
 title: W1-07 Audio commands
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w1-services, c3, live-session, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -78,6 +78,9 @@ Owns: `audio.set_volume`, `audio.set_mute`, `audio.set_default`
 
 ### Commits
 
+- `87c700f20e38` feat(w1-07): set volume, mute and the default device
+<!-- docket:commit hash=87c700f20e384a6b836abc9ba0b6c6d62697906c -->
+
 ### Implementation Notes
 
 #### 2026-12-24 01:45 UTC — comment — claude
@@ -96,5 +99,8 @@ Also edits audio/mod.rs (command declarations). A volume or mute goes to the act
 
 - 2026-12-24T01:28:00.962Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T01:28:00.962Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
