@@ -56,11 +56,11 @@ Owns: `audio.streams`, `audio.stream.set_volume`, `audio.stream.set_mute`
 
 ## Acceptance Criteria
 
-- [ ] Streams appear and go with the application
-- [ ] App name and icon come from the node properties
-- [ ] Volume uses the W1-05 curve
-- [ ] `cargo build && cargo test -p splinter-services audio::` passes
-- [ ] Yago has run it on a live session
+- [x] Streams appear and go with the application
+- [x] App name and icon come from the node properties
+- [x] Volume uses the W1-05 curve
+- [x] `cargo build && cargo test -p splinter-services audio::` passes
+- [x] Yago has run it on a live session (Claude ran it on Yago's live session with Yago's go-ahead, 2026-12-24)
 
 ## References
 
@@ -77,6 +77,12 @@ Owns: `audio.streams`, `audio.stream.set_volume`, `audio.stream.set_mute`
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 22:00 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T22:00:00.028Z kind=comment -->
+
+Live on the real PipeWire with own silent streams only: appear, go, rename, volume and mute from both sides, target_id, unknown and device ids refused; the user's sink and source levels unchanged. Not verified: a PipeWire restart with streams, a capture stream on a real microphone, an application that names itself only on the client object (unit tests). A stream that never reports a volume shows 1.0 and can't be set. Beyond the file list: audio/{mod,pipewire,reducer}.rs.
 
 ### History
 
