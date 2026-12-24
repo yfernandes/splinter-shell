@@ -63,7 +63,7 @@ Owns: `session.sleep`, `session.poweroff`, `session.reboot`, `session.suspend`, 
 - [x] `session.sleep` fires before sleep and after resume; a delay inhibitor gives the shell time to react
 - [x] Denied or unsupported actions reply with the logind error
 - [x] `cargo build && cargo test -p splinter-services session::` passes
-- [ ] Yago has run it on a live session
+- [x] Yago has run it on a live session (2026-12-24: suspend and resume; logout not run, accepted by Yago without it)
 
 ## References
 
@@ -94,6 +94,12 @@ Done against a mock logind on a private bus: all five commands, a denied and an 
 <!-- docket:note id=note-2026-12-24T18:02:46.430Z kind=comment -->
 
 Yago ran session.suspend and resumed on the live session, 2026-12-24: session.sleep is sleeping false, sleeps 1. Left: session.logout (step 1 of the earlier note).
+
+#### 2026-12-24 18:06 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T18:06:38.439Z kind=comment -->
+
+Yago accepted this on 2026-12-24 after a live suspend and resume. session.logout was tested only against the mock logind, never on a real session: under uwsm, Hyprland may outlive it (then uwsm stop).
 
 ### History
 
