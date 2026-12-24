@@ -1,11 +1,11 @@
 ---
 id: w2-14-merged-shape-element
 title: W2-14 Merged shape element
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w2-surfaces-ext, c3, live-session, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -112,5 +112,8 @@ Yago decided on 2026-12-24: about 11 ms a frame on the CPU renderer is fine for 
 
 - 2026-12-24T12:49:30.937Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-24T12:49:30.937Z -->
+
+- 2026-12-24T12:56:21.851Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T12:56:21.851Z -->
 
 <!-- docket:task-log:end -->
