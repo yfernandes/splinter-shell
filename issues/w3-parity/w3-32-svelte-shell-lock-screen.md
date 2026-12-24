@@ -67,6 +67,12 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-24 19:44 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T19:44:29.537Z kind=comment -->
+
+From the W3-09 security review: never send an empty answer (PAM counts it as a failed attempt; the service refuses it too); begin the conversation when the user starts typing, not when the screen appears (it ends after 5 idle minutes); treat 'timed out', 'replaced by a newer conversation' and an 'unknown conversation' reply as the end and begin again.
+
 ### History
 
 - 2026-12-17T02:54:06.669Z — task created by human
