@@ -1,11 +1,11 @@
 ---
 id: w1-20-icon-paths-and-pixmap-files
 title: W1-20 Icon paths and pixmap files
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w1-services, c2, services]
 created_at: 2026-12-17
 closed_at: null
@@ -75,5 +75,8 @@ Files:
 
 - 2026-12-17T02:54:00.558Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:00.558Z -->
+
+- 2026-12-24T00:57:51.303Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T00:57:51.303Z -->
 
 <!-- docket:task-log:end -->

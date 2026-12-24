@@ -1126,3 +1126,15 @@
   claimed_at: 2026-12-24T00:57:51.131Z
   lease_until: 2026-12-24T05:57:51.122Z
   released_at: null
+- task_id: w1-20-icon-paths-and-pixmap-files
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w1-20
+  branch: w1-20-icon-paths-and-pixmap-files
+  claim_id: 0dc3c5a8-5668-4670-8dae-3b0fcc24994f
+  base_commit: f5c6dfcea79b0e3781cb1e1745a26f462d16940d
+  claimed_at: 2026-12-24T00:57:51.303Z
+  lease_until: 2026-12-24T05:57:51.294Z
+  released_at: null
