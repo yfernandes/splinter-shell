@@ -1499,7 +1499,7 @@
   lease_until: 2026-12-24T23:11:04.580Z
   released_at: 2026-12-24T18:38:18.319Z
 - task_id: w3-16-app-index-and-launch
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1509,7 +1509,7 @@
   base_commit: 6f95788e8c604a1eb66e16d4c308549eed84ac6c
   claimed_at: 2026-12-24T18:11:04.707Z
   lease_until: 2026-12-24T23:11:04.701Z
-  released_at: null
+  released_at: 2026-12-24T18:47:48.556Z
 - task_id: w3-17-filesystem-service
   status: released
   owner: claude

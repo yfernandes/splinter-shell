@@ -1,14 +1,14 @@
 ---
 id: w3-16-app-index-and-launch
 title: W3-16 App index and launch
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w3-parity, c2, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -79,6 +79,9 @@ Owns: `apps.list`, `apps.launch`
 
 ### Commits
 
+- `349b38542674` fix(w3-16): don't miss an install during the first scan, or a second missing directory
+<!-- docket:commit hash=349b3854267405866d5c3bf78034ed6935dc8b31 -->
+
 ### Implementation Notes
 
 #### 2026-12-24 18:47 UTC — comment — claude
@@ -97,5 +100,8 @@ Beyond the file list: apps/launch.rs, scan.rs, watch.rs; run.rs (registration); 
 
 - 2026-12-24T18:11:04.707Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T18:11:04.707Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
