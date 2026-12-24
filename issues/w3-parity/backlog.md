@@ -41,7 +41,7 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 - [ ] [W3-07](w3-07-screen-capture.md) Screen capture — `c2`, `live-session`, ready-for-agent
 - [x] [W3-08](done/2026-12-24-w3-08-pam-conversation-reducer-and-frames.md) PAM conversation reducer and frames — `c1`, done
 - [ ] [W3-09](w3-09-pam-authentication-service.md) PAM authentication service — `c3`, `live-session`, merged, ready-for-human
-- [ ] [W3-10](w3-10-session-lock.md) Session lock — `c3`, `live-session`, ready-for-agent
+- [ ] [W3-10](w3-10-session-lock.md) Session lock — `c3`, `live-session`, merged, ready-for-human
 - [x] [W3-11](done/2026-12-24-w3-11-polkit-request-reducer.md) Polkit request reducer — `c1`, done
 - [ ] [W3-12](w3-12-polkit-agent.md) Polkit agent — `c3`, `live-session`, ready-for-agent
 - [x] [W3-13](done/2026-12-24-w3-13-greetd-reducer.md) Greetd reducer — `c1`, done
@@ -50,7 +50,7 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 - [x] [W3-16](done/2026-12-24-w3-16-app-index-and-launch.md) App index and launch — `c2`, done
 - [x] [W3-17](done/2026-12-24-w3-17-filesystem-service.md) Filesystem service — `c2`, done
 - [x] [W3-18](done/2026-12-24-w3-18-image-cache.md) Image cache — `c2`, done
-- [ ] [W3-28](w3-28-per-app-audio-streams.md) Per-app audio streams — `c2`, `live-session`, ready-for-agent
+- [x] [W3-28](done/2026-12-24-w3-28-per-app-audio-streams.md) Per-app audio streams — `c2`, `live-session`, done
 - [ ] [W3-29](w3-29-hyprland-keyboards-and-options.md) Hyprland keyboards and options — `c2`, `live-session`, ready-for-agent
 - [ ] [W3-30](w3-30-gpu-and-temperature-stats.md) GPU and temperature stats — `c2`, ready-for-agent
 - [ ] [W3-31](w3-31-network-usage-stats.md) Network usage stats — `c2`, ready-for-agent
