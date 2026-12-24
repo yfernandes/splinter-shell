@@ -1,11 +1,11 @@
 ---
 id: w1-19-bluetooth-commands
 title: W1-19 Bluetooth commands
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w1-services, c2, live-session, services]
 created_at: 2026-12-17
 closed_at: null
@@ -92,5 +92,8 @@ From W1-18: a mock BlueZ for testing the commands is kept at caelestia-zig/brief
 
 - 2026-12-17T02:54:00.412Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:00.412Z -->
+
+- 2026-12-24T02:14:02.914Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T02:14:02.914Z -->
 
 <!-- docket:task-log:end -->
