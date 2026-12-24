@@ -331,24 +331,34 @@ async fn execute(conn: &Connection, shared: &Shared, request: &Request) -> Resul
         Action::StartScan { adapter } => {
             let path = adapter.clone();
             let proxy = adapter_proxy(conn, &owner, adapter).await?;
+            // Before the call, so that a stop that comes while it runs is sent and not taken for
+            // having nothing to stop. The bus keeps the two calls in order.
+            let new = scan_started(shared, &owner, &path);
             match quick(proxy.start_discovery()).await {
-                Ok(()) => {}
+                Ok(()) => Ok(()),
                 // This connection already has it running.
-                Err(Failure::Bus(err)) if error_name(&err) == Some(IN_PROGRESS) => {}
-                Err(err) => return Err(err.text()),
+                Err(Failure::Bus(err)) if error_name(&err) == Some(IN_PROGRESS) => Ok(()),
+                Err(Failure::Bus(err)) => {
+                    if new {
+                        scan_stopped(shared, &owner, &path);
+                    }
+                    Err(describe(&err))
+                }
+                // It may still start, so it stays ours to stop.
+                Err(err @ Failure::Timeout) => Err(err.text()),
             }
-            remember_scan(shared, &owner, path, true);
-            Ok(())
         }
         Action::StopScan { adapter } => {
             let path = adapter.clone();
             let proxy = adapter_proxy(conn, &owner, adapter).await?;
-            // Whatever BlueZ says, our scan is over or never was.
-            remember_scan(shared, &owner, path, false);
             match quick(proxy.stop_discovery()).await {
-                Err(Failure::Bus(err)) if is_no_discovery(&err) => Ok(()),
-                other => other.map_err(Failure::text),
+                Ok(()) => {}
+                Err(Failure::Bus(err)) if is_no_discovery(&err) => {}
+                // The scan may still run, so it stays ours and another stop can end it.
+                Err(err) => return Err(err.text()),
             }
+            scan_stopped(shared, &owner, &path);
+            Ok(())
         }
         Action::Connect(device) => {
             let device = device_proxy(conn, &owner, device).await?;
@@ -379,23 +389,25 @@ async fn execute(conn: &Connection, shared: &Shared, request: &Request) -> Resul
     }
 }
 
-/// Records whether this connection has a scan on `adapter`, unless the daemon changed meanwhile.
+/// Records that this connection asks for a scan on `adapter`, unless the daemon changed
+/// meanwhile. Returns whether that is new.
+fn scan_started(shared: &Shared, owner: &OwnedUniqueName, adapter: &str) -> bool {
+    let mut targets = shared.borrow_mut();
+    targets.owner.as_ref() == Some(owner) && targets.scanning.insert(adapter.to_owned())
+}
+
+/// Records that this connection has no scan on `adapter`, unless the daemon changed meanwhile.
 ///
-/// The adapter's own `discovering` is updated too, ahead of the signal that will say the same: a
-/// toggle pressed twice within the settle window of the session must not see the old value and
-/// take our own scan for another program's. The next published state overwrites it.
-fn remember_scan(shared: &Shared, owner: &OwnedUniqueName, adapter: String, on: bool) {
+/// The adapter's own `discovering` is cleared too, ahead of the signal that will say the same: a
+/// stop repeated before that signal must not take our own scan for another program's.
+fn scan_stopped(shared: &Shared, owner: &OwnedUniqueName, adapter: &str) {
     let mut targets = shared.borrow_mut();
     if targets.owner.as_ref() != Some(owner) {
         return;
     }
+    targets.scanning.remove(adapter);
     if let Some(known) = targets.adapters.iter_mut().find(|a| a.path == adapter) {
-        known.discovering = on;
-    }
-    if on {
-        targets.scanning.insert(adapter);
-    } else {
-        targets.scanning.remove(&adapter);
+        known.discovering = false;
     }
 }
 
@@ -652,16 +664,27 @@ mod tests {
             enabled: false,
         };
 
-        remember_scan(&shared, &owner, HCI0.into(), true);
-        assert!(shared.borrow().adapters[0].discovering);
-        remember_scan(&shared, &owner, HCI0.into(), false);
+        // A stop while the start is still under way is sent, before any signal says "discovering".
+        assert!(scan_started(&shared, &owner, HCI0));
+        assert!(!scan_started(&shared, &owner, HCI0));
+        assert_eq!(
+            shared.borrow().plan(&stop).unwrap(),
+            Action::StopScan {
+                adapter: HCI0.into()
+            }
+        );
+
+        shared
+            .borrow_mut()
+            .update(vec![adapter(HCI0, true)], vec![]);
+        scan_stopped(&shared, &owner, HCI0);
         // The signal that says "not discovering" has not come yet, and a second stop must pass.
         assert_eq!(shared.borrow().plan(&stop).unwrap(), Action::Nothing);
 
         // A daemon that came and went since the call changes nothing.
         let other: OwnedUniqueName = ":1.9".try_into().unwrap();
-        remember_scan(&shared, &other, HCI0.into(), true);
-        assert!(!shared.borrow().adapters[0].discovering);
+        assert!(!scan_started(&shared, &other, HCI0));
+        assert!(shared.borrow().scanning.is_empty());
     }
 
     #[test]
