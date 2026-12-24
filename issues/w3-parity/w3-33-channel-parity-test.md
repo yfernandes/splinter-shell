@@ -40,10 +40,10 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] `docs/coverage.md` lists each service in `../svelte-shell/reference/shell/services/` and each zig-shell channel, as: core channel, possible plugin, or dropped with a reason
-- [ ] The test checks that every core channel named there exists in the registry
-- [ ] A "possible plugin" row names the existing tool or API it would use
-- [ ] `cargo test -p splinter-ipc --test coverage` passes
+- [x] `docs/coverage.md` lists each service in `../svelte-shell/reference/shell/services/` and each zig-shell channel, as: core channel, possible plugin, or dropped with a reason
+- [x] The test checks that every core channel named there exists in the registry
+- [x] A "possible plugin" row names the existing tool or API it would use
+- [x] `cargo test -p splinter-ipc --test coverage` passes
 
 ## References
 
@@ -67,6 +67,12 @@ Files:
 <!-- docket:note id=note-2026-12-21T18:17:25.274Z kind=spp-scope -->
 
 SPP planning update (docs/plugins.md). For possible-plugin rows identify an exec-accessible tool or supported SPP capability. Mark missing grants or host facilities explicitly. A typed internal channel alone does not imply plugin access. Keep the existing parity scope.
+
+#### 2026-12-24 22:31 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T22:31:29.543Z kind=comment -->
+
+11 open gaps are listed under Open in docs/coverage.md with recommendations; no channel was added. Waiting for Yago's call there: notification history across restarts and the static IPv4 editor. Additive fields recommended for follow-up tasks: CPU model name, all disks, special workspace and client fullscreen, media stop/play/pause and identity, notification urgency, network details. Plugin rows come from reading the host code; none of the named tools was run. The test also fails when a registered channel is missing from the page, or when a later or dropped one gets registered. Evidence: 7 tests, 10/10.
 
 ### History
 
