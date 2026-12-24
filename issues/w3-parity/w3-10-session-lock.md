@@ -78,6 +78,12 @@ Owns: `session.state`, `session.lock`, `session.unlock`
 
 ### Implementation Notes
 
+#### 2026-12-24 18:17 UTC — decision — claude
+
+<!-- docket:note id=note-2026-12-24T18:17:50.647Z kind=decision -->
+
+Yago, 2026-12-24: nested Hyprland is approved for lock tests, on these terms: only the inner WAYLAND_DISPLAY in the test shell's environment; a wrapper checks it before every session.lock and refuses wayland-1; private XDG_RUNTIME_DIR and D-Bus; own minimal config; opens unfocused on a headless output; PAM only through pam_permit/pam_deny in a private service directory. Check the isolation first without locking; if any check fails, stop and write the steps here. Never lock the real session.
+
 ### History
 
 - 2026-12-17T02:54:04.383Z — task created by human
