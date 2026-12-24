@@ -1,11 +1,11 @@
 ---
 id: w2-02-popup-commands
 title: W2-02 Popup commands
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w2-surfaces-ext, c3, live-session, ui, ipc]
 created_at: 2026-12-17
 closed_at: null
@@ -86,5 +86,8 @@ Owns: `shell.popup.open`, `shell.popup.close`, `shell.popup.toggle`
 
 - 2026-12-24T12:56:22.014Z — task triaged needs-info -> ready-for-agent
 <!-- docket:event id=triage-2026-12-24T12:56:22.014Z -->
+
+- 2026-12-24T12:56:22.206Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T12:56:22.206Z -->
 
 <!-- docket:task-log:end -->

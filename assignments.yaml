@@ -1414,3 +1414,15 @@
   claimed_at: 2026-12-24T12:56:21.851Z
   lease_until: 2026-12-24T17:56:21.844Z
   released_at: 2026-12-24T12:56:21.943Z
+- task_id: w2-02-popup-commands
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w2-02
+  branch: w2-02-popup-commands
+  claim_id: f3ada496-58f9-4c09-8410-e7416172c632
+  base_commit: 070bc1f10093986120d2c6ecf3a5c1bdf6822cd0
+  claimed_at: 2026-12-24T12:56:22.206Z
+  lease_until: 2026-12-24T17:56:22.200Z
+  released_at: null
