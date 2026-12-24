@@ -48,9 +48,9 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] The 9 reducer tests and 10 codec tests are ported and pass
-- [ ] Frames with a wrong length or type are refused
-- [ ] `cargo test -p splinter-services auth::` passes
+- [x] The 9 reducer tests and 10 codec tests are ported and pass
+- [x] Frames with a wrong length or type are refused
+- [x] `cargo test -p splinter-services auth::` passes
 
 ## References
 
@@ -67,6 +67,12 @@ Files:
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 19:10 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T19:10:08.760Z kind=comment -->
+
+51 tests: the 9 + 10 ported from zig (zig_*) and 32 more. Only an explicit success frame gives ok:true; crash, EOF, cancel and protocol errors are always ok:false; one result per conversation; ids are never reused in a process. For W3-09: (1) every prompt, info and error messages included, waits for a response, as in zig, so the service must answer the info and error styles itself with no text, or the child blocks; (2) Secret only wipes its own copies: auth.respond arrives as plain JSON text through the socket buffer, envelope and broker payload, and those copies are not wiped yet; (3) if writing the response fails, call on_child_gone.
 
 ### History
 
