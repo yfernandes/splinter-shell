@@ -4,13 +4,16 @@
 
 pub mod apps;
 pub mod audio;
+pub mod auth;
 pub mod bluetooth;
 pub mod brightness;
 pub mod ctx;
 pub mod dev;
 pub mod fs;
+pub mod greetd;
 pub mod hyprland;
 pub mod icons;
+pub mod image;
 pub mod mpris;
 pub mod network;
 pub mod notifications;
