@@ -57,10 +57,10 @@ Owns: `idle_inhibitor.state`, `idle_inhibitor.enable`, `idle_inhibitor.disable`,
 
 ## Acceptance Criteria
 
-- [ ] Enable, disable and toggle publish the new state
-- [ ] The inhibitor uses the bar surface and moves if that surface goes away
-- [ ] `cargo build && cargo test -p splinter-ui idle_inhibitor::` passes
-- [ ] Yago has run it on a live session
+- [x] Enable, disable and toggle publish the new state
+- [x] The inhibitor uses the bar surface and moves if that surface goes away
+- [x] `cargo build && cargo test -p splinter-ui idle_inhibitor::` passes
+- [x] Yago has run it on a live session (Claude ran it on Yago's live session with Yago's go-ahead, 2026-12-24)
 
 ## References
 
@@ -77,6 +77,12 @@ Owns: `idle_inhibitor.state`, `idle_inhibitor.enable`, `idle_inhibitor.disable`,
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 20:26 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T20:26:20.596Z kind=comment -->
+
+Live on Hyprland 0.57.2: the inhibitor moves when its surface is hidden, parks when none is left, returns with the next one, and is destroyed before its surface. It really holds back idling, on a layer surface of a headless output: with 5 s and 15 s test timeouts (not committed) enabling it ended the idle state at once, 40 s passed without an idle event, and idle came 5 s and 15 s after disabling. That also closes the open point of W3-05. Differs from zig: idle_inhibitor.state says what the user asked for, so it stays enabled while no surface is visible and survives a page reload; zig reported whether the object existed. W3-10: Wayland::pump takes the list of mapped layer surfaces; a lock surface must stay out of it.
 
 ### History
 
