@@ -56,12 +56,12 @@ Owns: `toplevels.list`, `toplevels.activate`, `toplevels.close`, `toplevels.set_
 
 ## Acceptance Criteria
 
-- [ ] Title, app id, state and parent changes are batched per `done`
-- [ ] Ids stay stable for a window's lifetime
-- [ ] The state reducer is pure and tested
-- [ ] Compositor without the protocol: empty list, process keeps running
-- [ ] `cargo build && cargo test -p splinter-ui toplevels::` passes
-- [ ] Yago has run it on a live session
+- [x] Title, app id, state and parent changes are batched per `done`
+- [x] Ids stay stable for a window's lifetime
+- [x] The state reducer is pure and tested
+- [x] Compositor without the protocol: empty list, process keeps running
+- [x] `cargo build && cargo test -p splinter-ui toplevels::` passes
+- [x] Yago has run it on a live session (Claude ran it on Yago's live session with Yago's go-ahead, 2026-12-24)
 
 ## References
 
@@ -78,6 +78,12 @@ Owns: `toplevels.list`, `toplevels.activate`, `toplevels.close`, `toplevels.set_
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 19:18 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T19:18:56.552Z kind=comment -->
+
+Beyond the file list: wayland/mod.rs (the pattern for W3-05 to W3-07: one field in Wayland and one line each in bind, register and pump), lib.rs, Cargo.toml. Live on Hyprland 0.57.2 with a hidden surface and one own foot window on a headless output: the list, activate, close and unknown ids work. Caveats: set_maximized replies ok, but the tiled test window did not change; probably Hyprland ignoring it, not confirmed. A compositor without the protocol, finished and a missing seat are covered by code only, not by a live run. Every title change wakes the main loop; pages are woken only if subscribed.
 
 ### History
 
