@@ -1,14 +1,14 @@
 ---
 id: w3-28-per-app-audio-streams
 title: W3-28 Per-app audio streams
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w3-parity, c2, live-session, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -76,6 +76,9 @@ Owns: `audio.streams`, `audio.stream.set_volume`, `audio.stream.set_mute`
 
 ### Commits
 
+- `b36f5a5679af` feat(w3-28): per-app audio streams
+<!-- docket:commit hash=b36f5a5679af7556b86d786dc9788cc63be0c940 -->
+
 ### Implementation Notes
 
 #### 2026-12-24 22:00 UTC — comment — claude
@@ -94,5 +97,8 @@ Live on the real PipeWire with own silent streams only: appear, go, rename, volu
 
 - 2026-12-24T20:35:41.800Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T20:35:41.800Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
