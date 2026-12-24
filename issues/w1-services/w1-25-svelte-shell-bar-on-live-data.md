@@ -1,11 +1,11 @@
 ---
 id: w1-25-svelte-shell-bar-on-live-data
 title: W1-25 Svelte-shell bar on live data
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w1-services, c2, live-session, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -74,5 +74,8 @@ Files:
 
 - 2026-12-17T02:54:01.280Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:01.280Z -->
+
+- 2026-12-24T02:14:02.982Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T02:14:02.982Z -->
 
 <!-- docket:task-log:end -->

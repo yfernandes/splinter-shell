@@ -1246,3 +1246,15 @@
   claimed_at: 2026-12-24T02:14:02.914Z
   lease_until: 2026-12-24T07:14:02.907Z
   released_at: null
+- task_id: w1-25-svelte-shell-bar-on-live-data
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w1-25
+  branch: w1-25-svelte-shell-bar-on-live-data
+  claim_id: e078da3a-f1e4-4d65-9339-da59710bf044
+  base_commit: c629a67992f392acacfa373d7fa63f052208e990
+  claimed_at: 2026-12-24T02:14:02.982Z
+  lease_until: 2026-12-24T07:14:02.976Z
+  released_at: null
