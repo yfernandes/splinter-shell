@@ -58,6 +58,8 @@ Files:
   - `collect-metrics.py` counts GPU memory three times (once per DRM fd sharing one client id); `summarize.py` corrects for it, the W0-30 script doesn't yet.
   - Open: Yago's smoothness judgement and the verdict criterion.
 
+- Yago's verdict (2026-12-23): GPU at about 90 MiB PSS plus about 305 MiB graphics memory is reasonable. Optimizing rendering isn't where time should go now. Yago saw some stutter in early sliding animations (likely CPU). For simple setups CPU is the best call; large animated surfaces should use the GPU renderer. Try vello_cpu `multithreading` if cheap, otherwise defer to a later wave.
+
 ## Task Log
 
 <!-- docket:task-log:start -->
