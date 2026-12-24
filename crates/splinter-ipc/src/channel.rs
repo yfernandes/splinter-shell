@@ -1,5 +1,25 @@
 //! Channel name and subscription pattern validation.
 
+/// First segments of the channels that carry what plugins export (`docs/plugins.md`).
+pub const PLUGIN_ROOTS: [&str; 3] = ["ext", "ext-event", "ext-key"];
+
+/// Returns `true` if `channel` (or pattern) is under one of [`PLUGIN_ROOTS`].
+pub fn is_plugin_channel(channel: &str) -> bool {
+    channel
+        .split_once('.')
+        .is_some_and(|(root, _)| PLUGIN_ROOTS.contains(&root))
+}
+
+/// `channel` as it may appear in logs and error text. A plugin's keys can be sensitive, and a
+/// client may name a private one, so plugin channels are not shown.
+pub fn for_diagnostics(channel: &str) -> &str {
+    if is_plugin_channel(channel) {
+        "<plugin channel>"
+    } else {
+        channel
+    }
+}
+
 /// Returns `true` if `channel` is a valid exact channel name.
 ///
 /// Channel names are dot-separated segments (`service.topic` or `ext.plugin-name.topic`).

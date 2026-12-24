@@ -71,11 +71,36 @@ absolute key for routing and authorization.
 
 | SPP operation | Splinter behavior |
 | --- | --- |
-| Set `plugin.example/hello.greeting` | Expose public state as `ext.hello.greeting` with atomic initial snapshot and watch. Suppress deep-equal updates. |
+| Set `plugin.example/hello.greeting` | Expose public state as `ext.hello.greeting`, wrapped in `PluginState`, with atomic initial snapshot and watch. Suppress deep-equal updates. |
 | Unset or disconnect | Invalidate the retained value. Existing and new watchers can distinguish absent from JSON null. Preserve watches across a restart. |
-| Emit a transient event | Deliver only to current authorized listeners. Bypass the broker's last-value cache. Queue at least 256 per consumer. On overflow drop the oldest and send `bus.dropped` with the count. |
+| Emit a transient event | Deliver on `ext-event.hello.<event>`, only to current authorized listeners. Bypass the broker's last-value cache. Queue at least 256 per consumer (1024 now). On overflow drop the oldest and send `bus.dropped` with the count. |
 | Handle and call a command | Route to the owning instance. Correlate by connection and request id, honor deadlines and cancellation, fail pending calls on disconnect and discard late replies. Never retry side effects or drop a command silently. |
 | Report availability | Track host-owned `bus.service.<id>` separately, with a `reason` when crashed. A missing status is unknown, even if the last value was idle. |
+
+**Channels.** State, events and commands may share a key, so each kind has its own channels
+(decided 2026-12-24, W2-16). Envelope v1 stays as it is.
+
+| Export | Channel | Envelope |
+| --- | --- | --- |
+| State | `ext.<alias>.<key>` | `event`, payload `{"present":true,"value":v}` or `{"present":false}` |
+| Command | `ext.<alias>.<key>` | `command`, `reply`, `error` |
+| Transient event | `ext-event.<alias>.<key>` | `event`, payload as emitted |
+| Any kind whose key is no valid channel | `ext-key.<alias>.<kind>.x<hex>` | as above |
+
+State and commands can share a channel because the envelope's type tells them apart. Events have a
+root of their own, so `ext.<alias>.*` matches state only. The third root holds the key's bytes in hex,
+so it can't collide. Clients don't build it: they send
+`plugins.resolve {"plugin":"hello","kind":"state","key":"Timer.State"}` and get
+`{"channel":"..."}`, or an error with the prefix `denied` for anything that isn't public. It works for
+every public key and is the typed adapter request the next paragraph asks for.
+
+**Overflow.** The broker keeps up to 1024 transient plugin events per client, and so does the socket
+for a client that doesn't read. Past that the oldest goes, and one `bus.dropped {"count":n}` stands
+where the gap starts. The client gets it without subscribing. State, commands, replies and built-in
+events are never dropped: a socket client that can't take them is disconnected.
+
+**Diagnostics.** Logs, error text and `Debug` output show plugin channels as `<plugin channel>` and
+never their payloads.
 
 The prefix example covers representable public keys only. Carry arbitrary local keys
 (including mixed case) and message kind in a typed adapter request where direct projection

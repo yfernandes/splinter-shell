@@ -3,6 +3,7 @@
 use std::fmt;
 
 use crate::channel;
+use crate::schema::plugins::PluginKeyKind;
 
 /// Longest local key accepted, in bytes.
 pub const MAX_LOCAL_KEY: usize = 512;
@@ -58,12 +59,40 @@ pub fn config_key(id: &str) -> String {
 /// Event key the host sends when it drops events for a slow consumer.
 pub const BUS_DROPPED: &str = "bus.dropped";
 
-/// Typed-bus channel for a state key or event of the plugin with `alias`, if it is
-/// representable: every dotted segment must be a valid channel segment (lowercase). Other
-/// public keys exist on the SPP side only.
+/// `ext.<alias>.<local>` if `local` is representable: every dotted segment must be a valid
+/// channel segment (lowercase). See [`export_channel`] for every kind and key.
 pub fn ext_channel(alias: &str, local: &str) -> Option<String> {
     let channel = format!("ext.{alias}.{local}");
     channel::is_valid_channel(&channel).then_some(channel)
+}
+
+/// Typed-bus channel of a public key.
+///
+/// State and commands share `ext.<alias>.<key>`: the envelope's type tells them apart. An event
+/// gets `ext-event.<alias>.<key>`, since both state and events arrive as `event` envelopes. A key
+/// that is no valid channel gets `ext-key.<alias>.<kind>.x<hex of the key>`, which clients learn
+/// from `plugins.resolve`. The roots differ and the encoding is reversible, so no two
+/// `(kind, alias, key)` share a channel, except state and command as described.
+pub fn export_channel(kind: PluginKeyKind, alias: &str, local: &str) -> String {
+    use std::fmt::Write as _;
+
+    if ext_channel(alias, local).is_some() {
+        let root = match kind {
+            PluginKeyKind::State | PluginKeyKind::Command => "ext",
+            PluginKeyKind::Event => "ext-event",
+        };
+        return format!("{root}.{alias}.{local}");
+    }
+    let kind = match kind {
+        PluginKeyKind::State => "state",
+        PluginKeyKind::Event => "event",
+        PluginKeyKind::Command => "command",
+    };
+    let mut channel = format!("ext-key.{alias}.{kind}.x");
+    for byte in local.bytes() {
+        let _ = write!(channel, "{byte:02x}");
+    }
+    channel
 }
 
 /// Typed-bus channel carrying a service's availability.

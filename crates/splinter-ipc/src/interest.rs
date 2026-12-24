@@ -18,8 +18,10 @@
 //! service rather than one per channel.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
 
 use crate::broker::matches;
+use crate::channel;
 use crate::schema;
 
 /// Direction of a watched-state change on one channel.
@@ -32,12 +34,21 @@ pub enum Edge {
 }
 
 /// A channel's watched state changed.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Transition {
     /// Exact event channel whose watcher count crossed zero.
     pub channel: String,
     /// Whether it became watched or unwatched.
     pub edge: Edge,
+}
+
+impl fmt::Debug for Transition {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Transition")
+            .field("channel", &channel::for_diagnostics(&self.channel))
+            .field("edge", &self.edge)
+            .finish()
+    }
 }
 
 /// Per-channel watcher counts, one watcher per client.

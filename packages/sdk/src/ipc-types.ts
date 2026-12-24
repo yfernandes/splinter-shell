@@ -342,6 +342,16 @@ max: number,
 device: string, };
 
 /**
+ * Sent to a client that fell behind on transient plugin events, whether or not it subscribed to
+ * `bus.dropped`. It takes the place of the events that are missing.
+ */
+export type BusDroppedEvent = { 
+/**
+ * How many events were dropped, oldest first.
+ */
+count: number, };
+
+/**
  * Arguments for `shell.surface.claim_edge`.
  */
 export type ClaimEdgeArgs = { 
@@ -1092,6 +1102,88 @@ export type OkReply = {
 ok: boolean, };
 
 /**
+ * Why a service counts as crashed.
+ */
+export type PluginCrashReason = "exit" | "start_timeout" | "overloaded";
+
+/**
+ * SPP core error codes. On the typed bus they are the prefix of an error's message.
+ */
+export type PluginErrorCode = "not_found" | "denied" | "invalid" | "unavailable" | "timeout" | "cancelled" | "conflict" | "internal";
+
+/**
+ * What a plugin's exported key names. A state key, an event and a command may share a name.
+ */
+export type PluginKeyKind = "state" | "event" | "command";
+
+/**
+ * Where a plugin's service is in its life.
+ */
+export type PluginServiceState = "starting" | "running" | "stopping" | "stopped" | "crashed";
+
+/**
+ * The value inside `bus.service.<alias>`, which is a `PluginState` like `ext.*` state.
+ */
+export type PluginServiceStatus = { 
+/**
+ * Current state.
+ */
+state: PluginServiceState, 
+/**
+ * When it entered the state, in milliseconds on the host's monotonic clock.
+ */
+since: number, 
+/**
+ * Set when `state` is `crashed`.
+ */
+reason?: PluginCrashReason, };
+
+/**
+ * A plugin's state on the bus. An envelope can't say that a key has no value, so this does:
+ * absent means unknown, and differs from a value of `null`.
+ */
+export type PluginState = { 
+/**
+ * Always `true`.
+ */
+present: true, 
+/**
+ * The plugin's own JSON.
+ */
+value: unknown, } | { 
+/**
+ * Always `false`.
+ */
+present: false, };
+
+/**
+ * Arguments for `plugins.resolve`.
+ */
+export type PluginsResolveArgs = { 
+/**
+ * Alias of the plugin in the shell config.
+ */
+plugin: string, 
+/**
+ * What `key` names.
+ */
+kind: PluginKeyKind, 
+/**
+ * Local key as the plugin declares it, in any case.
+ */
+key: string, };
+
+/**
+ * Reply to `plugins.resolve`.
+ */
+export type PluginsResolveReply = { 
+/**
+ * Channel to subscribe to or send the command on. Opaque, and the same for as long as the
+ * plugin keeps its alias.
+ */
+channel: string, };
+
+/**
  * Battery state snapshot published on `power.battery`.
  */
 export type PowerBattery = { 
@@ -1585,6 +1677,7 @@ export type EventPayloads = {
   'brightness.screen': BrightnessState;
   'bt.adapters': BluetoothAdapterList;
   'bt.devices': BluetoothDeviceList;
+  'bus.dropped': BusDroppedEvent;
   'config.error': ConfigError;
   'config.settings': ConfigSettings;
   'dev.changed': DevChangedEvent;
@@ -1643,6 +1736,7 @@ export type CommandArgs = {
   'notifications.close': NotificationCloseArgs;
   'notifications.invoke': NotificationInvokeArgs;
   'notifications.set_dnd': NotificationSetDndArgs;
+  'plugins.resolve': PluginsResolveArgs;
   'power.profile.set': PowerProfileSetArgs;
   'session.hibernate': SessionActionArgs;
   'session.logout': SessionActionArgs;
@@ -1690,6 +1784,7 @@ export type CommandReplies = {
   'notifications.close': NotificationCommandReply;
   'notifications.invoke': NotificationCommandReply;
   'notifications.set_dnd': NotificationCommandReply;
+  'plugins.resolve': PluginsResolveReply;
   'power.profile.set': PowerProfileSetReply;
   'session.hibernate': SessionActionReply;
   'session.logout': SessionActionReply;
