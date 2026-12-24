@@ -1,11 +1,11 @@
 ---
 id: w2-03-edge-claim-command
 title: W2-03 Edge claim command
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w2-surfaces-ext, c2, live-session, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -80,5 +80,8 @@ Owns: `shell.surface.claim_edge`
 
 - 2026-12-17T02:54:01.997Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:01.997Z -->
+
+- 2026-12-24T03:19:43.792Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T03:19:43.792Z -->
 
 <!-- docket:task-log:end -->
