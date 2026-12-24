@@ -167,14 +167,39 @@ pub fn socket_path(env: &Env, app_id: &str) -> PathBuf {
         .join("ipc.sock")
 }
 
-/// Returns the manifest Lua file if it exists, else the user `shell.lua` if it exists, else `None`.
-pub fn resolve_lua_layer(env: &Env, app_id: &str, manifest_lua: Option<&Path>) -> Option<PathBuf> {
-    if let Some(path) = manifest_lua
-        && is_existing_file(path)
-    {
-        return Some(path.to_path_buf());
-    }
-    user_lua_path(env, app_id).filter(|path| is_existing_file(path))
+/// Whose Lua file it is, which sets what it may do (`docs/config.md` → Layering).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LuaKind {
+    /// The manifest's `lua`: part of the shell, like `ui`.
+    Shell,
+    /// `$XDG_CONFIG_HOME/<app_id>/shell.lua`: the user's, with the limits of their `config.toml`.
+    User,
+}
+
+/// A Lua file that runs as a config layer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LuaLayer {
+    pub kind: LuaKind,
+    pub path: PathBuf,
+}
+
+/// The Lua files to run, in order: the manifest's `lua` if that file exists, then the user's
+/// `shell.lua` if it exists. Both run when both exist (roadmap #14), so the user can always change
+/// what a shell's own Lua set. Empty when there is neither.
+pub fn resolve_lua_layers(env: &Env, app_id: &str, manifest_lua: Option<&Path>) -> Vec<LuaLayer> {
+    let shell = manifest_lua
+        .filter(|path| is_existing_file(path))
+        .map(|path| LuaLayer {
+            kind: LuaKind::Shell,
+            path: path.to_path_buf(),
+        });
+    let user = user_lua_path(env, app_id)
+        .filter(|path| is_existing_file(path))
+        .map(|path| LuaLayer {
+            kind: LuaKind::User,
+            path,
+        });
+    shell.into_iter().chain(user).collect()
 }
 
 fn resolve_path_arg(env: &Env, path: &Path) -> Result<PathBuf, PathError> {
@@ -392,61 +417,68 @@ mod tests {
         );
     }
 
-    #[test]
-    fn resolve_lua_layer_none_when_no_env_and_no_manifest_lua() {
-        let env = Env::default();
-        assert_eq!(resolve_lua_layer(&env, "myshell", None), None);
+    fn layer(kind: LuaKind, path: &Path) -> LuaLayer {
+        LuaLayer {
+            kind,
+            path: path.to_path_buf(),
+        }
+    }
+
+    fn xdg(tmp: &TempDir) -> Env {
+        Env {
+            xdg_config_home: Some(tmp.path().as_os_str().to_os_string()),
+            ..Default::default()
+        }
     }
 
     #[test]
-    fn resolve_lua_layer_uses_manifest_lua_when_file_exists() {
+    fn no_lua_layers_without_files() {
+        let env = Env::default();
+        assert_eq!(resolve_lua_layers(&env, "myshell", None), vec![]);
+    }
+
+    #[test]
+    fn the_manifests_lua_is_a_layer_when_the_file_exists() {
         let tmp = TempDir::new("lua-manifest-exists");
         let manifest_lua = tmp.write("manifest.lua", "-- manifest lua\n");
-        let env = Env::default();
         assert_eq!(
-            resolve_lua_layer(&env, "myshell", Some(&manifest_lua)),
-            Some(manifest_lua)
+            resolve_lua_layers(&Env::default(), "myshell", Some(&manifest_lua)),
+            vec![layer(LuaKind::Shell, &manifest_lua)]
         );
     }
 
     #[test]
-    fn resolve_lua_layer_falls_through_to_user_lua_when_manifest_lua_absent() {
+    fn the_users_lua_is_a_layer_without_a_manifest_lua() {
         let tmp = TempDir::new("lua-fallback-absent");
         let user_lua = tmp.write("myshell/shell.lua", "-- user lua\n");
-        let env = Env {
-            xdg_config_home: Some(tmp.path().as_os_str().to_os_string()),
-            ..Default::default()
-        };
-        assert_eq!(resolve_lua_layer(&env, "myshell", None), Some(user_lua));
+        assert_eq!(
+            resolve_lua_layers(&xdg(&tmp), "myshell", None),
+            vec![layer(LuaKind::User, &user_lua)]
+        );
     }
 
     #[test]
-    fn resolve_lua_layer_falls_through_to_user_lua_when_manifest_lua_missing() {
+    fn a_missing_manifest_lua_leaves_the_users_alone() {
         let tmp = TempDir::new("lua-fallback-missing");
         let user_lua = tmp.write("myshell/shell.lua", "-- user lua\n");
         let missing_manifest = tmp.path().join("nonexistent/config.lua");
-        let env = Env {
-            xdg_config_home: Some(tmp.path().as_os_str().to_os_string()),
-            ..Default::default()
-        };
         assert_eq!(
-            resolve_lua_layer(&env, "myshell", Some(&missing_manifest)),
-            Some(user_lua)
+            resolve_lua_layers(&xdg(&tmp), "myshell", Some(&missing_manifest)),
+            vec![layer(LuaKind::User, &user_lua)]
         );
     }
 
     #[test]
-    fn resolve_lua_layer_manifest_lua_takes_priority_over_user_lua() {
+    fn both_lua_files_run_the_shells_first() {
         let tmp = TempDir::new("lua-manifest-priority");
         let manifest_lua = tmp.write("manifest.lua", "-- manifest lua\n");
-        tmp.write("myshell/shell.lua", "-- user lua\n");
-        let env = Env {
-            xdg_config_home: Some(tmp.path().as_os_str().to_os_string()),
-            ..Default::default()
-        };
+        let user_lua = tmp.write("myshell/shell.lua", "-- user lua\n");
         assert_eq!(
-            resolve_lua_layer(&env, "myshell", Some(&manifest_lua)),
-            Some(manifest_lua)
+            resolve_lua_layers(&xdg(&tmp), "myshell", Some(&manifest_lua)),
+            vec![
+                layer(LuaKind::Shell, &manifest_lua),
+                layer(LuaKind::User, &user_lua)
+            ]
         );
     }
 

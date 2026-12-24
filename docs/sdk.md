@@ -160,19 +160,30 @@ mlua, Lua 5.4, vendored. Same API as zig-shell, with `yaml()` replaced:
 
 | Global                            | Does                                                                |
 | --------------------------------- | ------------------------------------------------------------------- |
-| `return {...}` or `config({...})` | provide config (last `config()` wins)                               |
+| `return {...}` or `config({...})` | provide config (last `config()` wins; both in one file is an error) |
 | `toml(path)`                      | load a TOML fragment through the daemon's loader (was `yaml(path)`) |
 | `state.get(channel)`              | last cached value, or `nil`                                         |
 | `subscribe(channel, fn)`          | callback on each event, prefixes allowed, runs on the Lua thread    |
 | `command(channel, args)`          | synchronous command; returns the reply or raises                    |
 
-- `os`, `io`, `package`, `debug` are removed.
+Two files can run: the shell's (manifest `lua`) first, then the user's
+`$XDG_CONFIG_HOME/<app_id>/shell.lua`, each in its own VM. See
+[config.md](config.md#lua-layers) for how their config merges and what a value may be.
+`state.get`, `subscribe` and `command` arrive with W2-07 and W2-08.
+
+- The standard library is `base`, `coroutine`, `table`, `string`, `utf8` and `math`. `os`, `io`,
+  `package`, `require` and `debug` are gone, so `os.time` and `os.date` are too. `dofile` and
+  `loadfile` are gone, `load` takes text only (never precompiled chunks), and `print` goes to the
+  log. A metatable can't have `__gc`. The only way to a file is `toml(path)`.
 - Errors carry file and line. Reload on `SIGHUP` or `splinter-shell ctl reload`.
 - Lua runs on its own thread (decided 2026-12-17, D-07), so a slow script never delays a frame.
 - `command()` waits for the reply and raises after 5 s. Events that arrive meanwhile are queued. A
   callback form can be added later if needed.
-- At startup and reload the daemon waits for the script's config, with a time limit. On timeout it
-  logs the error and continues without the Lua layer, or keeps the running config on reload.
+- At startup and reload the daemon waits for the script's config, with a time limit of 2 s for all
+  files together and 64 MiB per VM. On timeout it logs the error with the file name and continues
+  without that Lua file, or keeps the running config on reload. The reload itself never blocks the
+  main thread. A hook stops every script that runs Lua code. A native function such as a
+  pathological `string.find` can't be stopped: see [config.md](config.md#lua-layers).
 
 ## CLI
 

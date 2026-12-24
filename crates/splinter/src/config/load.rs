@@ -2,7 +2,7 @@
 //! at once with [`load_shell`] and [`load_shell_at_startup`].
 
 use super::packages::{self, PluginPlan};
-use super::paths::{self, Env};
+use super::paths::{self, Env, LuaKind, LuaLayer};
 use super::types::{Config, PartialConfig};
 use super::validate::{ConfigError, is_valid_app_id};
 use std::ffi::OsStr;
@@ -42,6 +42,12 @@ impl fmt::Display for LoadError {
                 column: Some(column),
                 message,
             } => write!(f, "{}:{line}:{column}: {message}", path.display()),
+            Self::Parse {
+                path,
+                line: Some(line),
+                column: None,
+                message,
+            } => write!(f, "{}:{line}: {message}", path.display()),
             Self::Parse { path, message, .. } => write!(f, "{}: {message}", path.display()),
             Self::Config { path, source } => write!(f, "{}: {source}", path.display()),
             Self::DisallowedField { path, field } => {
@@ -74,6 +80,9 @@ pub struct Loaded {
 
 /// Resolves `shell` and loads, merges and validates its config layers and plugin packages.
 /// For a reload: one plugin that can't run fails it, so that the running config stays.
+///
+/// Without the Lua layers: [`load_layers`] and [`Layers::finish`] are the parts, for a caller that
+/// has to run Lua in between.
 pub fn load_shell(env: &Env, shell: &OsStr) -> Result<Loaded, String> {
     let mut loaded = load_shell_at_startup(env, shell)?;
     if loaded.skipped.is_empty() {
@@ -86,6 +95,24 @@ pub fn load_shell(env: &Env, shell: &OsStr) -> Result<Loaded, String> {
 /// Like [`load_shell`], but leaves out plugins that can't run: there is no running config to
 /// keep, and one broken package is no reason to have no shell at all.
 pub fn load_shell_at_startup(env: &Env, shell: &OsStr) -> Result<Loaded, String> {
+    load_layers(env, shell)?.finish(env, &[])
+}
+
+/// The TOML layers of a shell, merged but not yet resolved, and the Lua files that go on top.
+///
+/// Lua is a separate step because it runs on its own thread and can take a while: the caller
+/// decides how long to wait for it, and whether to wait at all.
+#[derive(Debug, Clone)]
+pub struct Layers {
+    manifest_path: PathBuf,
+    merged: PartialConfig,
+    warnings: Vec<String>,
+    /// In the order they run, the shell's first. Empty means no Lua thread is needed.
+    pub lua: Vec<LuaLayer>,
+}
+
+/// Resolves `shell` and reads `shell.toml` and the user's `config.toml` (layers 2 and 3).
+pub fn load_layers(env: &Env, shell: &OsStr) -> Result<Layers, String> {
     let manifest_path = paths::resolve_shell(env, shell).map_err(|e| e.to_string())?;
     let mut merged = load_manifest(&manifest_path).map_err(|e| e.to_string())?;
 
@@ -95,31 +122,75 @@ pub fn load_shell_at_startup(env: &Env, shell: &OsStr) -> Result<Loaded, String>
     {
         let user = load_user_config(&user_path).map_err(|e| e.to_string())?;
         let result = super::merge::merge_user(merged, user);
-        for (kind, names) in [
-            ("surface", &result.unknown_surfaces),
-            ("plugin", &result.unknown_plugins),
-        ] {
-            warnings.extend(names.iter().map(|name| {
-                format!(
-                    "{}: {kind} `{name}` is not in the shell's manifest, adding it",
-                    user_path.display()
-                )
-            }));
-        }
+        warnings.extend(unknown_names(&result, &user_path));
         merged = result.config;
     }
-    // The Lua layer (docs/config.md → Layering, step 4) arrives with W2-06.
-    let config = merged
-        .resolve()
-        .map_err(|e| format!("{}: {e}", manifest_path.display()))?;
-    let resolved = packages::resolve(env, &config.app_id, &config.plugins);
-    warnings.extend(resolved.warnings);
-    Ok(Loaded {
-        config,
-        plugins: resolved.plan,
+    let mut lua = Vec::new();
+    if let Some(app_id) = merged.app_id.as_deref() {
+        let manifest_lua = merged.lua.as_deref().map(Path::new);
+        lua = paths::resolve_lua_layers(env, app_id, manifest_lua);
+        if let Some(missing) = manifest_lua.filter(|_| lua.iter().all(|l| l.kind != LuaKind::Shell))
+        {
+            warnings.push(format!(
+                "{}: the shell's `lua` file {} can't be read, skipping it",
+                manifest_path.display(),
+                missing.display()
+            ));
+        }
+    }
+    Ok(Layers {
+        manifest_path,
+        merged,
         warnings,
-        skipped: resolved.errors.iter().map(ToString::to_string).collect(),
+        lua,
     })
+}
+
+fn unknown_names(result: &super::merge::UserMerge, from: &Path) -> Vec<String> {
+    let mut warnings = Vec::new();
+    for (kind, names) in [
+        ("surface", &result.unknown_surfaces),
+        ("plugin", &result.unknown_plugins),
+    ] {
+        warnings.extend(names.iter().map(|name| {
+            format!(
+                "{}: {kind} `{name}` is not in the shell's manifest, adding it",
+                from.display()
+            )
+        }));
+    }
+    warnings
+}
+
+impl Layers {
+    /// Puts the Lua layers on top (step 4, in the order given), resolves and validates the result
+    /// and reads the plugin packages. `lua` is what [`parse_lua_layer`] returned for each file.
+    pub fn finish(&self, env: &Env, lua: &[(LuaLayer, PartialConfig)]) -> Result<Loaded, String> {
+        let mut merged = self.merged.clone();
+        let mut warnings = self.warnings.clone();
+        for (layer, partial) in lua {
+            match layer.kind {
+                // A typo in the shell's own Lua is the author's to find, not a user's.
+                LuaKind::Shell => merged = super::merge::merge(merged, partial.clone()),
+                LuaKind::User => {
+                    let result = super::merge::merge_user(merged, partial.clone());
+                    warnings.extend(unknown_names(&result, &layer.path));
+                    merged = result.config;
+                }
+            }
+        }
+        let config = merged
+            .resolve()
+            .map_err(|e| format!("{}: {e}", self.manifest_path.display()))?;
+        let resolved = packages::resolve(env, &config.app_id, &config.plugins);
+        warnings.extend(resolved.warnings);
+        Ok(Loaded {
+            config,
+            plugins: resolved.plan,
+            warnings,
+            skipped: resolved.errors.iter().map(ToString::to_string).collect(),
+        })
+    }
 }
 
 /// Loads and validates a shell manifest (`shell.toml`) from disk.
@@ -204,6 +275,146 @@ pub fn parse_user_config(source: &str, path: &Path) -> Result<PartialConfig, Loa
     resolve_shared_paths(&mut partial, base_dir);
 
     Ok(partial)
+}
+
+/// Turns what a `shell.lua` produced (JSON, after the Lua thread converted it) into a config layer,
+/// with the same checks as a TOML file: the same fields, the same errors, paths relative to the
+/// Lua file, and no identity fields for the user's.
+///
+/// `line` is where the script handed over its config, when it did that with a call.
+pub fn parse_lua_layer(
+    mut value: serde_json::Value,
+    layer: &LuaLayer,
+    line: Option<usize>,
+) -> Result<PartialConfig, LoadError> {
+    // An empty Lua table can't say whether it is a list or a table; the schema can.
+    make_empty_lists(&mut value);
+    let mut partial: PartialConfig =
+        serde_json::from_value(value.clone()).map_err(|err| LoadError::Parse {
+            path: layer.path.clone(),
+            line,
+            column: None,
+            message: locate_error(&value, &err.to_string()),
+        })?;
+
+    check_and_normalize(&mut partial.settings, "settings", &layer.path)?;
+    for (name, plugin) in &mut partial.plugins {
+        let at = format!("plugins.{name}.settings");
+        check_and_normalize(plugin.settings.expose_mut(), &at, &layer.path)?;
+    }
+
+    // The shell's own Lua may set what the manifest sets, except what names the shell and what
+    // loads it. The user's may set none of it, as in `config.toml`.
+    for (present, field) in [
+        (partial.app_id.is_some(), "app_id"),
+        (partial.lua.is_some(), "lua"),
+        (partial.name.is_some(), "name"),
+        (partial.version.is_some(), "version"),
+        (partial.ui.is_some(), "ui"),
+    ] {
+        let allowed = layer.kind == LuaKind::Shell && !matches!(field, "app_id" | "lua");
+        if present && !allowed {
+            return Err(LoadError::DisallowedField {
+                path: layer.path.clone(),
+                field,
+            });
+        }
+    }
+
+    let base_dir = layer.path.parent().unwrap_or_else(|| Path::new(""));
+    partial.ui = partial.ui.map(|p| resolve_relative_path(base_dir, &p));
+    resolve_shared_paths(&mut partial, base_dir);
+    Ok(partial)
+}
+
+/// The keys whose value is a list. An empty Lua table written there is an empty list.
+fn make_empty_lists(value: &mut serde_json::Value) {
+    use serde_json::Value;
+    let empty_list = |v: &mut Value| {
+        if matches!(v, Value::Object(map) if map.is_empty()) {
+            *v = Value::Array(Vec::new());
+        }
+    };
+    let Value::Object(root) = value else { return };
+    for key in ["css", "fonts"] {
+        root.get_mut(key).map(empty_list);
+    }
+    if let Some(Value::Object(surfaces)) = root.get_mut("surfaces") {
+        for surface in surfaces.values_mut() {
+            if let Value::Object(surface) = surface {
+                for key in ["anchor", "monitors"] {
+                    surface.get_mut(key).map(empty_list);
+                }
+            }
+        }
+    }
+}
+
+/// serde's message for a value that doesn't fit doesn't say where it is. Find the key by trying
+/// each one alone, outermost first, and put its path in front of the message.
+fn locate_error(value: &serde_json::Value, message: &str) -> String {
+    use serde_json::Value;
+    let fits = |path: &[&str], key: &str, child: &Value| {
+        let mut alone = child.clone();
+        for name in std::iter::once(key).chain(path.iter().rev().copied()) {
+            alone = Value::Object(std::iter::once((name.to_owned(), alone)).collect());
+        }
+        serde_json::from_value::<PartialConfig>(alone).is_ok()
+    };
+    let mut path: Vec<&str> = Vec::new();
+    let mut at = value;
+    while let Value::Object(map) = at {
+        let Some((key, child)) = map.iter().find(|(key, child)| !fits(&path, key, child)) else {
+            break;
+        };
+        path.push(key);
+        at = child;
+    }
+    let Some(last) = path.last() else {
+        return message.to_owned();
+    };
+    // Some of the field deserializers name the field themselves.
+    let message = message
+        .strip_prefix(&format!("{last}: "))
+        .unwrap_or(message);
+    format!("{}: {message}", path.join("."))
+}
+
+/// Reads a TOML file for a script's `toml(path)`: UTF-8, parsing and the `inf`/`nan` and datetime
+/// handling are those of `config.toml`, so the errors name the file, line and column alike.
+/// Unlike a layer it can hold anything, so it isn't checked against the schema here: whatever the
+/// script puts in its config goes through [`parse_lua_layer`].
+pub fn load_toml_fragment(path: &Path) -> Result<serde_json::Value, LoadError> {
+    /// Far more than any config; a script could point `toml()` at a huge file otherwise.
+    const MAX_BYTES: u64 = 4 << 20;
+    let io = |source| LoadError::Io {
+        path: path.to_path_buf(),
+        source,
+    };
+    // Opening a FIFO would block with nothing to interrupt it.
+    let meta = std::fs::metadata(path).map_err(io)?;
+    if !meta.is_file() {
+        return Err(io(std::io::Error::other("not a regular file")));
+    }
+    if meta.len() > MAX_BYTES {
+        return Err(io(std::io::Error::other("file is larger than 4 MiB")));
+    }
+    let source = decode_utf8(std::fs::read(path).map_err(io)?, path)?;
+    let mut value: serde_json::Value =
+        toml::from_str(&source).map_err(|err| toml_error(&source, path, &err))?;
+    if let Some(at) = find_null(&value, "") {
+        return Err(LoadError::Parse {
+            path: path.to_path_buf(),
+            line: None,
+            column: None,
+            message: format!(
+                "{}: inf and nan are not supported",
+                at.trim_start_matches('.')
+            ),
+        });
+    }
+    normalize_toml_datetimes(&mut value);
+    Ok(value)
 }
 
 /// Like `read_to_string`, but the error names the line and column of the first bad byte.
@@ -393,6 +604,17 @@ mod tests {
         fn drop(&mut self) {
             let _ = std::fs::remove_dir_all(&self.path);
         }
+    }
+
+    #[test]
+    fn a_parse_error_with_only_a_line_names_the_line() {
+        let err = LoadError::Parse {
+            path: PathBuf::from("/x/shell.lua"),
+            line: Some(7),
+            column: None,
+            message: "bad".into(),
+        };
+        assert_eq!(err.to_string(), "/x/shell.lua:7: bad");
     }
 
     #[test]
