@@ -150,6 +150,119 @@ volume: number,
 muted: boolean, };
 
 /**
+ * Arguments for `auth.begin`.
+ */
+export type AuthBeginArgs = { 
+/**
+ * PAM service (stack) to use. The service picks its default when absent.
+ */
+service?: string | null, 
+/**
+ * User to authenticate. The current user when absent.
+ */
+user?: string | null, };
+
+/**
+ * Reply for `auth.begin`. Prompts follow on `auth.prompt`.
+ */
+export type AuthBeginReply = { 
+/**
+ * Whether a conversation started.
+ */
+ok: boolean, 
+/**
+ * Identifier of the new conversation. Present when `ok` is `true`.
+ */
+conversation_id?: string | null, 
+/**
+ * Why no conversation started.
+ */
+error?: string | null, };
+
+/**
+ * Arguments for `auth.cancel`.
+ */
+export type AuthCancelArgs = { 
+/**
+ * Conversation to stop.
+ */
+conversation_id: string, };
+
+/**
+ * A PAM prompt or message, published on `auth.prompt`.
+ */
+export type AuthPrompt = { 
+/**
+ * Conversation this belongs to, from the `auth.begin` reply.
+ */
+conversation_id: string, 
+/**
+ * Identifier to pass back to `auth.respond`. Only the `echo_off` and `echo_on` styles need
+ * an answer.
+ */
+prompt_id: number, 
+/**
+ * How to show it.
+ */
+style: AuthPromptStyle, 
+/**
+ * Text PAM asked to show.
+ */
+message: string, };
+
+/**
+ * How a PAM prompt is to be shown.
+ */
+export type AuthPromptStyle = "echo_off" | "echo_on" | "error_msg" | "text_info";
+
+/**
+ * Arguments for `auth.respond`.
+ */
+export type AuthRespondArgs = { 
+/**
+ * Conversation the prompt belongs to.
+ */
+conversation_id: string, 
+/**
+ * The `prompt_id` of the prompt being answered.
+ */
+prompt_id: number, 
+/**
+ * The answer, which may be a password. Empty when absent.
+ */
+response?: string | null, };
+
+/**
+ * Reply for `auth.respond`.
+ */
+export type AuthRespondReply = { 
+/**
+ * Whether the answer was passed on. The outcome arrives on `auth.prompt` or `auth.result`.
+ */
+ok: boolean, 
+/**
+ * Why the answer was not accepted (unknown conversation, no prompt waiting).
+ */
+error?: string | null, };
+
+/**
+ * How a conversation ended, published on `auth.result`.
+ */
+export type AuthResult = { 
+/**
+ * Conversation that ended.
+ */
+conversation_id: string, 
+/**
+ * Whether PAM accepted the user.
+ */
+ok: boolean, 
+/**
+ * Why it did not succeed (wrong password, cancelled, PAM error).
+ */
+reason?: string | null, };
+
+/**
  * State of a BlueZ Bluetooth adapter.
  */
 export type BluetoothAdapter = { 
@@ -481,6 +594,85 @@ export type FsWatchArgs = {
 path: string, };
 
 /**
+ * Arguments for `greetd.authenticate`.
+ */
+export type GreetdAuthenticateArgs = { 
+/**
+ * User to log in.
+ */
+username: string, };
+
+/**
+ * Arguments for `greetd.cancel`: none.
+ */
+export type GreetdCancelArgs = Record<symbol, never>;
+
+/**
+ * Where the login conversation with greetd stands.
+ */
+export type GreetdPhase = "idle" | "creating" | "prompting" | "responding" | "ready" | "done";
+
+/**
+ * Reply for the `greetd.*` commands.
+ */
+export type GreetdReply = { 
+/**
+ * Whether the request was sent to greetd. What greetd made of it arrives on `greetd.state`.
+ */
+ok: boolean, 
+/**
+ * Why it was not sent (no socket, wrong phase).
+ */
+error?: string | null, };
+
+/**
+ * Arguments for `greetd.respond`.
+ */
+export type GreetdRespondArgs = { 
+/**
+ * The answer to the current prompt, which may be a password. Empty when absent.
+ */
+response?: string | null, };
+
+/**
+ * Arguments for `greetd.start`.
+ */
+export type GreetdStartArgs = { 
+/**
+ * Command to run as the logged-in user, program first.
+ */
+cmd: Array<string>, 
+/**
+ * Extra environment for it, as `NAME=value` strings.
+ */
+env: Array<string>, };
+
+/**
+ * Login state published on `greetd.state`.
+ */
+export type GreetdState = { 
+/**
+ * Current phase.
+ */
+phase: GreetdPhase, 
+/**
+ * User being logged in, once known.
+ */
+username?: string | null, 
+/**
+ * Latest text from greetd, for example a prompt or an error description.
+ */
+message?: string | null, 
+/**
+ * Kind of `message` as greetd names it (`visible`, `secret`, `info` or `error`).
+ */
+message_type?: string | null, 
+/**
+ * greetd's error kind when the last step failed (`auth_error` or `error`).
+ */
+error_type?: string | null, };
+
+/**
  * Active window snapshot published on `hyprland.active_window`.
  */
 export type HyprlandActiveWindow = { 
@@ -620,6 +812,53 @@ export type HyprlandWorkspaceList = {
  * Known workspaces.
  */
 workspaces: Array<HyprlandWorkspace>, };
+
+/**
+ * Arguments for `idle_inhibitor.enable`, `.disable` and `.toggle`: none.
+ */
+export type IdleInhibitorArgs = Record<symbol, never>;
+
+/**
+ * Reply for `idle_inhibitor.enable`, `.disable` and `.toggle`.
+ */
+export type IdleInhibitorReply = { 
+/**
+ * Whether the request was carried out. The new state arrives on `idle_inhibitor.state`.
+ */
+ok: boolean, 
+/**
+ * Why it failed, for example that the compositor has no idle-inhibit support.
+ */
+error?: string | null, };
+
+/**
+ * Inhibitor state published on `idle_inhibitor.state`.
+ */
+export type IdleInhibitorState = { 
+/**
+ * Whether the compositor is being told not to go idle (no dim, lock or screen off).
+ */
+enabled: boolean, 
+/**
+ * When inhibition was turned on, in milliseconds since the Unix epoch. Absent while off.
+ */
+enabled_since?: number | null, };
+
+/**
+ * Idle state published on `idle.state`.
+ *
+ * The service watches several timeouts at once. Each report names the timeout that fired or
+ * resumed, so the latest report only describes that one timeout.
+ */
+export type IdleState = { 
+/**
+ * `true` once the user has been idle for `timeout_ms`, `false` when they came back.
+ */
+idle: boolean, 
+/**
+ * The idle timeout in milliseconds that this report is about.
+ */
+timeout_ms: number, };
 
 /**
  * Arguments for `image.cache` and `image.cache_path_for`.
@@ -1230,6 +1469,122 @@ export type PluginsResolveReply = {
 channel: string, };
 
 /**
+ * Arguments for `polkit.cancel`.
+ */
+export type PolkitCancelArgs = { 
+/**
+ * The request to cancel.
+ */
+request_id: string, };
+
+/**
+ * A request is over, published on `polkit.completed`.
+ */
+export type PolkitCompleted = { 
+/**
+ * The request that ended. Close its dialog.
+ */
+request_id: string, 
+/**
+ * Whether authorization was granted.
+ */
+ok: boolean, };
+
+/**
+ * A message about a request, published on `polkit.info` and `polkit.error`.
+ */
+export type PolkitMessage = { 
+/**
+ * The request this message belongs to.
+ */
+request_id: string, 
+/**
+ * The text to show. No answer is expected.
+ */
+message: string, };
+
+/**
+ * A question for the user, published on `polkit.prompt`.
+ */
+export type PolkitPrompt = { 
+/**
+ * The request this prompt belongs to.
+ */
+request_id: string, 
+/**
+ * Identifier to pass back to `polkit.respond`.
+ */
+prompt_id: number, 
+/**
+ * Whether to show what the user types. `false` for a password.
+ */
+echo: boolean, 
+/**
+ * Text of the prompt.
+ */
+message: string, };
+
+/**
+ * A program asked for an authorization, published on `polkit.request`.
+ */
+export type PolkitRequest = { 
+/**
+ * Identifier of this request, also called the cookie. Use it in every later call.
+ */
+request_id: string, 
+/**
+ * polkit action (for example `org.freedesktop.systemd1.manage-units`).
+ */
+action_id: string, 
+/**
+ * Text polkit wants shown to the user.
+ */
+message: string, 
+/**
+ * Icon name for the action, if it has one.
+ */
+icon_name?: string | null, 
+/**
+ * Users who could approve, as polkit identity strings (for example `unix-user:root`).
+ */
+identities: Array<string>, 
+/**
+ * Extra details about the action, by key. Keys are chosen by the program that asked.
+ */
+details: { [key in string]: string }, };
+
+/**
+ * Arguments for `polkit.respond`.
+ */
+export type PolkitRespondArgs = { 
+/**
+ * The request being answered.
+ */
+request_id: string, 
+/**
+ * The `prompt_id` of the prompt being answered.
+ */
+prompt_id: number, 
+/**
+ * The answer, which may be a password. Empty when absent.
+ */
+response?: string | null, };
+
+/**
+ * Reply for `polkit.respond`.
+ */
+export type PolkitRespondReply = { 
+/**
+ * Whether the answer was passed on. The outcome arrives as another prompt, info, error or
+ * `polkit.completed`.
+ */
+ok: boolean, 
+/**
+ * Why the answer was refused (unknown request, no prompt waiting, wrong prompt).
+ */
+error?: string | null, };
+
+/**
  * Arguments for `shell.popup.open` and `shell.popup.toggle`.
  */
 export type PopupArgs = { 
@@ -1457,6 +1812,63 @@ plugins: Array<string>,
 restart: Array<string>, };
 
 /**
+ * Arguments for `screen.capture`.
+ */
+export type ScreenCaptureArgs = { 
+/**
+ * Output to capture, by `id` from `shell.monitors`. The service picks the first when absent.
+ */
+monitor_id?: number | null, 
+/**
+ * Whether to draw the pointer into the image. Off when absent.
+ */
+cursor?: boolean | null, 
+/**
+ * File to write. The service picks a location when absent.
+ */
+path?: string | null, };
+
+/**
+ * A capture failed after it started, published on `screen.capture_failed`.
+ */
+export type ScreenCaptureFailed = { 
+/**
+ * The `request_id` from the `screen.capture` reply.
+ */
+request_id: number, };
+
+/**
+ * Reply for `screen.capture`. The image is not ready yet: wait for `screen.captured` or
+ * `screen.capture_failed` with the same `request_id`.
+ */
+export type ScreenCaptureReply = { 
+/**
+ * Whether the capture started.
+ */
+ok: boolean, 
+/**
+ * Identifier to match the later event with. Present when `ok` is `true`.
+ */
+request_id?: number | null, 
+/**
+ * Why the capture did not start.
+ */
+error?: string | null, };
+
+/**
+ * A capture finished, published on `screen.captured`.
+ */
+export type ScreenCaptured = { 
+/**
+ * The `request_id` from the `screen.capture` reply.
+ */
+request_id: number, 
+/**
+ * Where the PNG was written.
+ */
+path: string, };
+
+/**
  * Arguments for `session.poweroff`, `.reboot`, `.suspend`, `.hibernate` and `.logout`: none.
  */
 export type SessionActionArgs = Record<symbol, never>;
@@ -1473,6 +1885,34 @@ ok: boolean,
  * logind's error (name and message) when `ok` is `false`: denied, not supported, no session.
  */
 error?: string | null, };
+
+/**
+ * Arguments for `session.lock` and `session.unlock`: none.
+ */
+export type SessionLockArgs = Record<symbol, never>;
+
+/**
+ * Reply for `session.lock` and `session.unlock`.
+ */
+export type SessionLockReply = { 
+/**
+ * Whether the request was accepted. For `session.unlock`, `false` also means that no
+ * successful authentication is on record.
+ */
+ok: boolean, 
+/**
+ * Why the request was refused or failed.
+ */
+error?: string | null, };
+
+/**
+ * Lock state published on `session.state`.
+ */
+export type SessionLockState = { 
+/**
+ * Whether the compositor currently holds the session locked.
+ */
+locked: boolean, };
 
 /**
  * Sleep state published on `session.sleep`.
@@ -1615,6 +2055,87 @@ used_kb: number,
  * Memory usage from 0 to 100.
  */
 percent: number, };
+
+/**
+ * One window known through the foreign-toplevel protocol.
+ */
+export type Toplevel = { 
+/**
+ * Handle identifier. Only valid while the window is open and for this compositor session.
+ */
+id: number, 
+/**
+ * Window title, empty if the client set none.
+ */
+title: string, 
+/**
+ * Application identifier (Wayland `app_id`), empty if the client set none.
+ */
+app_id: string, 
+/**
+ * Whether the window is minimized.
+ */
+minimized: boolean, 
+/**
+ * Whether the window is maximized.
+ */
+maximized: boolean, 
+/**
+ * Whether the window has keyboard focus.
+ */
+activated: boolean, 
+/**
+ * Whether the window is fullscreen.
+ */
+fullscreen: boolean, 
+/**
+ * `id` of the parent window (for dialogs), or `0` when the window has no parent.
+ */
+parent_id: number, };
+
+/**
+ * Arguments for `toplevels.activate` and `toplevels.close`.
+ */
+export type ToplevelIdArgs = { 
+/**
+ * `id` of the window from `toplevels.list`.
+ */
+id: number, };
+
+/**
+ * Every window the compositor reports, published on `toplevels.list`.
+ */
+export type ToplevelList = { 
+/**
+ * Open windows, in the order the compositor announced them.
+ */
+toplevels: Array<Toplevel>, };
+
+/**
+ * Arguments for `toplevels.set_maximized`.
+ */
+export type ToplevelSetMaximizedArgs = { 
+/**
+ * `id` of the window from `toplevels.list`.
+ */
+id: number, 
+/**
+ * `true` to maximize, `false` to restore.
+ */
+maximized: boolean, };
+
+/**
+ * Reply for the `toplevels.*` commands.
+ */
+export type ToplevelsReply = { 
+/**
+ * Whether the request was sent to the compositor. The window may still ignore it.
+ */
+ok: boolean, 
+/**
+ * Why it failed, for example that no window has that `id`.
+ */
+error?: string | null, };
 
 /**
  * Arguments for `tray.activate`.
@@ -1812,6 +2333,8 @@ export type EventPayloads = {
   'audio.sink.default': AudioSinkDefault;
   'audio.sinks': AudioNodeList;
   'audio.sources': AudioNodeList;
+  'auth.prompt': AuthPrompt;
+  'auth.result': AuthResult;
   'brightness.keyboard': BrightnessState;
   'brightness.screen': BrightnessState;
   'bt.adapters': BluetoothAdapterList;
@@ -1821,11 +2344,14 @@ export type EventPayloads = {
   'config.settings': ConfigSettings;
   'dev.changed': DevChangedEvent;
   'fs.changed': FsChangedEvent;
+  'greetd.state': GreetdState;
   'hyprland.active_window': HyprlandActiveWindow;
   'hyprland.active_workspace': HyprlandActiveWorkspace;
   'hyprland.clients': HyprlandClientList;
   'hyprland.monitors': HyprlandMonitorList;
   'hyprland.workspaces': HyprlandWorkspaceList;
+  'idle.state': IdleState;
+  'idle_inhibitor.state': IdleInhibitorState;
   'image.ready': ImageReadyEvent;
   'media.active': MediaActivePlayer;
   'media.players': MediaPlayerList;
@@ -1835,14 +2361,23 @@ export type EventPayloads = {
   'notifications.closed': NotificationClosed;
   'notifications.dnd': NotificationDnd;
   'notifications.posted': NotificationPosted;
+  'polkit.completed': PolkitCompleted;
+  'polkit.error': PolkitMessage;
+  'polkit.info': PolkitMessage;
+  'polkit.prompt': PolkitPrompt;
+  'polkit.request': PolkitRequest;
   'power.battery': PowerBattery;
   'power.profile': PowerProfile;
+  'screen.capture_failed': ScreenCaptureFailed;
+  'screen.captured': ScreenCaptured;
   'session.sleep': SessionSleep;
+  'session.state': SessionLockState;
   'shell.monitors': MonitorList;
   'shell.popup': PopupState;
   'system.cpu': SystemCpu;
   'system.disk': SystemDisk;
   'system.memory': SystemMemory;
+  'toplevels.list': ToplevelList;
   'tray.items': TrayItemList;
   'tray.menu': TrayMenu;
   [key: `ui.${string}`]: unknown;
@@ -1853,6 +2388,9 @@ export type CommandArgs = {
   'audio.set_default': AudioSetDefaultArgs;
   'audio.set_mute': AudioSetMuteArgs;
   'audio.set_volume': AudioSetVolumeArgs;
+  'auth.begin': AuthBeginArgs;
+  'auth.cancel': AuthCancelArgs;
+  'auth.respond': AuthRespondArgs;
   'brightness.set': BrightnessSetArgs;
   'bt.connect': BluetoothDeviceArgs;
   'bt.disconnect': BluetoothDeviceArgs;
@@ -1863,7 +2401,14 @@ export type CommandArgs = {
   'fs.list': FsListArgs;
   'fs.unwatch': FsWatchArgs;
   'fs.watch': FsWatchArgs;
+  'greetd.authenticate': GreetdAuthenticateArgs;
+  'greetd.cancel': GreetdCancelArgs;
+  'greetd.respond': GreetdRespondArgs;
+  'greetd.start': GreetdStartArgs;
   'hyprland.dispatch': HyprlandDispatchArgs;
+  'idle_inhibitor.disable': IdleInhibitorArgs;
+  'idle_inhibitor.enable': IdleInhibitorArgs;
+  'idle_inhibitor.toggle': IdleInhibitorArgs;
   'image.cache': ImageCacheArgs;
   'image.cache_path_for': ImageCacheArgs;
   'media.next': MediaTransportArgs;
@@ -1877,12 +2422,17 @@ export type CommandArgs = {
   'notifications.invoke': NotificationInvokeArgs;
   'notifications.set_dnd': NotificationSetDndArgs;
   'plugins.resolve': PluginsResolveArgs;
+  'polkit.cancel': PolkitCancelArgs;
+  'polkit.respond': PolkitRespondArgs;
   'power.profile.set': PowerProfileSetArgs;
+  'screen.capture': ScreenCaptureArgs;
   'session.hibernate': SessionActionArgs;
+  'session.lock': SessionLockArgs;
   'session.logout': SessionActionArgs;
   'session.poweroff': SessionActionArgs;
   'session.reboot': SessionActionArgs;
   'session.suspend': SessionActionArgs;
+  'session.unlock': SessionLockArgs;
   'shell.popup.close': PopupCloseArgs;
   'shell.popup.open': PopupArgs;
   'shell.popup.resize': PopupResizeArgs;
@@ -1893,6 +2443,9 @@ export type CommandArgs = {
   'shell.surface.set_input_region': SetInputRegionArgs;
   'shell.surface.set_keyboard_mode': SetKeyboardModeArgs;
   'shell.surface.set_visible': SetVisibleArgs;
+  'toplevels.activate': ToplevelIdArgs;
+  'toplevels.close': ToplevelIdArgs;
+  'toplevels.set_maximized': ToplevelSetMaximizedArgs;
   'tray.activate': TrayActivateArgs;
   'tray.menu.click': TrayMenuClickArgs;
   'tray.menu.open': TrayMenuOpenArgs;
@@ -1905,6 +2458,9 @@ export type CommandReplies = {
   'audio.set_default': OkReply;
   'audio.set_mute': OkReply;
   'audio.set_volume': OkReply;
+  'auth.begin': AuthBeginReply;
+  'auth.cancel': OkReply;
+  'auth.respond': AuthRespondReply;
   'brightness.set': BrightnessSetReply;
   'bt.connect': BluetoothCommandReply;
   'bt.disconnect': BluetoothCommandReply;
@@ -1915,7 +2471,14 @@ export type CommandReplies = {
   'fs.list': FsListReply;
   'fs.unwatch': OkReply;
   'fs.watch': OkReply;
+  'greetd.authenticate': GreetdReply;
+  'greetd.cancel': GreetdReply;
+  'greetd.respond': GreetdReply;
+  'greetd.start': GreetdReply;
   'hyprland.dispatch': OkReply;
+  'idle_inhibitor.disable': IdleInhibitorReply;
+  'idle_inhibitor.enable': IdleInhibitorReply;
+  'idle_inhibitor.toggle': IdleInhibitorReply;
   'image.cache': ImageCacheReply;
   'image.cache_path_for': ImageCachePathForReply;
   'media.next': OkReply;
@@ -1929,12 +2492,17 @@ export type CommandReplies = {
   'notifications.invoke': NotificationCommandReply;
   'notifications.set_dnd': NotificationCommandReply;
   'plugins.resolve': PluginsResolveReply;
+  'polkit.cancel': OkReply;
+  'polkit.respond': PolkitRespondReply;
   'power.profile.set': PowerProfileSetReply;
+  'screen.capture': ScreenCaptureReply;
   'session.hibernate': SessionActionReply;
+  'session.lock': SessionLockReply;
   'session.logout': SessionActionReply;
   'session.poweroff': SessionActionReply;
   'session.reboot': SessionActionReply;
   'session.suspend': SessionActionReply;
+  'session.unlock': SessionLockReply;
   'shell.popup.close': OkReply;
   'shell.popup.open': OkReply;
   'shell.popup.resize': OkReply;
@@ -1945,6 +2513,9 @@ export type CommandReplies = {
   'shell.surface.set_input_region': OkReply;
   'shell.surface.set_keyboard_mode': OkReply;
   'shell.surface.set_visible': OkReply;
+  'toplevels.activate': ToplevelsReply;
+  'toplevels.close': ToplevelsReply;
+  'toplevels.set_maximized': ToplevelsReply;
   'tray.activate': TrayCommandReply;
   'tray.menu.click': TrayCommandReply;
   'tray.menu.open': TrayCommandReply;
