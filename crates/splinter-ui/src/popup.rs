@@ -48,7 +48,7 @@ use splinter_ipc::broker::{Broker, Outcome, RequestId};
 use splinter_ipc::envelope::{ErrorCode, ErrorPayload};
 use splinter_ipc::schema::SchemaError;
 use splinter_ipc::schema::shell::{
-    Edge, OpenPopup, PopupArgs, PopupCloseArgs, PopupState, PopupToggleReply, Rect,
+    Edge, OpenPopup, PopupArgs, PopupCloseArgs, PopupResizeArgs, PopupState, PopupToggleReply, Rect,
 };
 
 use crate::app::App;
@@ -70,13 +70,14 @@ enum Command {
     Open(PopupArgs),
     Toggle(PopupArgs),
     Close(PopupCloseArgs),
+    Resize(PopupResizeArgs),
 }
 
 type Queue = Rc<RefCell<VecDeque<(RequestId, Command)>>>;
 
 fn register(broker: &mut Broker, queue: &Queue) -> Result<(), SchemaError> {
     type Parse = fn(Value) -> serde_json::Result<Command>;
-    let commands: [(&'static str, Parse); 3] = [
+    let commands: [(&'static str, Parse); 4] = [
         ("shell.popup.open", |v| {
             serde_json::from_value(v).map(Command::Open)
         }),
@@ -85,6 +86,9 @@ fn register(broker: &mut Broker, queue: &Queue) -> Result<(), SchemaError> {
         }),
         ("shell.popup.close", |v| {
             serde_json::from_value(v).map(Command::Close)
+        }),
+        ("shell.popup.resize", |v| {
+            serde_json::from_value(v).map(Command::Resize)
         }),
     ];
     for (channel, parse) in commands {
@@ -132,6 +136,23 @@ fn resolve(
         dismiss: args.dismiss.unwrap_or(true),
         data: args.data.unwrap_or_default(),
     })
+}
+
+/// What `resize` asks `open` for: the popup as it is, in another size. Unlike a page sending the
+/// state back, it can't bring back content or a popup that went in the meantime.
+fn resized(open: &OpenPopup, width: u32, height: u32) -> PopupArgs {
+    PopupArgs {
+        name: open.name.clone(),
+        parent: open.parent.clone(),
+        monitor: open.monitor.clone(),
+        anchor: open.anchor,
+        edge: Some(open.edge),
+        gap: Some(open.gap),
+        width: Some(width),
+        height: Some(height),
+        dismiss: Some(open.dismiss),
+        data: Some(open.data.clone()),
+    }
 }
 
 /// What `open` or `toggle` does.
@@ -446,6 +467,20 @@ impl App {
                 Command::Toggle(args) => self
                     .want_popup(args, true)
                     .map(|open| json!(PopupToggleReply { open })),
+                Command::Resize(PopupResizeArgs {
+                    name,
+                    width,
+                    height,
+                }) => {
+                    let open = self.popups.open.as_ref().map(|open| &open.popup);
+                    let args = open
+                        .filter(|open| open.name == name)
+                        .map(|open| resized(open, width, height));
+                    match args {
+                        Some(args) => self.want_popup(args, false).map(|_| json!({ "ok": true })),
+                        None => Ok(json!({ "ok": false })),
+                    }
+                }
                 Command::Close(PopupCloseArgs { name }) => {
                     let open = self.popups.open.as_ref();
                     let ours = open.is_some_and(|open| {
@@ -810,6 +845,29 @@ mod tests {
     }
 
     #[test]
+    fn a_resize_keeps_everything_but_the_size() {
+        let open = OpenPopup {
+            edge: Edge::Right,
+            gap: 8,
+            dismiss: false,
+            data: json!({ "show": "audio" }),
+            ..popup()
+        };
+        let args = resized(&open, 300, 120);
+        let wanted = resolve(args, (1, 1), open.monitor.clone()).unwrap();
+        assert_eq!((wanted.width, wanted.height), (300, 120));
+        assert_eq!(step(Some(&open), &wanted, false), Step::Move);
+        let back = OpenPopup {
+            width: 300,
+            height: 120,
+            ..open.clone()
+        };
+        assert_eq!(wanted, back);
+        assert_eq!(step(Some(&back), &wanted, false), Step::Keep);
+        assert!(resolve(resized(&open, 0, 5), (1, 1), None).is_err());
+    }
+
+    #[test]
     fn sizes_the_protocol_refuses_are_errors() {
         let sized = |width, table| {
             let args = PopupArgs { width, ..args() };
@@ -950,11 +1008,20 @@ mod tests {
         };
         send("shell.popup.toggle", json!(args()));
         send("shell.popup.open", json!({ "name": "menu" }));
+        send(
+            "shell.popup.resize",
+            json!({ "name": "menu", "width": 9, "height": 8 }),
+        );
         send("shell.popup.close", json!({}));
         let queue = popups.queue.borrow();
         let commands: Vec<_> = queue.iter().map(|(_, command)| command.clone()).collect();
         let close = Command::Close(PopupCloseArgs { name: None });
-        assert_eq!(commands, [Command::Toggle(args()), close]);
+        let resize = Command::Resize(PopupResizeArgs {
+            name: "menu".into(),
+            width: 9,
+            height: 8,
+        });
+        assert_eq!(commands, [Command::Toggle(args()), resize, close]);
         let refused = broker.drain_one().unwrap().envelope;
         assert_eq!(refused.payload["code"], "invalid_payload");
     }

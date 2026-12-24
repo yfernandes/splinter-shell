@@ -92,3 +92,11 @@ order between siblings and nested stacking contexts. These didn't:
 | Negative `z-index` covers text | A `z-index: -1` child paints above the inline text of its stacking context's root. A browser paints it below that text, above the background. | The text disappears. | Not needed by the popouts. Put the text in a positioned element, or the backdrop first in document order without a negative `z-index`. |
 | `backdrop-filter` | `backdrop-filter: blur(…)` does nothing, as `filter` does. | A translucent panel shows what is behind it sharp. | Keep the panel nearly opaque (the popouts use 95%). |
 | A surface clips its page | Not a Blitz bug, but new to web authors: `box-shadow` and overflow end at the surface's edge. | A panel as large as its surface shows a cut, square shadow behind its round corners. | No shadow on the popouts. Otherwise make the surface larger than the panel. |
+
+Found porting the remaining popouts and the tray menu (W2-12), on a live surface (release build, Vello CPU, scale 1):
+
+| Gap | What fails | How it shows | Workaround used |
+| --- | ---------- | ------------ | --------------- |
+| Visually hidden `<input>` is drawn | A checkbox with Tailwind's `sr-only` (`position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)`) is still drawn, as a native white square, and still takes room in its parent's flow. | The switch in the Bluetooth popout showed a white square in the corner of its track, and its thumb sat a line lower and was cut off by the track's `overflow: hidden`. | Cover the label with the input (`position: absolute; inset: 0; opacity: 0`): it still takes the click and draws nothing. |
+| An undefined `var()` background is transparent | Not Blitz-specific, but easy to miss: the switch asks for `--m3-t-surface-container-highest-l1`, which nothing sets. | The unchecked track was invisible. | `src/splinter/theme-variables.ts` sets the layers it reads. |
+| Nothing says a panel changed size | With no `ResizeObserver` (see above) and no layout event, a popup page can't know that a list or menu grew. | A popup sized once stays that size: a menu that gains an entry, or a submenu, is cut off. | The page measures again whenever the state its content reads changes (`layoutKey` in svelte-shell's `bar-live.ts`) and asks with `shell.popup.resize`. |

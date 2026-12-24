@@ -56,7 +56,7 @@ stop     → on shutdown or last unsubscriber (polling services only)
 | -------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---- |
 | outputs  | `shell.monitors`           |                                                                                                                          | 0    |
 | surfaces |                            | `shell.surface.set_exclusive_zone`, `.set_input_region`, `.claim_edge`, `.set_keyboard_mode` (new), `.set_visible` (new) | 0–2  |
-| popups   | `shell.popup` (new)        | `shell.popup.open`, `.close`, `.toggle` → an `xdg_popup` next to an anchor (D-10)                                          | 2    |
+| popups   | `shell.popup` (new)        | `shell.popup.open`, `.close`, `.toggle`, `.resize` → an `xdg_popup` next to an anchor (D-10)                                          | 2    |
 | ui state | `ui.<key>` (shell-defined) | `ui.set`, `ui.toggle` (new)                                                                                              | 0    |
 
 ### Popups
@@ -89,13 +89,18 @@ on screen.
   `anchor` and `data` are those of the open one. Otherwise it does what `open` does.
 - **`close`** takes an optional `name` and replies `{ "ok": bool }`, `false` when that popup wasn't
   open.
+- **`resize`** takes `name`, `width` and `height` and replies `{ "ok": bool }`: `true` when it
+  resized that popup, `false` when it isn't open. Everything else about it stays, `data` included.
+  A page that has measured its content uses this rather than sending the state back with
+  `open`: a request that arrives after the popup closed or its content changed can't reopen it or
+  change its content.
 - **Errors.** A surface that doesn't exist or isn't on screen, a size out of range and a compositor
   without `xdg_wm_base` are command errors. A popup that was open stays open when the arguments are
   wrong.
 - **`shell.popup`** is `{ "open": null }` or `{ "open": { …every argument, filled in } }`. It changes
   whenever a popup opens, moves or closes, whoever caused it, and before the command's reply. A page
-  that has measured its content asks for a new size by sending the state back:
-  `open({ ...state.open, width, height })`.
+  that has measured its content asks for a new size with `resize`. (Sending the state back with
+  `open({ ...state.open, width, height })` also works, but see the note on `resize`.)
 
 It closes on its own when the user presses outside, when its parent is hidden, removed, recreated by
 a config reload, stopped after too many crashes or loses its output, and when the compositor
