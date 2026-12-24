@@ -57,6 +57,7 @@ use crate::surface_commands::{self, Change, Queued};
 use crate::surfaces::{self, OutputSlot, SurfaceConfig};
 use crate::text_input::{TextInput, bind_manager};
 use crate::timers::loop_timeout;
+use crate::wayland::Wayland;
 
 /// What every surface is made from.
 pub struct AppConfig {
@@ -98,6 +99,8 @@ pub struct App {
     struts: Struts,
     /// The popup on screen and the `shell.popup.*` commands.
     pub(crate) popups: Popups,
+    /// The compositor protocols beyond layer-shell, and their `toplevels.*` style channels.
+    pub(crate) wayland: Wayland,
 
     pub(crate) config: AppConfig,
     pub(crate) qh: QueueHandle<App>,
@@ -159,6 +162,7 @@ impl App {
         });
         let text_input_manager = bind_manager(&globals, &qh);
         let fractional = FractionalGlobals::bind(&globals, &qh);
+        let wayland = Wayland::bind(&globals, &qh);
         let display_ptr =
             NonNull::new(conn.backend().display_ptr().cast()).expect("null wl_display");
 
@@ -169,6 +173,7 @@ impl App {
             commands: Default::default(),
             struts: Struts::default(),
             popups: Popups::default(),
+            wayland,
             config,
             registry_state: RegistryState::new(&globals),
             output_state: OutputState::new(&globals, &qh),
@@ -274,6 +279,7 @@ impl App {
     pub fn register_commands(&mut self, broker: &mut Broker) -> Result<(), String> {
         surface_commands::register(broker, &self.commands).map_err(|e| e.message)?;
         struts::register(broker, &self.struts.queue).map_err(|e| e.message)?;
+        self.wayland.register(broker).map_err(|e| e.message)?;
         self.popups.register(broker).map_err(|e| e.message)
     }
 
@@ -579,7 +585,11 @@ impl App {
             // A message can close its surface, which then has to leave the bus.
             self.finish_turn();
             // A popup can also close on its own, before this call or just now.
-            let popup = self.popups.publish(broker);
+            let seat = || {
+                let keyboard = self.keyboard.as_ref().map(|(seat, _)| seat.clone());
+                keyboard.or_else(|| self.seat_state.seats().next())
+            };
+            let popup = self.popups.publish(broker) | self.wayland.pump(broker, seat);
             if self.bus_behind || !(answered || popup || self.bus.has_requests()) {
                 return;
             }
