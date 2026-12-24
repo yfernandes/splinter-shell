@@ -45,9 +45,9 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] `hello.sh` publishes an event in about 10 lines; `hello.py` also answers a command, with only the standard library
-- [ ] The test starts each through the supervisor and receives `ext.hello.greeting`
-- [ ] `cargo test -p splinter --test plugin_hello` passes
+- [x] (hello.sh and the line count dropped by the spp-scope note) `hello.sh` publishes an event in about 10 lines; `hello.py` also answers a command, with only the standard library
+- [x] The test starts each through the supervisor and receives `ext.hello.greeting`
+- [x] `cargo test -p splinter --test plugin_hello` passes
 
 ## References
 
@@ -69,6 +69,14 @@ Files:
 <!-- docket:note id=note-2026-12-21T18:17:25.167Z kind=spp-scope -->
 
 SPP planning update (docs/plugins.md). After W2-10 and W2-16. Replace the stdout-only shell script and line-count requirement with one standard-library Python exec package including plugin.toml, hello.py and the headless plugin_hello integration test. Exercise actual handshake, ready, public greeting state on ext.hello.greeting, command reply, transient event without replay, denied private access and crash/restart invalidation. Run through the real supervisor and broker with no compositor, sibling repos, Lune or Bun runner. Keep cargo test -p splinter --test plugin_hello.
+
+#### 2026-12-24 13:11 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T13:11:48.972Z kind=comment -->
+
+One Python package, examples/plugins/hello, as the spp-scope note asks. The test covers every item in that note. Checked: hello test 10 times by the agent and 5 more in review, full cargo test, fmt.
+Claude ran it on Yago's live session with a release build, 2026-12-24: greeting read, greet command answered, state updated, service running, private state not visible, clean stop.
+Edit outside the list: a pointer in docs/plugins.md.
 
 ### History
 
