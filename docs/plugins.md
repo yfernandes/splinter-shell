@@ -26,6 +26,8 @@ the SDK and fixture-based development. The config parser resolves [plugin packag
 Wave 2 hosts a **trusted executable service** with a Splinter frontend. The first
 end-to-end example is a Python package using the standard library. It must work headlessly
 before the live shell gate. This exercise replaces a separate portability spike.
+The package is [examples/plugins/hello](../examples/plugins/hello), and `tests/plugin_hello.rs` runs it
+through the supervisor and the broker.
 
 ```text
 Shell TS / Lua / ctl  →  Splinter typed broker  →  built-in services

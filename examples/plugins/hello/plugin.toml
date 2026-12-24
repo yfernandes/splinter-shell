@@ -1,0 +1,29 @@
+id = "example/hello"
+name = "Hello"
+version = "1.0.0"
+spec = 1
+optional = ["system.log@1"]
+
+[service]
+runtime = "exec"
+entry = "hello.py"
+
+# Public: shells and `splinter-shell ctl` reach these as `ext.<alias>.greeting` (state and
+# command) and `ext-event.<alias>.greeted` (transient event).
+[[provides]]
+capability = "example.hello@1"
+visibility = "public"
+state = ["greeting"]
+events = ["greeted"]
+commands = ["greet"]
+
+# Private: only this service can read `visits`. Everything else is denied.
+[[provides]]
+capability = "example.hello.private@1"
+visibility = "private"
+state = ["visits"]
+
+[[setting]]
+key = "greeting"
+type = "string"
+default = "hello"
