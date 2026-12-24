@@ -1,14 +1,14 @@
 ---
 id: w2-09-plugin-identity-in-the-broker
 title: W2-09 Plugin identity in the broker
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w2-surfaces-ext, c2, ipc]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -67,6 +67,9 @@ Files:
 
 ### Commits
 
+- `0244f6ef851b` fix(w2-09): publish nothing for a service closed by its own ready
+<!-- docket:commit hash=0244f6ef851beb529315105be49f4dffb1c2c4ba -->
+
 ### Implementation Notes
 
 #### 2026-12-21 18:17 UTC — spp-scope — codex
@@ -110,5 +113,8 @@ Correction to the note above: Docket needs every box ticked to close, so the rep
 
 - 2026-12-24T11:24:45.046Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T11:24:45.046Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
