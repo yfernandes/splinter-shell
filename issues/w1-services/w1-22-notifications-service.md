@@ -1,11 +1,11 @@
 ---
 id: w1-22-notifications-service
 title: W1-22 Notifications service
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w1-services, c2, live-session, services]
 created_at: 2026-12-17
 closed_at: null
@@ -98,5 +98,8 @@ Unblocked, supersedes the earlier note. Decided by Yago 2026-12-21, done in 25da
 
 - 2026-12-17T02:54:00.844Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:00.844Z -->
+
+- 2026-12-24T01:49:25.788Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T01:49:25.788Z -->
 
 <!-- docket:task-log:end -->

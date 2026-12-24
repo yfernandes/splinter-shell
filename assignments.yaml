@@ -1210,3 +1210,15 @@
   claimed_at: 2026-12-24T01:45:22.825Z
   lease_until: 2026-12-24T06:45:22.817Z
   released_at: null
+- task_id: w1-22-notifications-service
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w1-22
+  branch: w1-22-notifications-service
+  claim_id: af44b50b-85f6-4cd2-a7a3-1080a0046741
+  base_commit: 41d7621cdb6da9c487bf76a3cc76b6790cba930c
+  claimed_at: 2026-12-24T01:49:25.788Z
+  lease_until: 2026-12-24T06:49:25.773Z
+  released_at: null
