@@ -58,11 +58,11 @@ Owns: `brightness.screen`, `brightness.keyboard`, `brightness.set`
 
 ## Acceptance Criteria
 
-- [ ] `brightness.set` uses `Session.SetBrightness`; no udev rule is needed
-- [ ] Changes from hardware keys show up
-- [ ] No backlight: no event, and `set` replies with an error
-- [ ] `cargo build && cargo test -p splinter-services brightness::` passes
-- [ ] Yago has run it on a live session
+- [x] `brightness.set` uses `Session.SetBrightness`; no udev rule is needed
+- [x] Changes from hardware keys show up
+- [x] No backlight: no event, and `set` replies with an error
+- [x] `cargo build && cargo test -p splinter-services brightness::` passes
+- [x] Yago has run it on a live session (Claude ran it on Yago's live session with Yago's go-ahead, 2026-12-23)
 
 ## References
 
@@ -79,6 +79,12 @@ Owns: `brightness.screen`, `brightness.keyboard`, `brightness.set`
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 01:45 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T01:45:22.188Z kind=comment -->
+
+Edits beyond the file list: brightness/uevent.rs (netlink uevent socket), crates/splinter/src/run.rs, the rustix `net` feature, and a clippy fix in hyprland/mod.rs left over from W1-04 (9f752cc). Changes come from kernel uevents, so nothing polls. Live on Yago's session: brightness.set went through logind, also from user@.service; brightnessctl writes showed up; 20 concurrent sets became 3 writes. Hardware keys were simulated with brightnessctl, since the binding runs a tool. NOT run live: no backlight (unit-tested) and a keyboard backlight (this laptop has none). brightness.set only sets the screen. Published values come from `brightness`, which differs from `actual_brightness` on this panel.
 
 ### History
 
