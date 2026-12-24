@@ -54,6 +54,8 @@ const OBJECT_MANAGER_PATH: &str = "/org/freedesktop";
 
 /// How long one scan request gets. NetworkManager answers at once; this is for a stuck one.
 const CALL_TIMEOUT: Duration = Duration::from_secs(5);
+/// How long the first read of all objects gets, before the session fails and is retried.
+const READ_TIMEOUT: Duration = Duration::from_secs(10);
 /// How long a burst of changes is gathered before it is published. Started by the first change.
 const SETTLE: Duration = Duration::from_millis(100);
 /// The same for a change of signal strength alone. Strength never stops moving by a point or two
@@ -319,7 +321,10 @@ async fn session(
         .build()
         .await?;
     let mut model = Model::default();
-    for (path, interfaces) in manager.get_managed_objects().await? {
+    let objects_now = timeout(READ_TIMEOUT, manager.get_managed_objects())
+        .await
+        .map_err(|_| Error::Failure("NetworkManager did not list its objects in time".into()))??;
+    for (path, interfaces) in objects_now {
         for (interface, props) in interfaces {
             model.apply(path.as_str(), interface.as_str(), &props);
         }
