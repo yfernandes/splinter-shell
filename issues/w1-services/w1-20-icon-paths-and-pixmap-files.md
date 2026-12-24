@@ -47,11 +47,11 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] `freedesktop-icons` lookup with a cache; absolute paths pass through
-- [ ] ARGB32 big-endian pixmaps become PNG files named by content hash under `$XDG_CACHE_HOME/<app_id>/`
-- [ ] The byte-order test from `notifications/types.zig` is ported
-- [ ] Tests use a temporary theme and cache directory
-- [ ] `cargo test -p splinter-services icons::` passes
+- [x] `freedesktop-icons` lookup with a cache; absolute paths pass through
+- [x] ARGB32 big-endian pixmaps become PNG files named by content hash under `$XDG_CACHE_HOME/<app_id>/`
+- [x] The byte-order test from `notifications/types.zig` is ported
+- [x] Tests use a temporary theme and cache directory
+- [x] `cargo test -p splinter-services icons::` passes
 
 ## References
 
@@ -67,6 +67,12 @@ Files:
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 01:24 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T01:24:23.351Z kind=comment -->
+
+PNGs go to <cache dir>/pixmaps/<hash>.png, pruned to 512 files and 64 MiB. Everything blocks: call through spawn_blocking. Theme lookups return PNG or SVG only. The theme comes from GTK's settings.ini, because freedesktop-icons' own helper runs gsettings and returns a display name. A theme installed after the first lookup is seen after a restart; an icon added to a known theme is found within 30 s. The crate's system theme lookup is only smoke-tested, since its paths are process-wide statics. file:// URIs are not percent-decoded: W1-22 adds that.
 
 ### History
 
