@@ -56,12 +56,31 @@ Owns: `screen.captured`, `screen.capture_failed`, `screen.capture`
 
 ## Acceptance Criteria
 
-- [ ] Output and region captures match the zig args
-- [ ] The file is written off the main thread
-- [ ] Failures publish `screen.capture_failed` with a reason
-- [ ] Correct on a scaled output
-- [ ] `cargo build && cargo test -p splinter-ui screencopy::` passes
+- [x] Output and region captures match the zig args
+- [x] The file is written off the main thread
+- [x] Failures publish `screen.capture_failed` with a reason
+- [x] Correct on a scaled output
+- [x] `cargo build && cargo test -p splinter-ui screencopy::` passes
 - [ ] Yago has run it on a live session
+
+## Steps for Yago
+
+Merged on 2026-12-24. Claude tested it only in a private sandbox, because a capture shows your real screen. About 2 minutes, after `cargo build`.
+
+```sh
+B=~/Projects/personal/incubating/caelestia-zig/splinter/target/debug/splinter-shell
+D=$(mktemp -d); echo 'export function start() {} export function dispatch() {}' > $D/app.js
+printf 'app_id = "splinter-cap"\nui = "app.js"\nrenderer = "cpu"\n[surfaces.bar]\nlayer = "top"\nanchor = ["left", "right", "top"]\nheight = 24\nvisible = false\n' > $D/shell.toml
+$B $D > $D/log 2>&1 &
+sleep 2; $B ctl --app-id splinter-cap cmd screen.capture "{\"path\":\"$D/full.png\"}"
+$B ctl --app-id splinter-cap cmd screen.capture "{\"path\":\"$D/part.png\",\"region\":{\"x\":0,\"y\":0,\"width\":400,\"height\":300}}"
+sleep 2; xdg-open $D/full.png; xdg-open $D/part.png
+```
+
+1. `full.png` is the whole screen, sharp, with the right colours. `part.png` is its top left corner.
+2. Clean up: `kill %1`, then delete the folder that `echo $D` prints.
+
+Then tick the last box and run `./task close w3-07-screen-capture --commit dc94dc1`.
 
 ## References
 
@@ -78,6 +97,12 @@ Owns: `screen.captured`, `screen.capture_failed`, `screen.capture`
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 22:50 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T22:50:25.797Z kind=comment -->
+
+Merged. Tested only in the sandbox: full output, region, scale 1.5, 1.6 and 2, rotation, second output, cursor, two at once, shutdown during a capture. While locked, Hyprland returns the lock surface. Differs from zig: never overwrites, needs an absolute or ~/ path, at most 2 at once, and the default file is in XDG_RUNTIME_DIR (RAM; the caller deletes it). A capture without a frame fails after 15 s. Not verified: a compositor without the protocol, and what the DPMS test showed (the agent's second report was lost; the limit is covered by unit tests). Beyond the file list: app.rs, Cargo.toml, docs/services.md. Evidence: full workspace tests green on the merged tree, screencopy tests 10/10. Commits dc94dc1, 0ed4f6b.
 
 ### History
 
