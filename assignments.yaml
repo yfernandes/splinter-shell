@@ -1786,3 +1786,15 @@
   claimed_at: 2026-12-24T22:34:56.656Z
   lease_until: 2026-12-25T03:34:56.649Z
   released_at: 2026-12-24T23:00:35.682Z
+- task_id: w4-05-first-bar-guide
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w4-05
+  branch: w4-05-first-bar-guide
+  claim_id: 8dd1f1a9-63e0-4a52-aab3-bec6c0d4fbab
+  base_commit: 08161f39e12922490192ef6ef5075e984938b0e8
+  claimed_at: 2026-12-24T23:00:46.683Z
+  lease_until: 2026-12-25T04:00:46.676Z
+  released_at: null
