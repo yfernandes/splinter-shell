@@ -54,12 +54,12 @@ Owns: `shell.popup.open`, `shell.popup.close`, `shell.popup.toggle`
 
 ## Acceptance Criteria
 
-- [ ] The commands take a surface name from `shell.toml` and an anchor rect
-- [ ] Clicking outside closes the popup
-- [ ] A popup closes when its parent surface goes away
-- [ ] Opening an already open popup moves it
-- [ ] `cargo test -p splinter-ui popup::` passes
-- [ ] Yago has run it on a live session
+- [x] The commands take a surface name from `shell.toml` and an anchor rect
+- [x] Clicking outside closes the popup
+- [x] A popup closes when its parent surface goes away
+- [x] Opening an already open popup moves it
+- [x] `cargo test -p splinter-ui popup::` passes
+- [x] Yago has run it on a live session (Claude ran it on Yago's live session, real bar on eDP-1, with Yago's go-ahead, synthetic input, 2026-12-24)
 
 ## References
 
@@ -75,6 +75,16 @@ Owns: `shell.popup.open`, `shell.popup.close`, `shell.popup.toggle`
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 13:26 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T13:26:11.847Z kind=comment -->
+
+Splinter 4014589, svelte-shell d8b1af1. Replaces the W2-01 prototype; SPLINTER_POPUP is gone. Checked: full cargo test with master merged, popup tests 11 times by the agent and 5 in review, svelte-shell check and build.
+Live on the real bar, Hyprland 0.57.2: one click switches icons, same icon closes, outside press closes, Escape closes and the window gets the keyboard back, typing works in a text field (test shell).
+Keyboard: the popup's `keyboard` mode is applied to the parent's layer surface while it is open and its keys go to the popup. on_demand needs the pointer on the parent or popup first; exclusive gives it at once.
+Limits: a press on the shell's own surfaces, such as an empty part of the bar, does not close the popup; no nested popups; from a parent that reserves no space, switching icons takes two clicks. Not tested: a real mouse and keyboard, fcitx5 in a popup, other compositors.
+Edits beyond the list: app.rs, surface.rs, generated types and bundles, docs, svelte-shell.
 
 ### History
 
