@@ -1,14 +1,14 @@
 ---
 id: w3-13-greetd-reducer
 title: W3-13 Greetd reducer
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w3-parity, c1, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -63,6 +63,9 @@ Files:
 
 ### Commits
 
+- `b189d3507dfb` feat(w3-13): greetd login reducer
+<!-- docket:commit hash=b189d3507dfbff090dd8fdc77fde92d2f02b680d -->
+
 ### Implementation Notes
 
 #### 2026-12-24 19:10 UTC — comment — claude
@@ -81,5 +84,8 @@ Files:
 
 - 2026-12-24T18:53:49.984Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T18:53:49.984Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->

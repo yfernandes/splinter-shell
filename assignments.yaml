@@ -1583,7 +1583,7 @@
   lease_until: 2026-12-24T23:49:10.511Z
   released_at: null
 - task_id: w3-13-greetd-reducer
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1593,4 +1593,4 @@
   base_commit: 81f4eee608b82112d780495b1743c2a5f6f60f55
   claimed_at: 2026-12-24T18:53:49.984Z
   lease_until: 2026-12-24T23:53:49.970Z
-  released_at: null
+  released_at: 2026-12-24T19:10:13.588Z
