@@ -1,11 +1,11 @@
 ---
 id: w2-01-port-02-bar-popouts
 title: W2-01 PORT-02 Bar popouts
-status: in-progress
+status: open
 priority: P2
-owner: claude
-owner_type: agent
-agent_id: claude
+owner: human
+owner_type: human
+agent_id: null
 tags: [w2-surfaces-ext, c3, live-session, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -91,5 +91,8 @@ Not reliable: idle wakeups (0 to 5 per second in every mode, machine busy). Not 
 
 - 2026-12-24T11:24:44.927Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T11:24:44.927Z -->
+
+- 2026-12-24T12:37:22.911Z — claude released task
+<!-- docket:event id=release-2026-12-24T12:37:22.911Z -->
 
 <!-- docket:task-log:end -->

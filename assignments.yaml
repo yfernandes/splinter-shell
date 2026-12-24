@@ -1307,7 +1307,7 @@
   lease_until: 2026-12-24T08:19:43.785Z
   released_at: 2026-12-24T03:40:59.306Z
 - task_id: w2-01-port-02-bar-popouts
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1317,7 +1317,7 @@
   base_commit: 726e4cc10f1a67ca203873bcbf910b7f60dc8b52
   claimed_at: 2026-12-24T11:24:44.927Z
   lease_until: 2026-12-24T16:24:44.921Z
-  released_at: null
+  released_at: 2026-12-24T12:37:22.911Z
 - task_id: w2-09-plugin-identity-in-the-broker
   status: released
   owner: claude
