@@ -1,7 +1,7 @@
 ---
 id: w4-02-npm-package-contents
 title: W4-02 NPM package contents
-status: open
+status: needs-info
 priority: P2
 owner: human
 owner_type: human
@@ -93,5 +93,8 @@ Merged with W4-04. test:pack installs the packed tarballs in fresh projects: SDK
 
 - 2026-12-24T23:00:35.623Z — claude released task
 <!-- docket:event id=release-2026-12-24T23:00:35.623Z -->
+
+- 2026-12-24T23:00:35.732Z — task triaged open -> needs-info
+<!-- docket:event id=triage-2026-12-24T23:00:35.732Z -->
 
 <!-- docket:task-log:end -->
