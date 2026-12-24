@@ -1379,7 +1379,7 @@
   lease_until: 2026-12-24T16:52:01.592Z
   released_at: 2026-12-24T12:16:20.060Z
 - task_id: w2-11-hello-plugin-example
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1389,7 +1389,7 @@
   base_commit: e690c58722f33d90718a6c9cbd2b513caf2727b4
   claimed_at: 2026-12-24T12:49:02.256Z
   lease_until: 2026-12-24T17:49:02.247Z
-  released_at: null
+  released_at: 2026-12-24T13:11:49.099Z
 - task_id: d-10-popup-protocol
   status: released
   owner: claude

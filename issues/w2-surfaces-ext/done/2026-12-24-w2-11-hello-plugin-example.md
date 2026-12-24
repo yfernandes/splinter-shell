@@ -1,14 +1,14 @@
 ---
 id: w2-11-hello-plugin-example
 title: W2-11 Hello plugin example
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w2-surfaces-ext, c1, docs]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -62,6 +62,9 @@ Files:
 
 ### Commits
 
+- `a2c92cbc99d3` feat(w2-11): add the hello plugin example and its headless test
+<!-- docket:commit hash=a2c92cbc99d3419482e61d0390d1af5db3b7d30e -->
+
 ### Implementation Notes
 
 #### 2026-12-21 18:17 UTC — spp-scope — codex
@@ -88,5 +91,8 @@ Edit outside the list: a pointer in docs/plugins.md.
 
 - 2026-12-24T12:49:02.256Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T12:49:02.256Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
