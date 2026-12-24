@@ -44,9 +44,9 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] Goes from an empty directory to a bar with live workspaces
-- [ ] Every snippet comes from the finished code, which builds
-- [ ] Names the Blitz limits an author meets first
+- [x] Goes from an empty directory to a bar with live workspaces
+- [x] Every snippet comes from the finished code, which builds
+- [x] Names the Blitz limits an author meets first
 - [ ] `cd docs/guide/first-bar && bun install && bun run typecheck && bun run build` passes
 - [ ] Yago has run it on a live session
 
@@ -64,6 +64,12 @@ Files:
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 23:18 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T23:18:05.522Z kind=comment -->
+
+Merged (9088bd8). scripts/check-guide.ts (in bun run test) proves every snippet against the finished code; test:pack typechecks and builds it against packed tarballs. Followed in the private sandbox from an empty directory, two outputs, clicks. The edits of steps 4 and 5 were not typed one by one, and the SPLINTER_DEV reload was only tested with the template, not with this guide. The bun install criterion waits for npm (W4-07); the guide has the workaround. Beyond the file list: scripts/, package.json, README link.
 
 ### History
 
