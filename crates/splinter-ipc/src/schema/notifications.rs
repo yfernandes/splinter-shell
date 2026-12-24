@@ -3,16 +3,19 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::{CommandSpec, EventSpec, command, ephemeral};
+use super::{CommandSpec, EventSpec, command, ephemeral, event};
 
 pub(super) const EVENTS: &[EventSpec] = &[
     ephemeral::<NotificationPosted>("notifications.posted"),
     ephemeral::<NotificationClosed>("notifications.closed"),
+    event::<NotificationDnd>("notifications.dnd"),
 ];
 
 pub(super) const COMMANDS: &[CommandSpec] = &[
     command::<NotificationInvokeArgs, NotificationCommandReply>("notifications.invoke"),
     command::<NotificationCloseArgs, NotificationCommandReply>("notifications.close"),
+    command::<NotificationSetDndArgs, NotificationCommandReply>("notifications.set_dnd"),
+    command::<NotificationClearArgs, NotificationCommandReply>("notifications.clear"),
 ];
 
 /// Interactive action button on a desktop notification.
@@ -100,7 +103,31 @@ pub struct NotificationCloseArgs {
     pub id: u32,
 }
 
-/// Reply for `notifications.invoke` and `notifications.close`.
+/// Do-not-disturb flag published on `notifications.dnd`.
+///
+/// The service only keeps the flag. It does not hold back `notifications.posted`; the shell
+/// decides what to show while it is set.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct NotificationDnd {
+    /// Whether do not disturb is on.
+    pub enabled: bool,
+}
+
+/// Arguments for `notifications.set_dnd`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct NotificationSetDndArgs {
+    /// The new value of the flag.
+    pub enabled: bool,
+}
+
+/// Arguments for `notifications.clear`: none.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct NotificationClearArgs {}
+
+/// Reply for `notifications.invoke`, `.close`, `.set_dnd` and `.clear`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 #[ts(optional_fields = nullable)]
@@ -207,7 +234,12 @@ mod tests {
             ErrorCode::InvalidPayload
         );
 
-        for cmd in ["notifications.invoke", "notifications.close"] {
+        for cmd in [
+            "notifications.invoke",
+            "notifications.close",
+            "notifications.set_dnd",
+            "notifications.clear",
+        ] {
             for reply in [
                 json!({ "ok": true }),
                 json!({ "ok": true, "error": null }),
@@ -222,5 +254,41 @@ mod tests {
                 ErrorCode::InvalidPayload
             );
         }
+    }
+
+    #[test]
+    fn notifications_dnd_validates_and_rejects_invalid() {
+        assert!(validate_event("notifications.dnd", &json!({ "enabled": true })).is_ok());
+        for bad in [
+            json!({}),
+            json!({ "enabled": "yes" }),
+            json!({ "enabled": true, "extra": 1 }),
+        ] {
+            assert_eq!(
+                validate_event("notifications.dnd", &bad).unwrap_err().code,
+                ErrorCode::InvalidPayload
+            );
+        }
+        assert!(!crate::schema::is_ephemeral("notifications.dnd"));
+    }
+
+    #[test]
+    fn dnd_and_clear_commands_validate_args() {
+        assert!(validate_command("notifications.set_dnd", &json!({ "enabled": false })).is_ok());
+        for bad in [json!({}), json!({ "enabled": 1 }), json!({ "enabled": true, "x": 0 })] {
+            assert_eq!(
+                validate_command("notifications.set_dnd", &bad)
+                    .unwrap_err()
+                    .code,
+                ErrorCode::InvalidPayload
+            );
+        }
+        assert!(validate_command("notifications.clear", &json!({})).is_ok());
+        assert_eq!(
+            validate_command("notifications.clear", &json!({ "id": 1 }))
+                .unwrap_err()
+                .code,
+            ErrorCode::InvalidPayload
+        );
     }
 }

@@ -1,10 +1,12 @@
 //! Pure state reducer for desktop notifications.
 
 use std::fmt;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use splinter_ipc::schema::notifications::{
-    NotificationAction, NotificationClosed, NotificationCommandReply, NotificationImage,
-    NotificationPosted,
+    NotificationAction, NotificationClosed, NotificationCommandReply, NotificationDnd,
+    NotificationImage, NotificationPosted,
 };
 
 /// Default expiration timeout in milliseconds when a notification specifies a negative timeout.
@@ -12,6 +14,26 @@ pub const DEFAULT_EXPIRE_TIMEOUT_MS: u64 = 5000;
 
 /// Most notifications kept at once, as in zig-shell. A new one past this closes the oldest.
 pub const MAX_NOTIFICATIONS: usize = 64;
+
+/// The do-not-disturb flag. Clones share it, so the service can be given one when it is declared
+/// and keep the value when a lost bus makes the runtime start the run again.
+#[derive(Debug, Clone, Default)]
+pub struct DndFlag(Arc<AtomicBool>);
+
+impl DndFlag {
+    /// The current value as the `notifications.dnd` payload.
+    pub fn snapshot(&self) -> NotificationDnd {
+        NotificationDnd {
+            enabled: self.0.load(Ordering::Relaxed),
+        }
+    }
+
+    /// Sets the flag. Returns the new snapshot only when the value changed, which is when to
+    /// publish.
+    pub fn set(&self, enabled: bool) -> Option<NotificationDnd> {
+        (self.0.swap(enabled, Ordering::Relaxed) != enabled).then_some(NotificationDnd { enabled })
+    }
+}
 
 /// Result of [`NotificationStore::notify`].
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -239,6 +261,22 @@ impl NotificationStore {
             id,
             reason: reason.as_str().to_owned(),
         })
+    }
+
+    /// Closes and removes every notification with `reason`, in id order.
+    pub fn clear(&mut self, reason: CloseReason) -> Vec<NotificationClosed> {
+        let mut ids: Vec<u32> = self
+            .entries
+            .drain(..)
+            .map(|entry| entry.posted.id)
+            .collect();
+        ids.sort_unstable();
+        ids.into_iter()
+            .map(|id| NotificationClosed {
+                id,
+                reason: reason.as_str().to_owned(),
+            })
+            .collect()
     }
 
     /// Validates that `id` exists and defines `action`, leaving the notification open.
@@ -602,5 +640,44 @@ mod tests {
         assert_eq!(notified.evicted.map(|closed| closed.id), Some(first.id));
         assert_eq!(store.len(), MAX_NOTIFICATIONS);
         assert!(store.get(first.id).is_none());
+    }
+
+    #[test]
+    fn dnd_reports_only_a_change() {
+        let flag = DndFlag::default();
+        assert!(!flag.snapshot().enabled);
+        assert_eq!(flag.set(false), None);
+        assert_eq!(flag.set(true), Some(NotificationDnd { enabled: true }));
+        assert_eq!(flag.set(true), None);
+        // A clone is the same flag: this is how a restarted run keeps it.
+        let again = flag.clone();
+        assert!(again.snapshot().enabled);
+        assert_eq!(again.set(false), Some(NotificationDnd { enabled: false }));
+        assert!(!flag.snapshot().enabled);
+    }
+
+    #[test]
+    fn clear_closes_everything_in_id_order_as_dismissed() {
+        let mut store = NotificationStore::new();
+        assert!(store.clear(CloseReason::Dismissed).is_empty());
+        for summary in ["a", "b", "c"] {
+            store.notify(sample_input(summary), 0);
+        }
+        // Replacing keeps the id; closing one leaves a gap.
+        let mut replace = sample_input("b2");
+        replace.replaces_id = 2;
+        store.notify(replace, 0);
+        store.close(1, CloseReason::Closed);
+        store.notify(sample_input("d"), 0);
+
+        let closed = store.clear(CloseReason::Dismissed);
+        let ids: Vec<u32> = closed.iter().map(|c| c.id).collect();
+        assert_eq!(ids, [2, 3, 4]);
+        assert!(closed.iter().all(|c| c.reason == "dismissed"));
+        assert!(store.is_empty());
+        assert_eq!(store.next_deadline(), None);
+        assert!(store.clear(CloseReason::Dismissed).is_empty());
+        // Ids keep counting: a new notification never reuses a cleared one at once.
+        assert_eq!(store.notify(sample_input("e"), 0).posted.id, 5);
     }
 }
