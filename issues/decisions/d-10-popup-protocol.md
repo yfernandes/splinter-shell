@@ -25,7 +25,7 @@ Tasks waiting at `needs-info`:
 
 Decide: Popups.
 
-Recommendation from the roadmap: Decided by PORT-02: `xdg_popup` on the layer surface if Blitz clips right, else a layer surface.
+**Decided by Yago, 2026-12-24:** `xdg_popup` on the layer surface without a grab, plus a transparent layer surface per output that catches presses outside.
 
 ## Model routing
 
@@ -43,8 +43,8 @@ Recommendation from the roadmap: Decided by PORT-02: `xdg_popup` on the layer su
 
 ## Acceptance Criteria
 
-- [ ] The decision is recorded in `docs/roadmap.md` and in the specs listed below
-- [ ] The waiting tasks are updated if the decision differs from the recommendation, then triaged out of `needs-info`
+- [x] The decision is recorded in `docs/roadmap.md` and in the specs listed below
+- [x] The waiting tasks are updated if the decision differs from the recommendation, then triaged out of `needs-info`
 
 ## References
 

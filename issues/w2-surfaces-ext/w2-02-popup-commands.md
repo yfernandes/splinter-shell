@@ -15,7 +15,7 @@ closed_at: null
 
 After: [W2-01](../w2-surfaces-ext/w2-01-port-02-bar-popouts.md) PORT-02 Bar popouts
 
-Waits on open decision: [D-10](../decisions/d-10-popup-protocol.md) Popup protocol. Stays at `needs-info` until it closes.
+Decided: [D-10](../decisions/done/2026-12-24-d-10-popup-protocol.md) `xdg_popup` without a grab, over a layer surface that catches presses outside.
 
 Port from:
 
