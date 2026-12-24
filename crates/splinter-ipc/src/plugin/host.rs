@@ -14,13 +14,17 @@ use serde_json::{Map, Value, json};
 
 use super::codec::{Code, DecodeFailure, Kind, Line, Message, SppError, decode_line};
 use super::key::{
-    self, BUS_DROPPED, Capability, bus_service_channel, bus_service_key, config_key, ext_channel,
-    split_bus_service_key, split_plugin_key,
+    self, BUS_DROPPED, Capability, bus_service_channel, bus_service_key, config_key,
+    export_channel, ext_channel, split_bus_service_key, split_plugin_key,
 };
 use super::{HostInfo, InstanceToken, Limits, PluginPackage, Time, Visibility, majors_by_name};
 use crate::broker::{Broker, RemoteCall, RequestId};
 use crate::envelope::{ErrorCode, ErrorPayload};
 use crate::interest::{Edge, OwnerWatch, Transition};
+use crate::schema::plugins::{
+    PluginCrashReason, PluginKeyKind, PluginServiceState, PluginServiceStatus, PluginState,
+    PluginsResolveArgs, PluginsResolveReply, RESOLVE,
+};
 
 /// One live connection (one service instance). Never reused.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -51,7 +55,7 @@ impl CloseReason {
 }
 
 /// Something the process layer must do.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Clone, PartialEq)]
 pub enum Action {
     /// Close this connection and stop the process.
     Close {
@@ -72,6 +76,23 @@ pub enum Action {
         /// Arguments, absent preserved.
         payload: Option<Value>,
     },
+}
+
+impl fmt::Debug for Action {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Close { conn, reason } => f
+                .debug_struct("Close")
+                .field("conn", conn)
+                .field("reason", reason)
+                .finish(),
+            Self::HostCall { call, conn, .. } => f
+                .debug_struct("HostCall")
+                .field("call", call)
+                .field("conn", conn)
+                .finish_non_exhaustive(),
+        }
+    }
 }
 
 /// Why a service is being stopped (`stop.reason`).
@@ -98,8 +119,8 @@ impl StopReason {
     }
 }
 
-/// Who is reading, for access checks. Frontend association is the host's decision (W2-16);
-/// `hello.for` never produces [`Consumer::Associated`].
+/// Who is reading, for access checks. Every typed-bus client is [`Consumer::Public`]: nothing
+/// associates a frontend yet, and `hello.for` never produces [`Consumer::Associated`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Consumer<'a> {
     /// Another plugin's service, by id.
@@ -111,10 +132,12 @@ pub enum Consumer<'a> {
 }
 
 /// A watcher-count edge on one of a plugin's exported channels.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Demand {
     /// Plugin id.
     pub plugin: String,
+    /// Whether `key` is state or an event.
+    pub kind: PluginKeyKind,
     /// Local key the channel exports.
     pub key: String,
     /// Typed-bus channel.
@@ -123,6 +146,17 @@ pub struct Demand {
     pub edge: Edge,
     /// Set when this is also the plugin's first watched channel or last watched one.
     pub plugin_edge: Option<Edge>,
+}
+
+impl fmt::Debug for Demand {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Demand")
+            .field("plugin", &self.plugin)
+            .field("kind", &self.kind)
+            .field("edge", &self.edge)
+            .field("plugin_edge", &self.plugin_edge)
+            .finish_non_exhaustive()
+    }
 }
 
 /// Why a package was refused.
@@ -172,19 +206,16 @@ pub enum OpenError {
 /// Result of a successful [`PluginHost::add_plugin`].
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Registered {
-    /// Public keys that cannot be a typed-bus channel (mixed case, odd characters). They work
-    /// between plugins but are not projected to `ext.<alias>.*`.
+    /// Public keys that cannot be a typed-bus channel (mixed case, odd characters), so they are
+    /// not under `ext.<alias>.*`. Clients reach them through `plugins.resolve`. Don't log them:
+    /// key names can be sensitive.
     pub unprojected: Vec<String>,
 }
 
 /// Wraps a state value for the typed bus, where an envelope has no way to say "absent".
-///
-/// W2-16 may replace this one function; nothing else depends on the shape.
+/// The shape is [`PluginState`].
 pub fn project_state(value: Option<&Value>) -> Value {
-    match value {
-        Some(v) => json!({ "present": true, "value": v }),
-        None => json!({ "present": false }),
-    }
+    serde_json::to_value(PluginState::from(value.cloned())).unwrap_or_default()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -199,7 +230,7 @@ enum Phase {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Outcome {
     Stopped,
-    Crashed(&'static str),
+    Crashed(PluginCrashReason),
 }
 
 /// A message waiting for a service.
@@ -282,7 +313,8 @@ pub struct PluginHost {
     actions: VecDeque<Action>,
     ops: VecDeque<BrokerOp>,
     command_channels: BTreeMap<String, (String, String)>,
-    exported: BTreeMap<String, (String, String)>,
+    /// Declared channel to the plugin id, kind and local key it exports.
+    exported: BTreeMap<String, (String, PluginKeyKind, String)>,
     demand: OwnerWatch,
 }
 
@@ -337,7 +369,7 @@ impl PluginHost {
             calls: BTreeMap::new(),
             broker_calls: BTreeMap::new(),
             actions: VecDeque::new(),
-            ops: VecDeque::new(),
+            ops: VecDeque::from([BrokerOp::RegisterCommand(RESOLVE.to_owned())]),
             command_channels: BTreeMap::new(),
             exported: BTreeMap::new(),
             demand: OwnerWatch::new(),
@@ -405,41 +437,34 @@ impl PluginHost {
             channel: bus_service_channel(&alias),
             transient: false,
         });
-        for local in &plugin.public_state {
-            match ext_channel(&alias, local) {
-                Some(channel) => {
-                    self.ops.push_back(BrokerOp::Declare {
-                        channel: channel.clone(),
-                        transient: false,
-                    });
+        let kinds = [
+            (PluginKeyKind::State, &plugin.public_state),
+            (PluginKeyKind::Event, &plugin.public_events),
+            (PluginKeyKind::Command, &plugin.public_commands),
+        ];
+        for (kind, keys) in kinds {
+            for local in keys {
+                if ext_channel(&alias, local).is_none() {
+                    registered.unprojected.push(local.clone());
+                }
+                let channel = export_channel(kind, &alias, local);
+                if kind == PluginKeyKind::Command {
+                    self.command_channels
+                        .insert(channel, (id.clone(), local.clone()));
+                    continue;
+                }
+                self.ops.push_back(BrokerOp::Declare {
+                    channel: channel.clone(),
+                    transient: kind == PluginKeyKind::Event,
+                });
+                if kind == PluginKeyKind::State {
                     self.ops.push_back(BrokerOp::Publish {
                         channel: channel.clone(),
                         payload: project_state(None),
                     });
-                    self.exported.insert(channel, (id.clone(), local.clone()));
                 }
-                None => registered.unprojected.push(local.clone()),
-            }
-        }
-        for local in &plugin.public_events {
-            match ext_channel(&alias, local) {
-                Some(channel) => {
-                    self.ops.push_back(BrokerOp::Declare {
-                        channel: channel.clone(),
-                        transient: true,
-                    });
-                    self.exported.insert(channel, (id.clone(), local.clone()));
-                }
-                None => registered.unprojected.push(local.clone()),
-            }
-        }
-        for local in &plugin.public_commands {
-            match ext_channel(&alias, local) {
-                Some(channel) => {
-                    self.command_channels
-                        .insert(channel, (id.clone(), local.clone()));
-                }
-                None => registered.unprojected.push(local.clone()),
+                self.exported
+                    .insert(channel, (id.clone(), kind, local.clone()));
             }
         }
         self.aliases.insert(alias, id.clone());
@@ -462,7 +487,7 @@ impl PluginHost {
         let owned: Vec<String> = self
             .exported
             .iter()
-            .filter(|(_, (pid, _))| pid == id)
+            .filter(|(_, (pid, _, _))| pid == id)
             .map(|(c, _)| c.clone())
             .collect();
         for channel in owned {
@@ -522,7 +547,7 @@ impl PluginHost {
             },
         );
         self.active.insert(id.to_owned(), conn);
-        self.set_status(id, "starting", None);
+        self.set_status(id, PluginServiceState::Starting, None);
         Ok(conn)
     }
 
@@ -697,7 +722,7 @@ impl PluginHost {
         match c.phase {
             Phase::Closed => {}
             Phase::Stopping => self.end(conn, Outcome::Stopped),
-            _ => self.end(conn, Outcome::Crashed("exit")),
+            _ => self.end(conn, Outcome::Crashed(PluginCrashReason::Exit)),
         }
         self.conns.remove(&conn);
     }
@@ -732,7 +757,7 @@ impl PluginHost {
             Message::new(Kind::Stop).with_payload(Some(json!({ "reason": reason.as_str() }))),
             false,
         );
-        self.set_status(&plugin, "stopping", None);
+        self.set_status(&plugin, PluginServiceState::Stopping, None);
     }
 
     /// Sends `suspend` to every running service.
@@ -819,10 +844,10 @@ impl PluginHost {
         }
         let (id, local) = split_plugin_key(key)?;
         let plugin = self.plugins.get(id)?;
-        if !plugin.public_state.contains(local) {
-            return None;
-        }
-        ext_channel(&plugin.pkg.alias, local)
+        plugin
+            .public_state
+            .contains(local)
+            .then(|| export_channel(PluginKeyKind::State, &plugin.pkg.alias, local))
     }
 
     /// Writes or removes a key, notifying watchers and the typed bus. Deep-equal writes and
@@ -856,14 +881,19 @@ impl PluginHost {
         }
     }
 
-    fn set_status(&mut self, id: &str, state: &str, reason: Option<&str>) {
-        let mut map = Map::new();
-        map.insert("state".into(), Value::from(state));
-        map.insert("since".into(), Value::from(self.clock.as_millis() as u64));
-        if let Some(reason) = reason {
-            map.insert("reason".into(), Value::from(reason));
-        }
-        self.set_key(&bus_service_key(id), Some(Value::Object(map)));
+    fn set_status(
+        &mut self,
+        id: &str,
+        state: PluginServiceState,
+        reason: Option<PluginCrashReason>,
+    ) {
+        let status = PluginServiceStatus {
+            state,
+            since: self.clock.as_millis() as u64,
+            reason,
+        };
+        let value = serde_json::to_value(status).unwrap_or_default();
+        self.set_key(&bus_service_key(id), Some(value));
     }
 
     // ---- queues ---------------------------------------------------------------------------
@@ -916,8 +946,8 @@ impl PluginHost {
 
     fn fail(&mut self, conn: ConnId, reason: CloseReason) {
         let outcome = match reason {
-            CloseReason::StartTimeout => Outcome::Crashed("start_timeout"),
-            CloseReason::Overloaded => Outcome::Crashed("overloaded"),
+            CloseReason::StartTimeout => Outcome::Crashed(PluginCrashReason::StartTimeout),
+            CloseReason::Overloaded => Outcome::Crashed(PluginCrashReason::Overloaded),
             CloseReason::Rejected | CloseReason::Protocol => Outcome::Stopped,
         };
         if self
@@ -1010,8 +1040,10 @@ impl PluginHost {
             self.set_key(&key, None);
         }
         match outcome {
-            Outcome::Stopped => self.set_status(&plugin, "stopped", None),
-            Outcome::Crashed(reason) => self.set_status(&plugin, "crashed", Some(reason)),
+            Outcome::Stopped => self.set_status(&plugin, PluginServiceState::Stopped, None),
+            Outcome::Crashed(reason) => {
+                self.set_status(&plugin, PluginServiceState::Crashed, Some(reason))
+            }
         }
     }
 
@@ -1206,7 +1238,7 @@ impl PluginHost {
         let plugin = c.plugin.clone();
         let held = std::mem::take(&mut c.held);
         let handlers: Vec<String> = c.handlers.iter().cloned().collect();
-        self.set_status(&plugin, "running", None);
+        self.set_status(&plugin, PluginServiceState::Running, None);
         for (key, value) in held {
             // A service watching its own keys can overflow its queue here and be closed. Nothing
             // may be published for it after that, since its cleanup already ran.
@@ -1352,8 +1384,7 @@ impl PluginHost {
         plugin
             .public_commands
             .contains(local)
-            .then(|| ext_channel(&plugin.pkg.alias, local))
-            .flatten()
+            .then(|| export_channel(PluginKeyKind::Command, &plugin.pkg.alias, local))
     }
 
     fn project_command(&mut self, key: &str) {
@@ -1605,9 +1636,39 @@ impl PluginHost {
         }
     }
 
-    /// Routes a typed-bus command for `ext.<alias>.<command>` to the running service.
+    /// Finds the channel of a public key for an ordinary client. A key that isn't public is
+    /// `denied` whether or not it exists.
+    fn resolve_export(&self, args: Value) -> Result<Value, SppError> {
+        let PluginsResolveArgs { plugin, kind, key } =
+            serde_json::from_value(args).map_err(|_| err(Code::Invalid, "invalid request"))?;
+        let exports = self
+            .aliases
+            .get(&plugin)
+            .and_then(|id| self.plugins.get(id))
+            .ok_or_else(|| err(Code::NotFound, "no such plugin"))?;
+        let public = match kind {
+            PluginKeyKind::State => &exports.public_state,
+            PluginKeyKind::Event => &exports.public_events,
+            PluginKeyKind::Command => &exports.public_commands,
+        };
+        if !public.contains(&key) {
+            return Err(err(Code::Denied, "access denied"));
+        }
+        let channel = export_channel(kind, &plugin, &key);
+        Ok(serde_json::to_value(PluginsResolveReply { channel }).unwrap_or_default())
+    }
+
+    /// Answers `plugins.resolve`, or routes a typed-bus command on a plugin's exported command
+    /// channel to the running service.
     pub fn broker_call(&mut self, call: RemoteCall, now: Time) {
         self.touch(now);
+        if call.channel == RESOLVE {
+            let result = self
+                .resolve_export(call.payload)
+                .map_err(|e| native_error(&e));
+            self.ops.push_back(BrokerOp::Complete(call.request, result));
+            return;
+        }
         let routed = self
             .command_channels
             .get(&call.channel)
@@ -1658,11 +1719,9 @@ impl PluginHost {
             self.enqueue(target, event.clone(), true);
         }
         let plugin = &self.plugins[&me];
-        if plugin.public_events.contains(&local)
-            && let Some(channel) = ext_channel(&plugin.pkg.alias, &local)
-        {
+        if plugin.public_events.contains(&local) {
             self.ops.push_back(BrokerOp::Publish {
-                channel,
+                channel: export_channel(PluginKeyKind::Event, &plugin.pkg.alias, &local),
                 payload: msg.payload.unwrap_or(Value::Null),
             });
         }
@@ -1735,10 +1794,11 @@ impl PluginHost {
     /// channels return `None`. This is the host-side hook only: telling a service about demand
     /// needs a negotiated extension.
     pub fn demand(&mut self, transition: &Transition) -> Option<Demand> {
-        let (plugin, key) = self.exported.get(&transition.channel)?.clone();
+        let (plugin, kind, key) = self.exported.get(&transition.channel)?.clone();
         let plugin_edge = self.demand.apply(&plugin, transition.edge);
         Some(Demand {
             plugin,
+            kind,
             key,
             channel: transition.channel.clone(),
             edge: transition.edge,

@@ -6,7 +6,9 @@
 
 use std::fmt;
 
+use serde::Serialize;
 use serde_json::{Map, Value};
+use ts_rs::TS;
 
 /// The only protocol version (`v`).
 pub const SPP_VERSION: u64 = 1;
@@ -247,8 +249,10 @@ pub fn decode_line(line: &[u8], max_line: usize) -> Result<Message, DecodeFailur
     })
 }
 
-/// SPP core error codes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// SPP core error codes. On the typed bus they are the prefix of an error's message.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(rename = "PluginErrorCode")]
 pub enum Code {
     /// No such key or handler.
     NotFound,

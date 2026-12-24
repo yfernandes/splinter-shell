@@ -3,8 +3,7 @@
 //! The codec ([`codec`]), the session state machine and the routing tables
 //! ([`host::PluginHost`]) live here without I/O, threads or a real clock: callers pass bytes
 //! and a monotonic [`Time`] in, and read messages, [`host::Action`]s and broker operations out.
-//! The supervisor (W2-10) owns processes, timers and bounded channels around it, and the
-//! frontend bridge (W2-16) owns delivery to surfaces. Design: `docs/plugins.md`; wire rules:
+//! The supervisor (W2-10) owns processes, timers and bounded channels around it. Design: `docs/plugins.md`; wire rules:
 //! `docs/reference/spp/draft-1.2.md` (a pinned snapshot).
 //!
 //! # Seams
@@ -15,8 +14,8 @@
 //!   `next_deadline`, `disconnect` and [`host::Action`].
 //! * **Typed bus**: [`host::PluginHost::sync`] moves public state, transient events,
 //!   availability and commands between the host and a [`Broker`](crate::broker::Broker).
-//! * **Frontends and demand**: [`host::Consumer`] with `read_state`, `emit_transient`
-//!   subscribers via the broker, and [`host::PluginHost::demand`] for first and last
+//! * **Frontends and demand**: typed-bus clients reach public exports on the channels
+//!   [`key::export_channel`] gives them; [`host::PluginHost::demand`] reports first and last
 //!   subscriber edges.
 //!
 //! Native Envelope v1 is untouched: `identify` still grants nothing.
@@ -45,7 +44,7 @@ pub struct InstanceToken(pub u64);
 /// Whether a provided capability's keys are reachable by unrelated plugins and ordinary clients.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Visibility {
-    /// Exported through `ext.<alias>.*` and readable by anyone.
+    /// Exported to the typed bus ([`key::export_channel`]) and readable by anyone.
     Public,
     /// Own service and associated frontends only. The default for any key in no capability.
     Private,

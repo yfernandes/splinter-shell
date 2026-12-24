@@ -19,6 +19,7 @@ use std::rc::Rc;
 
 use splinter_ipc::Envelope;
 use splinter_ipc::broker::{Broker, ClientId, Outbound};
+use splinter_ipc::envelope::describe_json_error;
 
 /// Most envelopes one [`Bus::pump`] delivers. A shell that answers every event with a command that
 /// causes another would otherwise keep the loop from drawing and reading input.
@@ -128,7 +129,8 @@ impl BusPort {
             Ok(envelope) => self.push(Request::Send(envelope)),
             Err(err) => tracing::warn!(
                 surface = %self.peer.surface,
-                "__busSend got something that is not an envelope: {err}"
+                "__busSend got something that is not an envelope: {}",
+                describe_json_error(&err)
             ),
         }
     }
@@ -409,6 +411,68 @@ mod tests {
         assert!(shell.others.is_empty());
         let edges: Vec<_> = shell.transitions.iter().map(|t| t.edge).collect();
         assert_eq!(edges, [Edge::First, Edge::Last]);
+    }
+
+    #[test]
+    fn a_dropped_page_takes_its_plugin_subscriptions_along() {
+        let mut shell = Shell::new();
+        let channels = [
+            ("ext.hello.greeting", false),
+            ("ext-event.hello.done", true),
+            ("ext-key.hello.state.x41", false),
+        ];
+        for (channel, transient) in channels {
+            shell.broker.declare_channel(channel, transient).unwrap();
+            shell.broker.publish(channel, json!("old")).unwrap();
+        }
+        shell.add("bar", "");
+        shell.add("osd", "");
+        for page in 0..2 {
+            for (channel, _) in channels {
+                shell.eval(page, &format!("subscribe({channel:?})"));
+            }
+        }
+        shell.pump();
+        assert_eq!(
+            shell.log(0),
+            [
+                r#"ext.hello.greeting "old""#,
+                r#"ext-key.hello.state.x41 "old""#
+            ],
+            "state is replayed, the event is not"
+        );
+        for (channel, _) in channels {
+            assert_eq!(shell.broker.watchers(channel), 2);
+        }
+        shell.pages.remove(0);
+        shell.pump();
+        for (channel, _) in channels {
+            assert_eq!(shell.broker.watchers(channel), 1);
+        }
+        shell.transitions.clear();
+        shell.pages.clear();
+        shell.pump();
+        let last: Vec<_> = shell.transitions.iter().map(|t| t.edge).collect();
+        assert_eq!(last, [Edge::Last; 3]);
+    }
+
+    #[test]
+    fn refused_plugin_requests_are_logged_without_keys_or_payloads() {
+        let marker = "synthetic-marker-7f3a";
+        let mut shell = Shell::new();
+        shell.add("bar", "");
+        let log = logged(|| {
+            shell.eval(0, &format!(r#"subscribe("ext.vault.{marker}")"#));
+            shell.eval(
+                0,
+                &format!(r#"send("command", "ext.vault.{marker}", {{ payload: "{marker}" }})"#),
+            );
+            shell.eval(0, &format!(r#"send("{marker}", "ext.vault.a")"#));
+            shell.eval(0, &format!(r#"__busSend("{{{marker}")"#));
+            shell.pump();
+        });
+        assert_eq!(log.matches("WARN").count(), 4, "{log}");
+        assert!(!log.contains(marker), "{log}");
     }
 
     #[test]

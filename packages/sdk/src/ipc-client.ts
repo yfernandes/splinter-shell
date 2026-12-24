@@ -9,6 +9,7 @@ import {
   type EventEnvelope,
   type ReplyEnvelope,
   type ErrorEnvelope,
+  type ErrorCode,
 } from './ipc-types.ts';
 
 // --- Prefix subscription types ---
@@ -39,6 +40,28 @@ type InFlight = {
 type SubEntry = { channel: string; cb: (payload: unknown) => void };
 
 const COMMAND_TIMEOUT_MS = 5_000;
+
+export type CommandOptions = {
+  /** How long to wait for the reply. Default: 5 seconds. */
+  timeoutMs?: number;
+};
+
+/** Why a command failed: the bus's own code, or what the client ran into without an answer. */
+export type IpcErrorCode = ErrorCode | 'timeout' | 'disposed' | 'mock';
+
+/** What `command()` rejects with. */
+export class IpcError extends Error {
+  readonly code: IpcErrorCode;
+  /** The bus's message, without the code. Empty if the failure is the client's own. */
+  readonly detail: string;
+
+  constructor(code: IpcErrorCode, message: string, detail = '') {
+    super(message);
+    this.name = 'IpcError';
+    this.code = code;
+    this.detail = detail;
+  }
+}
 
 let sharedCounter = 0;
 const receivers = new Set<(envelope: IpcEnvelope) => void>();
@@ -75,12 +98,13 @@ export function busReceive(json: string): void {
   try {
     envelope = JSON.parse(json) as IpcEnvelope;
   } catch {
-    console.warn('[ipc] failed to parse inbound message:', json);
+    // Not the message itself: a plugin's payload can be sensitive, and this goes to the log.
+    console.warn('[ipc] failed to parse an inbound message');
     return;
   }
 
   if (typeof envelope !== 'object' || envelope === null || typeof envelope.type !== 'string') {
-    console.warn('[ipc] inbound message is not an envelope:', json);
+    console.warn('[ipc] an inbound message is not an envelope');
     return;
   }
 
@@ -178,7 +202,7 @@ export class IpcClient {
     for (const entry of [...this._subs]) this._remove(entry);
     for (const [id, req] of this._inflight) {
       clearTimeout(req.timer);
-      req.reject(new Error(`[ipc] client disposed (id=${id})`));
+      req.reject(new IpcError('disposed', `[ipc] client disposed (id=${id})`));
     }
     this._inflight.clear();
     if (this._receiver !== undefined) receivers.delete(this._receiver);
@@ -202,15 +226,16 @@ export class IpcClient {
 
   /**
    * Send a typed command and await the correlated reply.
-   * Rejects on error envelope or after COMMAND_TIMEOUT_MS.
+   * Rejects with an `IpcError` on an error envelope or after `timeoutMs`.
    */
   command<C extends CommandChannel>(
     channel: C,
     payload: ArgsOf<C>,
+    options?: CommandOptions,
   ): Promise<ReplyOf<C>> {
     if (this._isMock) {
       return Promise.reject(
-        new Error(`[ipc:mock] no fixture command handler for "${channel}"`),
+        new IpcError('mock', `[ipc:mock] no fixture command handler for "${channel}"`),
       );
     }
 
@@ -218,8 +243,8 @@ export class IpcClient {
     return new Promise<ReplyOf<C>>((resolve, reject) => {
       const timer = setTimeout(() => {
         this._inflight.delete(id);
-        reject(new Error(`[ipc] command timeout: ${channel} (id=${id})`));
-      }, COMMAND_TIMEOUT_MS);
+        reject(new IpcError('timeout', `[ipc] command timeout: ${channel} (id=${id})`));
+      }, options?.timeoutMs ?? COMMAND_TIMEOUT_MS);
 
       this._inflight.set(id, {
         resolve: resolve as (v: unknown) => void,
@@ -262,10 +287,14 @@ export class IpcClient {
           clearTimeout(entry.timer);
           this._inflight.delete(e.id);
           entry.reject(
-            new Error(`[ipc] ${e.payload.code}: ${e.payload.message}`),
+            new IpcError(
+              e.payload.code,
+              `[ipc] ${e.payload.code}: ${e.payload.message}`,
+              e.payload.message,
+            ),
           );
         } else if (!wasSentHere(e.id)) {
-          console.error('[ipc] unsolicited error from broker:', e.payload);
+          console.error('[ipc] unsolicited error from broker:', e.payload.code);
         }
         break;
       }
