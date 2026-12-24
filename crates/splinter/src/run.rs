@@ -321,6 +321,7 @@ fn declared_services(env: &Env, config: &Config, lock: Sender<Authenticated>) ->
         splinter_services::notifications::service(config::paths::cache_dir(env, &config.app_id)),
         splinter_services::session::service(),
         splinter_services::auth::service_reporting(lock),
+        splinter_services::polkit::service(),
         splinter_services::image::service(config::paths::cache_dir(env, &config.app_id)),
         splinter_services::apps::service(splinter_services::apps::Options::from_env(
             config::paths::state_dir(env, &config.app_id),

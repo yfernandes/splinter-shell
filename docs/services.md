@@ -198,6 +198,28 @@ dismisses it. A dev reload rebuilds both pages and leaves it open.
 | greetd       | `greetd.state`                                               | `greetd.authenticate`, `.respond`, `.start`, `.cancel` | S                | greetd_ipc                            | 3    |
 
 - `polkit.*` was published in zig but missing from its schema. Add it.
+- The shell is the session's polkit agent only while `polkit.request` and `polkit.prompt` both have a
+  subscriber, so a shell without a dialog leaves the place to another agent. If another agent is
+  registered, it tries again when polkitd reports a change. Not every agent does: noctalia, once
+  refused, registers again only when its config reloads or it restarts. If it was refused while the
+  shell was the agent, the session has **no agent** after the shell has left.
+- `identities[0]` of `polkit.request` is whose password is asked: the current user if they may
+  approve, otherwise the first user polkit names (often root). A dialog should show it.
+- **Ending an open prompt counts as a wrong password** where polkit starts its helper through the
+  socket (as polkit 128 does if the distribution enables it) and PAM uses `pam_faillock`. That goes
+  for `polkit.cancel`, for polkitd's own cancellation (Ctrl+C on `pkexec`), for ten seconds without a
+  subscriber, and for stopping the shell. **Three within 15 minutes lock the account by default,
+  `sudo` and the login included.** Every agent built on libpolkit-agent has the same problem. A dialog should
+  therefore send `polkit.cancel` only when the user asks for it, never on its own, on a timer or when
+  it unloads, and may warn that cancelling counts as an attempt.
+- An open prompt has no time limit. polkitd cancels it when the program that asked goes away. Only a
+  helper that isn't waiting for the user, before its first question or after an answer, is
+  given up after five minutes, and all open requests with it.
+- After a page reload the service publishes open `polkit.request`s and the open `polkit.prompt` again:
+  a page must treat a `request_id` it knows as the same request. It does so only if the channels had
+  no subscriber for a moment, so only one page should subscribe to them. Without a subscriber for ten
+  seconds, requests are cancelled; those that wait behind another one cost no attempt.
+- `polkit.completed { ok }` is for showing. polkitd decides by what its own helper reports.
 - The session unlocks by itself when PAM accepts the user. The UI can't unlock on its own; see
   [Session lock](#session-lock).
 - `auth.*` always asks about the user the shell runs as, with the PAM service `login`; `auth.begin`
