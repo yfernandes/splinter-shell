@@ -326,12 +326,13 @@ fn reload(app: &mut App, config: &Config) {
 }
 
 /// Services the shell gets. More join as their modules expose a constructor.
-fn declared_services(config: &Config) -> Vec<Service> {
+fn declared_services(env: &Env, config: &Config) -> Vec<Service> {
     let mut services = vec![
         splinter_services::sysstat::service(),
         splinter_services::hyprland::service(),
         splinter_services::audio::service(),
         splinter_services::power::service(),
+        splinter_services::tray::service(config::paths::cache_dir(env, &config.app_id)),
     ];
     if splinter_services::dev::enabled(std::env::var_os("SPLINTER_DEV").as_deref()) {
         let files = std::iter::once(&config.ui)
@@ -399,7 +400,7 @@ pub fn run(shell: &OsStr) -> Result<(), RunError> {
 
     let (mut services, messages) =
         Services::spawn().map_err(|e| RunError(format!("starting the services thread: {e}")))?;
-    for service in declared_services(&config) {
+    for service in declared_services(&env, &config) {
         services
             .register(&mut broker, service)
             .map_err(|e| RunError(format!("registering a service: {e}")))?;
