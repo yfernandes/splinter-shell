@@ -29,17 +29,20 @@ use splinter_ipc::schema::SchemaError;
 
 use crate::app::App;
 
+pub(crate) mod idle;
 pub(crate) mod toplevels;
 
 /// Every protocol bound for the shell, in one place.
 pub(crate) struct Wayland {
     pub toplevels: toplevels::Toplevels,
+    pub idle: idle::Idle,
 }
 
 impl Wayland {
     pub fn bind(globals: &GlobalList, qh: &QueueHandle<App>) -> Self {
         Self {
             toplevels: toplevels::Toplevels::bind(globals, qh),
+            idle: idle::Idle::bind(globals, qh, idle::DEFAULT_TIMEOUTS_MS),
         }
     }
 
@@ -52,7 +55,7 @@ impl Wayland {
     /// anything, which means the broker has something to deliver. `seat` is asked for only by a
     /// command that needs one.
     pub fn pump(&mut self, broker: &mut Broker, seat: impl Fn() -> Option<WlSeat>) -> bool {
-        self.toplevels.pump(broker, &seat)
+        self.toplevels.pump(broker, &seat) | self.idle.pump(broker)
     }
 }
 
