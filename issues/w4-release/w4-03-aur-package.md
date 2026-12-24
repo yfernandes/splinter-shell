@@ -1,7 +1,7 @@
 ---
 id: w4-03-aur-package
 title: W4-03 AUR package
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -105,5 +105,8 @@ Prepared and merged, nothing published. makepkg built and packaged a local archi
 
 - 2026-12-24T23:55:06.703Z — claude released task
 <!-- docket:event id=release-2026-12-24T23:55:06.703Z -->
+
+- 2026-12-24T23:55:06.762Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-24T23:55:06.762Z -->
 
 <!-- docket:task-log:end -->
