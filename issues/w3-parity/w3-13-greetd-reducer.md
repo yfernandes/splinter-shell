@@ -46,8 +46,8 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] The 19 tests are ported and pass
-- [ ] `cargo test -p splinter-services greetd::` passes
+- [x] The 19 tests are ported and pass
+- [x] `cargo test -p splinter-services greetd::` passes
 
 ## References
 
@@ -64,6 +64,12 @@ Files:
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 19:10 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T19:10:11.546Z kind=comment -->
+
+30 tests: the 19 ported from zig and 11 more. Different from zig: info and error messages are answered by the reducer with an empty response; replies to a cancelled login are dropped, so a late success can't make the next one ready; an error after start returns to idle; commands in the wrong phase are refused with a reason. done means the start request was sent, not confirmed. For W3-14: the reducer never sees the response; keep it in auth::proto::Secret.
 
 ### History
 
