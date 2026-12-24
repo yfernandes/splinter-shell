@@ -73,6 +73,12 @@ C: a separate layer surface plus the catcher. Explicit keyboard mode, Escape wor
 Same for all: clipping and stacking in the page, open time (90 to 100 ms, nearly all page start), about 8 MiB on first open, closing with the parent, several monitors, fractional scale.
 Try them: SPLINTER_POPUP=xdg-catcher, xdg or layer.
 
+#### 2026-12-24 12:56 UTC — comment — human
+
+<!-- docket:note id=note-2026-12-24T12:56:21.567Z kind=comment -->
+
+Yago chose option A in the session on 2026-12-24. The keyboard for the ungrabbed popup is left to W2-02.
+
 ### History
 
 - 2026-12-17T02:54:08.646Z — task created by human
