@@ -1,11 +1,11 @@
 ---
 id: w1-04-hyprland-service
 title: W1-04 Hyprland service
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w1-services, c2, live-session, services]
 created_at: 2026-12-17
 closed_at: null
@@ -90,5 +90,8 @@ Owns: `hyprland.workspaces`, `hyprland.active_workspace`, `hyprland.clients`, `h
 
 - 2026-12-17T02:53:58.416Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:53:58.416Z -->
+
+- 2026-12-24T00:57:50.801Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T00:57:50.801Z -->
 
 <!-- docket:task-log:end -->
