@@ -1,14 +1,14 @@
 ---
 id: w1-26-svelte-shell-dashboard-on-live-data
 title: W1-26 Svelte-shell dashboard on live data
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w1-services, c2, live-session, ui]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -65,6 +65,9 @@ Files:
 
 ### Commits
 
+- `48c710b4a310` feat(w1-26): run the dashboard drawer on Splinter with live data
+<!-- docket:commit hash=48c710b4a3100caea7a7f23ccc6434a0f5f4e9d8 -->
+
 ### Implementation Notes
 
 #### 2026-12-24 03:45 UTC — comment — claude
@@ -83,5 +86,8 @@ Committed in svelte-shell; the gap list is in splinter's packages/sdk/README.md.
 
 - 2026-12-24T02:26:33.548Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T02:26:33.548Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->

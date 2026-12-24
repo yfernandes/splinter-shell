@@ -1259,7 +1259,7 @@
   lease_until: 2026-12-24T07:14:02.976Z
   released_at: 2026-12-24T02:26:31.536Z
 - task_id: w1-26-svelte-shell-dashboard-on-live-data
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1269,7 +1269,7 @@
   base_commit: 29c872f1a54c68ab0ebe66561c556e13b4ab5d5c
   claimed_at: 2026-12-24T02:26:33.548Z
   lease_until: 2026-12-24T07:26:33.541Z
-  released_at: null
+  released_at: 2026-12-24T03:45:39.168Z
 - task_id: w2-05-do-not-disturb-and-clear
   status: released
   owner: claude

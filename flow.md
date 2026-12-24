@@ -12,8 +12,6 @@ Canonical tracker for planning and execution state.
 ### Deferred
 
 ## Agent Queue
-- [-] [W1-26 Svelte-shell dashboard on live data](issues/w1-services/w1-26-svelte-shell-dashboard-on-live-data.md) (id:w1-26-svelte-shell-dashboard-on-live-data) — claude since 2026-12-24
-
 ## Issue Scratchpad
 
 ## Meeting Notes
