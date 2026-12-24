@@ -1,14 +1,14 @@
 ---
 id: w1-13-brightness-service
 title: W1-13 Brightness service
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w1-services, c2, live-session, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -78,6 +78,9 @@ Owns: `brightness.screen`, `brightness.keyboard`, `brightness.set`
 
 ### Commits
 
+- `b8d8d76d0490` feat(w1-13): brightness service on kernel uevents and logind
+<!-- docket:commit hash=b8d8d76d0490e0411d67fe6b6189c9e510ac6e5f -->
+
 ### Implementation Notes
 
 #### 2026-12-24 01:45 UTC — comment — claude
@@ -96,5 +99,8 @@ Edits beyond the file list: brightness/uevent.rs (netlink uevent socket), crates
 
 - 2026-12-24T01:28:01.348Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T01:28:01.348Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
