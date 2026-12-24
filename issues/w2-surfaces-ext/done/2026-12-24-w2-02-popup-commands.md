@@ -1,14 +1,14 @@
 ---
 id: w2-02-popup-commands
 title: W2-02 Popup commands
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w2-surfaces-ext, c3, live-session, ui, ipc]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -74,6 +74,9 @@ Owns: `shell.popup.open`, `shell.popup.close`, `shell.popup.toggle`
 
 ### Commits
 
+- `4014589c5d2c` feat(w2-02): popup commands
+<!-- docket:commit hash=4014589c5d2c819bd4c8cdc837083176d76cea15 -->
+
 ### Implementation Notes
 
 #### 2026-12-24 13:26 UTC — comment — claude
@@ -99,5 +102,8 @@ Edits beyond the list: app.rs, surface.rs, generated types and bundles, docs, sv
 
 - 2026-12-24T12:56:22.206Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T12:56:22.206Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->

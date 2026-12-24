@@ -1415,7 +1415,7 @@
   lease_until: 2026-12-24T17:56:21.844Z
   released_at: 2026-12-24T12:56:21.943Z
 - task_id: w2-02-popup-commands
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1425,4 +1425,4 @@
   base_commit: 070bc1f10093986120d2c6ecf3a5c1bdf6822cd0
   claimed_at: 2026-12-24T12:56:22.206Z
   lease_until: 2026-12-24T17:56:22.200Z
-  released_at: null
+  released_at: 2026-12-24T13:26:15.386Z
