@@ -1,11 +1,11 @@
 ---
 id: w2-10-plugin-supervisor
 title: W2-10 Plugin supervisor
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w2-surfaces-ext, c2, services]
 created_at: 2026-12-17
 closed_at: null
@@ -80,5 +80,8 @@ SPP planning update (docs/plugins.md). After W0-18, W2-09 and W2-15. Replace con
 
 - 2026-12-17T02:54:02.983Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:02.983Z -->
+
+- 2026-12-24T11:52:01.461Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T11:52:01.461Z -->
 
 <!-- docket:task-log:end -->
