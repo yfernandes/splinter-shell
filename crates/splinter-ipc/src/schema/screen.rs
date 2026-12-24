@@ -29,11 +29,27 @@ pub struct ScreenCaptured {
 }
 
 /// A capture failed after it started, published on `screen.capture_failed`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct ScreenCaptureFailed {
     /// The `request_id` from the `screen.capture` reply.
     pub request_id: u32,
+    /// Why it failed, for people to read.
+    pub reason: String,
+}
+
+/// Part of an output, in logical pixels from the output's top left corner.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct ScreenRegion {
+    /// Distance from the left edge of the output.
+    pub x: u32,
+    /// Distance from the top edge of the output.
+    pub y: u32,
+    /// Width of the region.
+    pub width: u32,
+    /// Height of the region.
+    pub height: u32,
 }
 
 /// Arguments for `screen.capture`.
@@ -44,6 +60,9 @@ pub struct ScreenCaptureArgs {
     /// Output to capture, by `id` from `shell.monitors`. The service picks the first when absent.
     #[serde(default)]
     pub monitor_id: Option<u32>,
+    /// Part of the output to capture. The whole output when absent.
+    #[serde(default)]
+    pub region: Option<ScreenRegion>,
     /// Whether to draw the pointer into the image. Off when absent.
     #[serde(default)]
     pub cursor: Option<bool>,
@@ -86,12 +105,18 @@ mod tests {
             )
             .is_ok()
         );
-        assert!(validate_event("screen.capture_failed", &json!({ "request_id": 1 })).is_ok());
+        assert!(
+            validate_event(
+                "screen.capture_failed",
+                &json!({ "request_id": 1, "reason": "the output is gone" })
+            )
+            .is_ok()
+        );
         for (channel, bad) in [
             ("screen.captured", json!({ "request_id": 1 })),
             ("screen.captured", json!({ "request_id": "1", "path": "/x" })),
             ("screen.capture_failed", json!({})),
-            ("screen.capture_failed", json!({ "requestId": 1 })),
+            ("screen.capture_failed", json!({ "request_id": 1 })),
         ] {
             assert_eq!(
                 validate_event(channel, &bad).unwrap_err().code,
@@ -105,11 +130,12 @@ mod tests {
         for good in [
             json!({}),
             json!({ "monitor_id": 1, "cursor": true, "path": "/tmp/a.png" }),
+            json!({ "region": { "x": 0, "y": 40, "width": 300, "height": 200 } }),
             json!({ "monitor_id": null, "cursor": null, "path": null }),
         ] {
             assert!(validate_command("screen.capture", &good).is_ok());
         }
-        for bad in [json!({ "monitor_id": "eDP-1" }), json!({ "cursor": 1 }), json!({ "x": 1 })] {
+        for bad in [json!({ "monitor_id": "eDP-1" }), json!({ "cursor": 1 }), json!({ "x": 1 }), json!({ "region": { "x": -1, "y": 0, "width": 1, "height": 1 } })] {
             assert_eq!(
                 validate_command("screen.capture", &bad).unwrap_err().code,
                 ErrorCode::InvalidPayload

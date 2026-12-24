@@ -3,8 +3,7 @@
 //! `auth.prompt` and `auth.result` are **ephemeral**. They report one step of one conversation:
 //! a cached prompt would show a late subscriber a question that nobody is waiting on, and a
 //! cached `ok: true` result could be mistaken for a fresh success. A page that reloads in the
-//! middle of a conversation loses it and starts again with `auth.begin`; the service ends a
-//! conversation whose client is gone.
+//! middle of a conversation loses it and starts again with `auth.begin`.
 //!
 //! `auth.respond` carries the user's secret. Its argument type has a `Debug` that hides it, and
 //! the registry withholds the details of a failed validation (see `secret_command`).

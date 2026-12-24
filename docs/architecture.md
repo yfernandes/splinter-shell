@@ -113,9 +113,10 @@ services.
   and `ext-event.<alias>.*` for events ([scheme](plugins.md#mapping-to-the-typed-bus)).
 - **Native state events** are last-value cached; a new subscriber gets the cached value at once.
 - **Ephemeral events** report something that happened: `notifications.posted`,
-  `notifications.closed`, `image.ready`, `fs.changed`, `dev.changed`, `bus.dropped`. The schema marks them. Only
-  current subscribers get them, and nothing is published on them when their service fails (decided
-  2026-12-21).
+  `notifications.closed`, `image.ready`, `fs.changed`, `dev.changed`, `bus.dropped`,
+  `screen.captured`, `screen.capture_failed`, and every `auth.*` and `polkit.*` event. The schema
+  marks them. Only current subscribers get them, and nothing is published on them when their
+  service fails (decided 2026-12-21).
 - **Commands** are request/reply with a correlation id; the SDK times out after 5 s.
 - **Native schema.** Rust types (serde) are the source of truth. TypeScript types are generated
   from them (`ts-rs`), so a wrong channel or payload fails to compile in the UI and is

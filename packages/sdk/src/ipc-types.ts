@@ -1820,6 +1820,10 @@ export type ScreenCaptureArgs = {
  */
 monitor_id?: number | null, 
 /**
+ * Part of the output to capture. The whole output when absent.
+ */
+region?: ScreenRegion | null, 
+/**
  * Whether to draw the pointer into the image. Off when absent.
  */
 cursor?: boolean | null, 
@@ -1835,7 +1839,11 @@ export type ScreenCaptureFailed = {
 /**
  * The `request_id` from the `screen.capture` reply.
  */
-request_id: number, };
+request_id: number, 
+/**
+ * Why it failed, for people to read.
+ */
+reason: string, };
 
 /**
  * Reply for `screen.capture`. The image is not ready yet: wait for `screen.captured` or
@@ -1867,6 +1875,27 @@ request_id: number,
  * Where the PNG was written.
  */
 path: string, };
+
+/**
+ * Part of an output, in logical pixels from the output's top left corner.
+ */
+export type ScreenRegion = { 
+/**
+ * Distance from the left edge of the output.
+ */
+x: number, 
+/**
+ * Distance from the top edge of the output.
+ */
+y: number, 
+/**
+ * Width of the region.
+ */
+width: number, 
+/**
+ * Height of the region.
+ */
+height: number, };
 
 /**
  * Arguments for `session.poweroff`, `.reboot`, `.suspend`, `.hibernate` and `.logout`: none.
