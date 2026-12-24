@@ -62,6 +62,17 @@ Recommendation from the roadmap: Decided by PORT-02: `xdg_popup` on the layer su
 
 ### Implementation Notes
 
+#### 2026-12-24 12:35 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T12:35:05.402Z kind=comment -->
+
+Evidence from W2-01, for Yago to decide. Tested on Hyprland 0.57.2 only, with synthetic clicks. An agent's recommendation, not a decision.
+A (recommended): xdg_popup on the bar's layer surface, no grab, plus a transparent layer surface per output that catches the outside press. The compositor places it, one click switches icons, hover and keybinds can open it, and the UI learns of the dismissal. Unknown: it gets no keyboard by itself (matters for Escape and a Wi-Fi password field); the likely fix, giving the parent the keyboard, is untested. The popup has to stack above the catcher, unchecked outside Hyprland. The outside press is swallowed.
+B: xdg_popup with a grab. The compositor places it and gives it the keyboard. Switching icons probably takes two clicks (from Hyprland's source). A grab needs a recent press, so hover or a keybind may be refused by stricter compositors. A workspace switch took the keyboard away and left the popup open.
+C: a separate layer surface plus the catcher. Explicit keyboard mode, Escape works. Splinter has to guess the bar's position, because layer-shell never reports it: after a live scale change the popup sat 35 px off and was cut, repeatably.
+Same for all: clipping and stacking in the page, open time (90 to 100 ms, nearly all page start), about 8 MiB on first open, closing with the parent, several monitors, fractional scale.
+Try them: SPLINTER_POPUP=xdg-catcher, xdg or layer.
+
 ### History
 
 - 2026-12-17T02:54:08.646Z — task created by human
