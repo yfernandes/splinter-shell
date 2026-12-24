@@ -1822,3 +1822,15 @@
   claimed_at: 2026-12-24T23:43:39.608Z
   lease_until: 2026-12-25T04:43:39.599Z
   released_at: null
+- task_id: w2-08-lua-command
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w2-06
+  branch: w2-07-lua-state-and-subscribe
+  claim_id: e9107290-8ee5-4fd9-b189-339d859c4df4
+  base_commit: 5b893974766ce9a30445bf1b1ac2fb070fb24403
+  claimed_at: 2026-12-24T23:43:39.691Z
+  lease_until: 2026-12-25T04:43:39.685Z
+  released_at: null
