@@ -1016,7 +1016,9 @@ mod tests {
         assert!(!is_event_channel("shell.surface.set_visible"));
         assert!(is_known_channel("shell.monitors"));
         assert!(is_known_channel("shell.surface.set_visible"));
-        assert!(!is_known_channel("shell.popup.open"));
+        assert!(is_event_channel("shell.popup"));
+        assert!(is_command_channel("shell.popup.open"));
+        assert!(!is_known_channel("shell.popup.move"));
         assert!(!is_known_channel("ui.no-such.name"));
 
         assert!(is_known_subscription("shell.monitors"));
@@ -1024,6 +1026,7 @@ mod tests {
         assert!(is_known_subscription("config.*"));
         assert!(!is_known_subscription("shel.*"));
         assert!(!is_known_subscription("shell.surface.*"));
+        assert!(!is_known_subscription("shell.popup.*"));
         assert!(!is_known_subscription("unknown.*"));
 
         let err = validate_event("unknown.topic", &json!({})).unwrap_err();

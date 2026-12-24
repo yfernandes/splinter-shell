@@ -68,6 +68,14 @@ an extra surface at 8–11 MiB on Vello CPU, so contexts are not shared.
   output unless `singleton`.
 - Runtime control goes through `shell.surface.*` commands: exclusive zone, input region,
   keyboard mode, visibility.
+- **Popups** open with `shell.popup.*` ([services.md](services.md#popups)). The `xdg_popup` never
+  grabs. While it is open, a transparent one-pixel surface stretched over each output, the
+  _catcher_, takes the press outside and closes it; the window below doesn't get that press. What is
+  open is retained state on `shell.popup`. `xdg_wm_base`, the catchers and the popup's page exist
+  only from the first popup or while one is open.
+- A popup without a grab gets no keyboard from the protocol. If its table asks for one, its parent
+  asks the compositor for it while the popup is open, and key and input method events that arrive for the
+  parent go to the popup's page.
 - Input region: the UI sends rects; the host applies CSS transforms (Blitz's
   `get_client_bounding_rect` ignores them).
 - Frame loop: Wayland frame callback → JS `requestAnimationFrame` queue → `resolve` → paint.

@@ -10,6 +10,7 @@ use super::{CommandSpec, EventSpec, command, event};
 
 pub(super) const EVENTS: &[EventSpec] = &[
     event::<MonitorList>("shell.monitors"),
+    event::<PopupState>("shell.popup"),
     event::<ConfigSettings>("config.settings"),
     event::<ConfigError>("config.error"),
     event::<Value>("ui.*"),
@@ -21,6 +22,9 @@ pub(super) const COMMANDS: &[CommandSpec] = &[
     command::<ClaimEdgeArgs, OkReply>("shell.surface.claim_edge"),
     command::<SetKeyboardModeArgs, OkReply>("shell.surface.set_keyboard_mode"),
     command::<SetVisibleArgs, OkReply>("shell.surface.set_visible"),
+    command::<PopupArgs, OkReply>("shell.popup.open"),
+    command::<PopupCloseArgs, OkReply>("shell.popup.close"),
+    command::<PopupArgs, PopupToggleReply>("shell.popup.toggle"),
     command::<UiSetArgs, OkReply>("ui.set"),
     command::<UiToggleArgs, UiToggleReply>("ui.toggle"),
     command::<ReloadArgs, ReloadReply>("shell.reload"),
@@ -172,6 +176,97 @@ pub struct SetVisibleArgs {
     pub monitor: Option<String>,
 }
 
+/// Arguments for `shell.popup.open` and `shell.popup.toggle`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(optional_fields = nullable)]
+pub struct PopupArgs {
+    /// The popup's surface name from `shell.toml`. Its table needs `visible = false`.
+    pub name: String,
+    /// Name of the surface it opens from, which has to be on screen.
+    pub parent: String,
+    /// Output connector of that parent (for example `"DP-1"`). When missing, the parent the popup
+    /// is open on, or else the parent's first instance on screen.
+    #[serde(default)]
+    pub monitor: Option<String>,
+    /// What it opens next to, in the parent's coordinates. Cut to the parent, and at least one
+    /// pixel.
+    pub anchor: Rect,
+    /// Side of the anchor it opens on, the other one if only that has room. `bottom` when missing.
+    #[serde(default)]
+    pub edge: Option<Edge>,
+    /// Space between the anchor and the popup in logical pixels. 0 when missing.
+    #[serde(default)]
+    pub gap: Option<i32>,
+    /// Width in logical pixels. The one in `shell.toml` when missing.
+    #[serde(default)]
+    pub width: Option<u32>,
+    /// Height in logical pixels. The one in `shell.toml` when missing.
+    #[serde(default)]
+    pub height: Option<u32>,
+    /// Whether a press outside the shell's own surfaces closes it. `true` when missing.
+    #[serde(default)]
+    pub dismiss: Option<bool>,
+    /// Anything the shell wants to tell the popup's page, such as what to show. Passed on in
+    /// `shell.popup`.
+    #[serde(default)]
+    pub data: Option<Value>,
+}
+
+/// Arguments for `shell.popup.close`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(optional_fields = nullable)]
+pub struct PopupCloseArgs {
+    /// Only close the popup with this surface name. Any popup when missing.
+    #[serde(default)]
+    pub name: Option<String>,
+}
+
+/// Reply for `shell.popup.toggle`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct PopupToggleReply {
+    /// Whether the popup is open now.
+    pub open: bool,
+}
+
+/// The popup on screen, published on `shell.popup` whenever it opens, changes or closes,
+/// whoever caused it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct PopupState {
+    /// `null` when no popup is open.
+    pub open: Option<OpenPopup>,
+}
+
+/// An open popup: the arguments it was opened with, filled in. They can be sent back with
+/// `shell.popup.open`, with another size for example.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct OpenPopup {
+    /// The popup's surface name.
+    pub name: String,
+    /// Name of the surface it belongs to.
+    pub parent: String,
+    /// Output connector of that parent.
+    pub monitor: Option<String>,
+    /// What it sits next to, as asked for.
+    pub anchor: Rect,
+    /// Side of the anchor asked for. Without room there it is on the other one.
+    pub edge: Edge,
+    /// Space between the anchor and the popup in logical pixels.
+    pub gap: i32,
+    /// Width in logical pixels.
+    pub width: u32,
+    /// Height in logical pixels.
+    pub height: u32,
+    /// Whether a press outside closes it.
+    pub dismiss: bool,
+    /// The shell's own data. `null` when none was given.
+    pub data: Value,
+}
+
 /// Free-form `[settings]` table published on `config.settings`.
 ///
 /// Keys inside this map belong to the shell and user configuration and pass
@@ -273,7 +368,12 @@ mod tests {
         event_names.sort_unstable();
         assert_eq!(
             event_names,
-            vec!["config.error", "config.settings", "shell.monitors"]
+            vec![
+                "config.error",
+                "config.settings",
+                "shell.monitors",
+                "shell.popup"
+            ]
         );
 
         let mut cmd_names: Vec<&str> = commands()
@@ -284,6 +384,9 @@ mod tests {
         assert_eq!(
             cmd_names,
             vec![
+                "shell.popup.close",
+                "shell.popup.open",
+                "shell.popup.toggle",
                 "shell.reload",
                 "shell.surface.claim_edge",
                 "shell.surface.set_exclusive_zone",
@@ -458,6 +561,28 @@ mod tests {
             .code,
             ErrorCode::InvalidPayload
         );
+    }
+
+    #[test]
+    fn popup_state_can_be_sent_back_as_arguments() {
+        let anchor = json!({ "x": 0, "y": 10, "w": 28, "h": 28 });
+        let short = json!({ "name": "menu", "parent": "bar", "anchor": anchor });
+        let open = json!({
+            "name": "menu", "parent": "bar", "monitor": null, "anchor": anchor,
+            "edge": "right", "gap": 8, "width": 200, "height": 90, "dismiss": true,
+            "data": { "anyKey": [1] }
+        });
+        for channel in ["shell.popup.open", "shell.popup.toggle"] {
+            assert!(validate_command(channel, &short).is_ok());
+            assert!(validate_command(channel, &open).is_ok());
+            let no_anchor = json!({ "name": "menu", "parent": "bar" });
+            assert!(validate_command(channel, &no_anchor).is_err());
+        }
+        assert!(validate_event("shell.popup", &json!({ "open": open })).is_ok());
+        assert!(validate_event("shell.popup", &json!({ "open": null })).is_ok());
+        assert!(validate_command("shell.popup.close", &json!({})).is_ok());
+        assert!(validate_command("shell.popup.close", &json!({ "name": "menu" })).is_ok());
+        assert!(validate_reply("shell.popup.toggle", &json!({ "open": false })).is_ok());
     }
 
     #[test]

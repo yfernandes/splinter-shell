@@ -1102,6 +1102,52 @@ export type OkReply = {
 ok: boolean, };
 
 /**
+ * An open popup: the arguments it was opened with, filled in. They can be sent back with
+ * `shell.popup.open`, with another size for example.
+ */
+export type OpenPopup = { 
+/**
+ * The popup's surface name.
+ */
+name: string, 
+/**
+ * Name of the surface it belongs to.
+ */
+parent: string, 
+/**
+ * Output connector of that parent.
+ */
+monitor: string | null, 
+/**
+ * What it sits next to, as asked for.
+ */
+anchor: Rect, 
+/**
+ * Side of the anchor asked for. Without room there it is on the other one.
+ */
+edge: Edge, 
+/**
+ * Space between the anchor and the popup in logical pixels.
+ */
+gap: number, 
+/**
+ * Width in logical pixels.
+ */
+width: number, 
+/**
+ * Height in logical pixels.
+ */
+height: number, 
+/**
+ * Whether a press outside closes it.
+ */
+dismiss: boolean, 
+/**
+ * The shell's own data. `null` when none was given.
+ */
+data: unknown, };
+
+/**
  * Why a service counts as crashed.
  */
 export type PluginCrashReason = "exit" | "start_timeout" | "overloaded";
@@ -1182,6 +1228,82 @@ export type PluginsResolveReply = {
  * plugin keeps its alias.
  */
 channel: string, };
+
+/**
+ * Arguments for `shell.popup.open` and `shell.popup.toggle`.
+ */
+export type PopupArgs = { 
+/**
+ * The popup's surface name from `shell.toml`. Its table needs `visible = false`.
+ */
+name: string, 
+/**
+ * Name of the surface it opens from, which has to be on screen.
+ */
+parent: string, 
+/**
+ * Output connector of that parent (for example `"DP-1"`). When missing, the parent the popup
+ * is open on, or else the parent's first instance on screen.
+ */
+monitor?: string | null, 
+/**
+ * What it opens next to, in the parent's coordinates. Cut to the parent, and at least one
+ * pixel.
+ */
+anchor: Rect, 
+/**
+ * Side of the anchor it opens on, the other one if only that has room. `bottom` when missing.
+ */
+edge?: Edge | null, 
+/**
+ * Space between the anchor and the popup in logical pixels. 0 when missing.
+ */
+gap?: number | null, 
+/**
+ * Width in logical pixels. The one in `shell.toml` when missing.
+ */
+width?: number | null, 
+/**
+ * Height in logical pixels. The one in `shell.toml` when missing.
+ */
+height?: number | null, 
+/**
+ * Whether a press outside the shell's own surfaces closes it. `true` when missing.
+ */
+dismiss?: boolean | null, 
+/**
+ * Anything the shell wants to tell the popup's page, such as what to show. Passed on in
+ * `shell.popup`.
+ */
+data?: unknown | null, };
+
+/**
+ * Arguments for `shell.popup.close`.
+ */
+export type PopupCloseArgs = { 
+/**
+ * Only close the popup with this surface name. Any popup when missing.
+ */
+name?: string | null, };
+
+/**
+ * The popup on screen, published on `shell.popup` whenever it opens, changes or closes,
+ * whoever caused it.
+ */
+export type PopupState = { 
+/**
+ * `null` when no popup is open.
+ */
+open: OpenPopup | null, };
+
+/**
+ * Reply for `shell.popup.toggle`.
+ */
+export type PopupToggleReply = { 
+/**
+ * Whether the popup is open now.
+ */
+open: boolean, };
 
 /**
  * Battery state snapshot published on `power.battery`.
@@ -1700,6 +1822,7 @@ export type EventPayloads = {
   'power.profile': PowerProfile;
   'session.sleep': SessionSleep;
   'shell.monitors': MonitorList;
+  'shell.popup': PopupState;
   'system.cpu': SystemCpu;
   'system.disk': SystemDisk;
   'system.memory': SystemMemory;
@@ -1743,6 +1866,9 @@ export type CommandArgs = {
   'session.poweroff': SessionActionArgs;
   'session.reboot': SessionActionArgs;
   'session.suspend': SessionActionArgs;
+  'shell.popup.close': PopupCloseArgs;
+  'shell.popup.open': PopupArgs;
+  'shell.popup.toggle': PopupArgs;
   'shell.reload': ReloadArgs;
   'shell.surface.claim_edge': ClaimEdgeArgs;
   'shell.surface.set_exclusive_zone': SetExclusiveZoneArgs;
@@ -1791,6 +1917,9 @@ export type CommandReplies = {
   'session.poweroff': SessionActionReply;
   'session.reboot': SessionActionReply;
   'session.suspend': SessionActionReply;
+  'shell.popup.close': OkReply;
+  'shell.popup.open': OkReply;
+  'shell.popup.toggle': PopupToggleReply;
   'shell.reload': ReloadReply;
   'shell.surface.claim_edge': OkReply;
   'shell.surface.set_exclusive_zone': OkReply;
