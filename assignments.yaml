@@ -1630,3 +1630,15 @@
   claimed_at: 2026-12-24T19:37:58.386Z
   lease_until: 2026-12-25T00:37:58.378Z
   released_at: null
+- task_id: w3-10-session-lock
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w3-10
+  branch: w3-10-session-lock
+  claim_id: 922e7119-9c05-42bc-906c-d91332167d2a
+  base_commit: 5e75d4f8467a8743b02a2a3de65e0e988d471e0f
+  claimed_at: 2026-12-24T20:02:10.965Z
+  lease_until: 2026-12-25T01:02:10.958Z
+  released_at: null
