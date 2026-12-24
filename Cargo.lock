@@ -4040,6 +4040,7 @@ dependencies = [
  "system-tray",
  "tokio",
  "tracing",
+ "tracing-subscriber",
  "wayland-protocols",
  "wayland-protocols-wlr",
  "zbus 6.7.0",

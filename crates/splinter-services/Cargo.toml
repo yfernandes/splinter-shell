@@ -25,7 +25,7 @@ serde.workspace = true
 serde_json.workspace = true
 splinter-ipc = { path = "../splinter-ipc" }
 system-tray.workspace = true
-tokio.workspace = true
+tokio = { workspace = true, features = ["io-util"] }
 tracing.workspace = true
 wayland-protocols.workspace = true
 wayland-protocols-wlr.workspace = true
@@ -36,6 +36,7 @@ zbus_systemd.workspace = true
 # Paused time in tests.
 [dev-dependencies]
 tokio = { workspace = true, features = ["test-util"] }
+tracing-subscriber.workspace = true
 
 # Only turns on a feature for pam-sys; see the workspace Cargo.toml.
 [build-dependencies]
