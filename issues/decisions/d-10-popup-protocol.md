@@ -1,11 +1,11 @@
 ---
 id: d-10-popup-protocol
 title: D-10 Popup protocol
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [decisions, human, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -86,5 +86,8 @@ Yago chose option A in the session on 2026-12-24. The keyboard for the ungrabbed
 
 - 2026-12-17T02:54:08.698Z — task triaged needs-triage -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T02:54:08.698Z -->
+
+- 2026-12-24T12:56:21.688Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T12:56:21.688Z -->
 
 <!-- docket:task-log:end -->
