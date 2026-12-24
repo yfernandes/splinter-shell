@@ -59,10 +59,10 @@ Owns: `session.sleep`, `session.poweroff`, `session.reboot`, `session.suspend`, 
 
 ## Acceptance Criteria
 
-- [ ] Payload types are added to `crates/splinter-ipc/src/schema/session.rs`
-- [ ] `session.sleep` fires before sleep and after resume; a delay inhibitor gives the shell time to react
-- [ ] Denied or unsupported actions reply with the logind error
-- [ ] `cargo build && cargo test -p splinter-services session::` passes
+- [x] Payload types are added to `crates/splinter-ipc/src/schema/session.rs`
+- [x] `session.sleep` fires before sleep and after resume; a delay inhibitor gives the shell time to react
+- [x] Denied or unsupported actions reply with the logind error
+- [x] `cargo build && cargo test -p splinter-services session::` passes
 - [ ] Yago has run it on a live session
 
 ## References
@@ -80,6 +80,14 @@ Owns: `session.sleep`, `session.poweroff`, `session.reboot`, `session.suspend`, 
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 03:21 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T03:21:27.270Z kind=comment -->
+
+Merged to master (d1fb758); NOT closed, because only the shell start and the inhibitor were checked on the live session.
+Left for Yago: (1) `splinter-shell ctl cmd session.logout '{}'` with work saved. It ends the login session through logind. Under greetd and uwsm, Hyprland runs in user units, so it may outlive the session; if it does, a uwsm stop is needed. (2) session.suspend and a resume: `ctl get session.sleep` should then say sleeping false, with sleeps one higher. (3) If you like, poweroff, reboot and hibernate.
+Done against a mock logind on a private bus: all five commands, a denied and an unsupported action, sleep and resume events, the inhibitor released after about 1 s and taken again on resume, logind missing, late and restarted. The mock is in caelestia-zig/briefings/login1-mock. session.sleep is a cached state with a counter (sleeps), so a shell that was frozen or subscribed late can still tell that the machine slept.
 
 ### History
 
