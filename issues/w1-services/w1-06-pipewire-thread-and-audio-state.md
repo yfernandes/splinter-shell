@@ -87,6 +87,12 @@ Owns: `audio.sinks`, `audio.sources`, `audio.default`, `audio.sink.default`
 
 From W0-18: pipewire::channel holds its mutex while the receiver callback runs, so keep that callback short; a slow one blocks whoever sends to it. A panic inside a callback called from C aborts the process and the runtime cannot catch it.
 
+#### 2026-12-24 01:26 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T01:26:26.564Z kind=comment -->
+
+Also edits crates/splinter/src/run.rs (registration). Listeners only queue events; binding, proxy drops, decoding and publishing happen between loop turns. Live on Yago's session: volume, mic mute and default changes from wpctl and pactl came through; a temporary null sink was added, made default and removed. The PipeWire restart was tested on an isolated instance (kill -9 twice), not on Yago's. 1 context switch in 10 s at idle. Commands travel over pipewire::channel (proven with a throwaway build) but none is declared until W1-07. Caveats: pipewire-rs unwraps UTF-8 on core error text and type names inside C callbacks, so a non-UTF-8 string from the server aborts the process. Not tested: systemd holding the socket while the daemon never answers.
+
 ### History
 
 - 2026-12-17T02:53:24.566Z — task created by human
