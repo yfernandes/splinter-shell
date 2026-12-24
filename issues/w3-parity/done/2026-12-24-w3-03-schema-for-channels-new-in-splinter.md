@@ -1,14 +1,14 @@
 ---
 id: w3-03-schema-for-channels-new-in-splinter
 title: W3-03 Schema for channels new in Splinter
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w3-parity, c2, ipc]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -63,6 +63,9 @@ Files:
 
 ### Commits
 
+- `80ce63f3e585` fix(w3-03): review changes to audio streams, keyboards, options, gpu, temps and net usage
+<!-- docket:commit hash=80ce63f3e58537c3a32d4df14719eff0d75db1a0 -->
+
 ### Implementation Notes
 
 #### 2026-12-24 18:17 UTC — decision — claude
@@ -95,5 +98,8 @@ Beyond the file list: schema/mod.rs (test inspector), interest.rs (tests list th
 
 - 2026-12-24T18:38:39.857Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T18:38:39.857Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->

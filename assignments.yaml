@@ -1535,7 +1535,7 @@
   lease_until: 2026-12-24T23:11:04.954Z
   released_at: 2026-12-24T18:53:43.013Z
 - task_id: w3-03-schema-for-channels-new-in-splinter
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1545,7 +1545,7 @@
   base_commit: 3bd78cb0f7257e5eeda1bb6dc7f550416579f6bc
   claimed_at: 2026-12-24T18:38:39.857Z
   lease_until: 2026-12-24T23:38:39.846Z
-  released_at: null
+  released_at: 2026-12-24T19:18:56.898Z
 - task_id: w3-08-pam-conversation-reducer-and-frames
   status: released
   owner: claude
