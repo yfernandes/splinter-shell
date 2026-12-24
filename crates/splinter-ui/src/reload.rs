@@ -21,7 +21,7 @@ use rquickjs::{CatchResultExt, Context, Module, Runtime};
 use splinter_ipc::broker::{Broker, ClientId, Outbound};
 
 use crate::app::App;
-use crate::crash::Limits;
+use crate::crash::{Limits, refuse_closed};
 use crate::input::Clock;
 use crate::js::{Bundle, Bus, JsPage, new_document};
 
@@ -74,6 +74,8 @@ pub(crate) struct PageSource<'a> {
     pub output: Option<&'a str>,
     pub clock: &'a Rc<Clock>,
     pub limits: Limits,
+    /// Whether the page may close its surface. If not, one that does so in `start` didn't start.
+    pub may_close: bool,
 }
 
 impl PageSource<'_> {
@@ -86,7 +88,7 @@ impl PageSource<'_> {
             self.provider.clone(),
             self.fonts.cloned(),
         );
-        JsPage::on_bus(
+        let page = JsPage::on_bus(
             self.bus,
             doc,
             self.bundle,
@@ -94,7 +96,9 @@ impl PageSource<'_> {
             self.output,
             self.clock.clone(),
             self.limits,
-        )
+        )?;
+        refuse_closed(!self.may_close && page.is_closed())?;
+        Ok(page)
     }
 }
 
@@ -136,6 +140,7 @@ mod tests {
     use splinter_ipc::ui_state::UiState;
 
     use super::*;
+    use crate::crash::{CrashCount, CrashKind, Verdict};
 
     /// Subscribes to `system.cpu` and `ui.*` and logs what arrives, tagged with `VERSION`.
     const SHELL: &str = r#"
@@ -233,6 +238,7 @@ mod tests {
             output: None,
             clock,
             limits: Limits::default(),
+            may_close: true,
         }
     }
 
@@ -292,6 +298,36 @@ mod tests {
             },
         );
         assert_eq!(ui, [clients[2]]);
+    }
+
+    /// Each rebuild of a lock page that closes in `start` is one more crash, so it ends on the error
+    /// page. If it counted as started, it would be a surface with a closed page.
+    #[test]
+    fn a_lock_page_that_closes_in_start_never_starts() {
+        let shell = Shell::new();
+        let closes = Bundle {
+            js: "export function start() { __close(); }
+export function dispatch() { return 0; }
+export function runTimers() {}
+export function runFrame() {}
+export function busReceive() {}"
+                .into(),
+            css: String::new(),
+        };
+        let mut page = source(&shell.bus, &closes, &shell.clock);
+        assert!(page.build().expect("others may close").is_closed());
+
+        page.may_close = false;
+        let mut crashes = CrashCount::default();
+        let verdicts = [0, 0, 0].map(|at| {
+            let err = page.build().err().expect("it closed its lock surface");
+            assert_eq!(CrashKind::of(&err, true), Some(CrashKind::ClosedLock));
+            crashes.record(Duration::from_secs(at))
+        });
+        assert_eq!(
+            verdicts,
+            [Verdict::Restart, Verdict::Restart, Verdict::Stop]
+        );
     }
 
     #[test]

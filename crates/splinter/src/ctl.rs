@@ -34,6 +34,9 @@ use crate::config::paths::{self, Env};
 const GET_WAIT: Duration = Duration::from_millis(750);
 /// How long `cmd` waits for the reply.
 const CMD_WAIT: Duration = Duration::from_secs(5);
+/// The same for `session.lock`. Hyprland confirms a lock after 5 s if an output can't draw it, as
+/// when another TTY is in front.
+const LOCK_WAIT: Duration = Duration::from_secs(10);
 /// The most bytes of one line from the shell.
 const MAX_LINE: u64 = 16 << 20;
 
@@ -296,6 +299,14 @@ fn sub(conn: &mut Conn, channel: &str, out: &mut dyn Write) -> Result<(), CtlErr
     Ok(())
 }
 
+/// How long `cmd` waits for the reply on `channel`.
+fn cmd_wait(channel: &str) -> Duration {
+    match channel {
+        "session.lock" => LOCK_WAIT,
+        _ => CMD_WAIT,
+    }
+}
+
 fn cmd(
     conn: &mut Conn,
     channel: &str,
@@ -313,7 +324,7 @@ fn cmd(
     envelope.channel = Some(channel.to_owned());
     envelope.payload = payload;
     conn.send(&envelope)?;
-    conn.wait(Some(CMD_WAIT))?;
+    conn.wait(Some(cmd_wait(channel)))?;
     while let Some(reply) = conn.next()? {
         if reply.id.as_deref() != Some("cmd") {
             continue;
@@ -405,6 +416,13 @@ mod tests {
         CtlAction::Get {
             channel: channel.into(),
         }
+    }
+
+    /// Hyprland's own limit is 5 s.
+    #[test]
+    fn a_lock_gets_longer_than_the_compositor_takes() {
+        assert!(cmd_wait("session.lock") > Duration::from_secs(5));
+        assert_eq!(cmd_wait("session.unlock"), CMD_WAIT);
     }
 
     #[test]

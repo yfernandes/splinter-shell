@@ -35,6 +35,15 @@ pub(crate) const OUT_OF_MEMORY: &str = "out of memory";
 /// The host's words for a lock page that closed its own surface.
 pub(crate) const CLOSED_LOCK: &str = "the page closed its lock surface";
 
+/// The crash of a lock page that closed its surface, if it did.
+pub(crate) fn refuse_closed(closed: bool) -> Result<(), String> {
+    if closed {
+        Err(CLOSED_LOCK.into())
+    } else {
+        Ok(())
+    }
+}
+
 /// What a surface's JS context may use.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Limits {

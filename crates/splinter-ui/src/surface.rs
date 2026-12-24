@@ -20,7 +20,7 @@ use splinter_ipc::broker::ClientId;
 
 use crate::app::{App, AppConfig};
 use crate::backend::{Backend, SurfaceHandle};
-use crate::crash::{CLOSED_LOCK, Crash, CrashCount, CrashKind, Limits, Verdict, error_page};
+use crate::crash::{self, Crash, CrashCount, CrashKind, Limits, Verdict, error_page};
 use crate::fractional::SurfaceScale;
 use crate::frames::{Frame, FrameStats};
 use crate::ime::{Edit, Field};
@@ -583,6 +583,7 @@ impl ShellSurface {
             output: self.output_name.as_deref(),
             clock: &self.clock,
             limits: self.limits,
+            may_close: !self.role.is_lock(),
         }
     }
 
@@ -640,8 +641,10 @@ impl ShellSurface {
     /// A page can't close its lock surface: the output would be blank, with nothing to unlock with.
     /// Closing counts as a crash, so the page is rebuilt, or stopped if it keeps doing that.
     pub fn refuse_close(&mut self) {
-        if self.role.is_lock() && self.is_closed() {
-            self.crash.get_or_insert_with(|| CLOSED_LOCK.into());
+        if self.role.is_lock()
+            && let Err(err) = crash::refuse_closed(self.is_closed())
+        {
+            self.crash.get_or_insert(err);
         }
     }
 

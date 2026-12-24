@@ -527,7 +527,9 @@ impl App {
                 self.bus_behind = true;
             }
         }
-        while let Some(index) = self.surfaces.iter().position(ShellSurface::is_closed) {
+        // Never a lock surface: its output would be left without one, for the rest of the lock.
+        let closed = |s: &ShellSurface| s.is_closed() && !s.role().is_lock();
+        while let Some(index) = self.surfaces.iter().position(closed) {
             self.dismiss_surface(index);
         }
         self.sync_popup();
