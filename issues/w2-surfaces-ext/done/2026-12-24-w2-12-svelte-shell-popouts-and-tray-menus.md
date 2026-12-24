@@ -1,14 +1,14 @@
 ---
 id: w2-12-svelte-shell-popouts-and-tray-menus
 title: W2-12 Svelte-shell popouts and tray menus
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w2-surfaces-ext, c2, live-session, ui]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -64,6 +64,9 @@ Files:
 
 ### Commits
 
+- `5ede6668526a` feat(w2-12): network, bluetooth, active window and tray menu popouts
+<!-- docket:commit hash=5ede6668526aba36dec1c3ca6dac453cdcc328ea -->
+
 ### Implementation Notes
 
 #### 2026-12-24 14:00 UTC — comment — claude
@@ -94,5 +97,8 @@ Port-log, added/removed lines: Network 34/17, Bluetooth 12/7, ActiveWindow 9/2, 
 
 - 2026-12-24T14:01:05.888Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T14:01:05.888Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
