@@ -1,14 +1,14 @@
 ---
 id: w3-17-filesystem-service
 title: W3-17 Filesystem service
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w3-parity, c2, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -76,6 +76,9 @@ Owns: `fs.changed`, `fs.list`, `fs.watch`, `fs.unwatch`
 
 ### Commits
 
+- `21c1e5bcec39` feat(w3-17): filesystem service (fs.list, fs.watch, fs.unwatch, fs.changed)
+<!-- docket:commit hash=21c1e5bcec39dd54b17341efaf4fbb5f1246e6fb -->
+
 ### Implementation Notes
 
 #### 2026-12-21 20:03 UTC — comment — human
@@ -100,5 +103,8 @@ Beyond the file list: fs/watch.rs (inotify bookkeeping), run.rs (registration), 
 
 - 2026-12-24T18:11:04.830Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T18:11:04.830Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
