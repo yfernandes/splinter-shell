@@ -48,13 +48,13 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] The VM is created, used and dropped on its own thread, which exists only when there is a `shell.lua`
-- [ ] Waiting for the config has a time limit; a script that never returns does not stop the shell from starting (tested)
-- [ ] `return {...}` and `config({...})` both work; the last `config()` wins
-- [ ] `os`, `io`, `package` and `debug` are gone, with a test
-- [ ] Errors carry file and line and keep the running config
-- [ ] `toml(path)` loads through the W0-16 loader
-- [ ] `cargo test -p splinter lua::` passes
+- [x] The VM is created, used and dropped on its own thread, which exists only when there is a `shell.lua`
+- [x] Waiting for the config has a time limit; a script that never returns does not stop the shell from starting (tested)
+- [x] `return {...}` and `config({...})` both work; the last `config()` wins
+- [x] `os`, `io`, `package` and `debug` are gone, with a test
+- [x] Errors carry file and line and keep the running config
+- [x] `toml(path)` loads through the W0-16 loader
+- [x] `cargo test -p splinter lua::` passes
 
 ## References
 
@@ -73,6 +73,12 @@ From W0-17 (2026-12-18, roadmap #14): the user's `config.toml` may not set `lua`
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 23:43 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T23:43:39.328Z kind=comment -->
+
+Merged. Both Lua files run, the shell's first and the user's last (settles roadmap #14). Limits: 2 s for all files together, 64 MiB per VM. A long native call (string.find with a pathological pattern) can't be interrupted: the host gives up after 3 s and leaves that thread. Whole floats become integers; os.time and os.date are gone with os. A reload without Lua files ends the thread (2ea13c8). Live run with visible = false: config from both files, reload, endless script. About +1.8 MB PSS with a shell.lua (debug build); release size not measured. Beyond the file list: sandbox.rs, load.rs, paths.rs, run.rs, main.rs, Cargo.toml, docs. Full workspace tests green on the merged tree, new tests 10/10.
 
 ### History
 
