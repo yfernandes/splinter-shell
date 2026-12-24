@@ -15,13 +15,18 @@ anyrender = "=0.16.0"
 anyrender_vello = "=0.17.0"
 anyrender_vello_cpu = { version = "=0.20.0", features = ["softbuffer_window_renderer"] }
 blitz-dom = "=0.3.0-beta.7"
-blitz-paint = "=0.3.0-beta.7"
+# custom-widget: the merged shape element (splinter-ui/src/merged_shape.rs).
+blitz-paint = { version = "=0.3.0-beta.7", features = ["custom-widget"] }
 blitz-traits = "=0.3.0-beta.7"
 # Same versions blitz-traits and SCTK resolve, so their types line up.
 cursor-icon = "=1.2.0"
 fontique = "=0.14.0"
 kurbo = "=0.13.1"
 keyboard-types = "=0.8.3"
+# Fill rules and colours for anyrender, and the computed styles blitz-dom hands out. Same versions
+# they resolve.
+peniko = "=0.6.1"
+style = { package = "stylo", version = "=0.25.0" }
 # Not in docs/dependencies.md; carried over from blitz-spike.
 raw-window-handle = "=0.6.2"
 rquickjs = "=0.15.0"

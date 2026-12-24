@@ -12,6 +12,8 @@ mod headless;
 mod ime;
 mod input;
 mod js;
+mod merged_shape;
+mod outline;
 mod outputs;
 mod reload;
 mod scale;
