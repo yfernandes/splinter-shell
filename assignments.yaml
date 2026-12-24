@@ -1463,7 +1463,7 @@
   lease_until: 2026-12-24T19:02:46.604Z
   released_at: 2026-12-24T18:02:46.696Z
 - task_id: w2-04-session-actions-service
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1473,4 +1473,4 @@
   base_commit: 6f95788e8c604a1eb66e16d4c308549eed84ac6c
   claimed_at: 2026-12-24T18:06:38.641Z
   lease_until: 2026-12-24T19:06:38.635Z
-  released_at: null
+  released_at: 2026-12-24T18:06:38.730Z

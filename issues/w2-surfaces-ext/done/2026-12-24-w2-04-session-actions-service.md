@@ -1,14 +1,14 @@
 ---
 id: w2-04-session-actions-service
 title: W2-04 Session actions service
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w2-surfaces-ext, c2, live-session, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -79,6 +79,9 @@ Owns: `session.sleep`, `session.poweroff`, `session.reboot`, `session.suspend`, 
 
 ### Commits
 
+- `d1fb75821c5a` feat(w2-04): session service: sleep state and power actions through logind
+<!-- docket:commit hash=d1fb75821c5ababbf1715e1821b76c10caccea57 -->
+
 ### Implementation Notes
 
 #### 2026-12-24 03:21 UTC — comment — claude
@@ -120,5 +123,8 @@ Yago accepted this on 2026-12-24 after a live suspend and resume. session.logout
 
 - 2026-12-24T18:06:38.641Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T18:06:38.641Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
