@@ -58,7 +58,7 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 - [ ] [W3-33](w3-33-channel-parity-test.md) Channel parity test (now: feature coverage) — `c2`, ready-for-agent
 - [ ] [W3-34](w3-34-wave-3-exit-and-memory-gate.md) Wave 3 exit and memory gate — `human`, `live-session`, ready-for-human
 - [ ] [W3-35](w3-35-archive-zig-shell-and-blitz-spike.md) Archive zig-shell and blitz-spike — `human`, ready-for-human
-- [ ] [W3-36](w3-36-optional-confirmation-before-removing-a-bluetooth-pairing.md) Optional confirmation before removing a Bluetooth pairing — `c2`, `live-session`, ready-for-agent
+- [ ] [W3-36](w3-36-optional-confirmation-before-removing-a-bluetooth-pairing.md) Optional confirmation before removing a Bluetooth pairing — `c2`, `live-session`, needs-info (where settings live: proposal in the issue)
 
 ## Channels without a task
 
