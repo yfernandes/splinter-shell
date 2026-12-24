@@ -43,9 +43,9 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] One bar with a clock, workspaces and volume
-- [ ] Runs in a browser on fixtures and live in Splinter
-- [ ] The README covers dev reload and installing the shell
+- [x] One bar with a clock, workspaces and volume
+- [x] Runs in a browser on fixtures and live in Splinter
+- [x] The README covers dev reload and installing the shell
 - [ ] `cd templates/shell && bun install && bun run typecheck && bun run build` passes
 - [ ] Yago has run it on a live session
 
@@ -63,6 +63,12 @@ Files:
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 23:00 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T23:00:35.576Z kind=comment -->
+
+Merged. Ran live in the private sandbox (scale 1 and 1.5, two outputs, clicks, wheel, mute, dev reload, 12h setting, without Hyprland and PipeWire) and in a browser on fixtures. Real audio hardware not tested. The bun install criterion can't pass before W4-07 publishes the packages; test:pack does the same steps with packed tarballs. The sudo install lines and the Hyprland autostart snippet were not run. Live loop runs through package scripts without npx; a machine with only Bun was not tested. Installed shells are only searched in XDG_DATA_DIRS, not ~/.local/share. Commit dcd759d.
 
 ### History
 
