@@ -1,14 +1,19 @@
-//! Sinks, sources and defaults from PipeWire.
+//! Sinks, sources and defaults from PipeWire, and the commands that change them.
 //!
-//! Channels: `audio.sinks`, `audio.sources`, `audio.default`, `audio.sink.default`. The service
-//! has its own thread, because PipeWire brings its own loop: see [`pipewire`]. It is driven by
-//! events alone, so it runs whether or not anyone is subscribed.
+//! Channels: `audio.sinks`, `audio.sources`, `audio.default`, `audio.sink.default`. Commands:
+//! `audio.set_volume`, `audio.set_mute`, `audio.set_default`. The service has its own thread,
+//! because PipeWire brings its own loop: see [`pipewire`]. It is driven by events alone, so it runs
+//! whether or not anyone is subscribed.
 //!
 //! - A burst of changes becomes one snapshot, and each channel is published only when it changed.
 //! - The payloads have no `available` field. Without PipeWire the lists are empty, the defaults
 //!   are unset and `audio.sink.default` is volume 0, not muted.
 //! - `Audio/Source/Virtual` nodes (what noise suppression creates) count as sources: they can be
 //!   the default source. Per-app streams are left out until `audio.streams`.
+//! - `ok: true` means that PipeWire was asked. The new state comes back through the channels, never
+//!   from the command itself. `ok: false` means that there is no such node, or no PipeWire.
+//! - `audio.set_volume` sets the loudest channel, the one the channels report, and keeps the
+//!   balance. Volumes are clamped to the range of [`volume::linear_volume`].
 
 use serde::Serialize;
 use splinter_ipc::schema::audio::{AudioDefault, AudioNodeList, AudioSinkDefault};
@@ -16,6 +21,7 @@ use splinter_ipc::schema::audio::{AudioDefault, AudioNodeList, AudioSinkDefault}
 use crate::ctx::ServiceCtx;
 use crate::runtime::{Backoff, Service};
 
+mod commands;
 pub mod pipewire;
 pub mod reducer;
 pub mod volume;
@@ -33,7 +39,7 @@ const NO_SINK: AudioSinkDefault = AudioSinkDefault {
     muted: false,
 };
 
-/// Declares the service: four state channels, fed by the PipeWire thread.
+/// Declares the service: four state channels and three commands, on the PipeWire thread.
 pub fn service() -> Service {
     let empty = AudioState::new();
     Service::on_thread("audio", || {
@@ -47,6 +53,9 @@ pub fn service() -> Service {
     .event(SOURCES, &empty.sources())
     .event(DEFAULT, &empty.defaults())
     .event(SINK_DEFAULT, &NO_SINK)
+    .command(commands::SET_VOLUME)
+    .command(commands::SET_MUTE)
+    .command(commands::SET_DEFAULT)
     .restart(Backoff::default())
 }
 
