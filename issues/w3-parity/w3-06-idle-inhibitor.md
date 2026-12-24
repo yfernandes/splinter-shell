@@ -1,11 +1,11 @@
 ---
 id: w3-06-idle-inhibitor
 title: W3-06 Idle inhibitor
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c2, live-session, ui, services]
 created_at: 2026-12-17
 closed_at: null
@@ -85,5 +85,8 @@ Owns: `idle_inhibitor.state`, `idle_inhibitor.enable`, `idle_inhibitor.disable`,
 
 - 2026-12-17T02:54:04.028Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:04.028Z -->
+
+- 2026-12-24T20:05:06.550Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T20:05:06.550Z -->
 
 <!-- docket:task-log:end -->

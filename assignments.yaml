@@ -1642,3 +1642,15 @@
   claimed_at: 2026-12-24T20:02:10.965Z
   lease_until: 2026-12-25T01:02:10.958Z
   released_at: null
+- task_id: w3-06-idle-inhibitor
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w3-06
+  branch: w3-06-idle-inhibitor
+  claim_id: 2ce7a161-475a-4aac-8120-bc1af90352c8
+  base_commit: 76b7085208674069b3049fce6605658354f6633c
+  claimed_at: 2026-12-24T20:05:06.550Z
+  lease_until: 2026-12-25T01:05:06.543Z
+  released_at: null
