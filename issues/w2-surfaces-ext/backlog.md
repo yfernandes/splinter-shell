@@ -34,7 +34,7 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 - [x] [W2-03](done/2026-12-24-w2-03-edge-claim-command.md) Edge claim command — `c2`, `live-session`, done
 - [x] [W2-04](done/2026-12-24-w2-04-session-actions-service.md) Session actions service — `c2`, `live-session`, done
 - [x] [W2-05](done/2026-12-24-w2-05-do-not-disturb-and-clear.md) Do not disturb and clear — `c2`, done
-- [ ] [W2-06](w2-06-lua-runtime-and-config-layer.md) Lua runtime and config layer — `c2`, ready-for-agent, after wave 3
+- [x] [W2-06](done/2026-12-24-w2-06-lua-runtime-and-config-layer.md) Lua runtime and config layer — `c2`, done
 - [ ] [W2-07](w2-07-lua-state-and-subscribe.md) Lua state and subscribe — `c2`, ready-for-agent, after wave 3
 - [ ] [W2-08](w2-08-lua-command.md) Lua command — `c2`, ready-for-agent, after wave 3
 - [x] [W2-09](done/2026-12-24-w2-09-plugin-identity-in-the-broker.md) Plugin identity in the broker — `c2`, done
