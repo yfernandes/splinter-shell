@@ -1607,7 +1607,7 @@
   lease_until: 2026-12-25T00:11:08.518Z
   released_at: null
 - task_id: w3-14-greetd-service
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1617,4 +1617,4 @@
   base_commit: 9a7c6974a20b06f371cbb11b6a622c7e7081d88a
   claimed_at: 2026-12-24T19:11:08.708Z
   lease_until: 2026-12-25T00:11:08.703Z
-  released_at: null
+  released_at: 2026-12-24T19:37:58.010Z

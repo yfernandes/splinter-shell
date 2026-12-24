@@ -1,14 +1,14 @@
 ---
 id: w3-14-greetd-service
 title: W3-14 Greetd service
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w3-parity, c2, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -75,6 +75,9 @@ Owns: `greetd.state`, `greetd.authenticate`, `greetd.respond`, `greetd.start`, `
 
 ### Commits
 
+- `25d69432280f` feat(w3-14): greetd socket service
+<!-- docket:commit hash=25d69432280fe720ea2394b6435b0df3c9000813 -->
+
 ### Implementation Notes
 
 #### 2026-12-24 19:37 UTC — comment — claude
@@ -93,5 +96,8 @@ Tested only against a fake socket: 19 new tests, no run through a live shell and
 
 - 2026-12-24T19:11:08.708Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T19:11:08.708Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
