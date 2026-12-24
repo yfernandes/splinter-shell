@@ -57,10 +57,10 @@ Owns: `notifications.dnd`, `notifications.set_dnd`, `notifications.clear`
 
 ## Acceptance Criteria
 
-- [ ] The flag and clear-all are in the reducer, with tests
-- [ ] Clearing emits a close for each notification
-- [ ] The flag survives a config reload
-- [ ] `cargo build && cargo test -p splinter-services notifications::` passes
+- [x] The flag and clear-all are in the reducer, with tests
+- [x] Clearing emits a close for each notification
+- [x] The flag survives a config reload
+- [x] `cargo build && cargo test -p splinter-services notifications::` passes
 
 ## References
 
@@ -77,6 +77,12 @@ Owns: `notifications.dnd`, `notifications.set_dnd`, `notifications.clear`
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 03:04 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T03:04:48.608Z kind=comment -->
+
+Also edits crates/splinter-ipc/src/schema/notifications.rs, the generated SDK types, one fixture and two rebuilt bundles. DND doesn't hold back notifications.posted; the module docs say so. The flag survives a config reload (tried with ctl reload) and a restart of the service after a lost bus, but not a restart of the process. notifications.clear closes in id order as "dismissed" and signals each sender only; all senders share one 2 s limit, so a stuck client can't hold up the rest (from the code, not tried with a stuck client). When another daemon owns the name, set_dnd works and clear answers ok: false. Tested on a private bus with notify-send. Seen once, not from this change: ctl::tests::get_prints_the_first_event_compact_or_pretty failed, then passed on every rerun; its fake server may be sending a second event after the client has left.
 
 ### History
 
