@@ -34,11 +34,11 @@ Files: crates/splinter-ipc/src/, packages/sdk/, host wiring as needed and docs/s
 
 ## Acceptance Criteria
 
-- [ ] Route public greeting state under ext.hello.greeting. Validate alias mapping, preserve dotted and mixed-case keys without collisions and separate message kinds.
-- [ ] Test atomic snapshot, deep-equal dedupe, absence versus null, invalidation and surviving watches across restart. No replay for transient events. Test bounded overflow and first/last demand.
-- [ ] Test frontend identity and public defaults. Reject state writes and handler registration by frontends. Deny unauthorized reads, wildcard replay, calls and events before dispatch.
-- [ ] Protect sensitive keys and payloads in diagnostics. Add a synthetic marker test. Dispose frontend subscriptions with the surface.
-- [ ] Generate stable bridge types from Rust and test the SDK against fixtures for state, command errors and transient listeners. Existing native clients still pass.
+- [x] Route public greeting state under ext.hello.greeting. Validate alias mapping, preserve dotted and mixed-case keys without collisions and separate message kinds.
+- [x] Test atomic snapshot, deep-equal dedupe, absence versus null, invalidation and surviving watches across restart. No replay for transient events. Test bounded overflow and first/last demand.
+- [x] Test frontend identity and public defaults. Reject state writes and handler registration by frontends. Deny unauthorized reads, wildcard replay, calls and events before dispatch.
+- [x] Protect sensitive keys and payloads in diagnostics. Add a synthetic marker test. Dispose frontend subscriptions with the surface.
+- [x] Generate stable bridge types from Rust and test the SDK against fixtures for state, command errors and transient listeners. Existing native clients still pass.
 
 ## References
 
@@ -54,6 +54,16 @@ Files: crates/splinter-ipc/src/, packages/sdk/, host wiring as needed and docs/s
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 12:16 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T12:16:19.917Z kind=comment -->
+
+Merged to master (230060d). Envelope v1 unchanged. Channels: state and commands on ext.<alias>.<key>, transient events on ext-event.<alias>.<key>, keys that are no valid channel on ext-key.*, found with the typed command plugins.resolve. SDK: plugin(ipc, alias) with watch, state, on, status, call, dispose; absent is undefined, null stays null.
+Edits beyond the list: splinter-services socket.rs and new outbox.rs (the tokio channel cannot drop its oldest entry), splinter-ui js/bus.rs (log redaction), docs/plugins.md, docs/architecture.md, rebuilt fixture bundles.
+Evidence: tests against the real host and broker, SDK tests replay a recording that a Rust test keeps fresh. NOT run in a live shell: the host is wired up in W2-10 and exercised in W2-11.
+Seen once: 1 of 3 packages/svelte tests failed in a 33 s run under heavy build load, test name not captured. Passed on the agent's rerun and 5 of 5 on the orchestrator's.
+Limits: a stopped, private or undeclared command all read as unavailable in the SDK. SPP error data does not reach native clients. An SDK timeout does not cancel the handler (the host's 30 s limit does). status() is silent until the first launch. Mock mode has no plugin fixtures; suggested follow-up after W2-11.
 
 ### History
 
