@@ -38,6 +38,7 @@ schema_modules!(
     network,
     notifications,
     power,
+    session,
     system,
     tray,
 );
