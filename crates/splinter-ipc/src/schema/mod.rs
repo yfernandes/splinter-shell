@@ -42,6 +42,13 @@ schema_modules!(
     session,
     system,
     tray,
+    toplevels,
+    idle,
+    screen,
+    session_lock,
+    auth,
+    polkit,
+    greetd,
 );
 
 /// Error returned when a channel name or JSON payload fails schema validation.
@@ -114,6 +121,8 @@ impl EventSpec {
 pub struct CommandSpec {
     /// Exact command channel name.
     pub channel: &'static str,
+    /// Whether the arguments hold a secret, so validation errors must not describe them.
+    redact_errors: bool,
     validate_args: fn(&Value) -> Result<(), serde_json::Error>,
     validate_reply: fn(&Value) -> Result<(), serde_json::Error>,
     pub(crate) register_args_ts: crate::types::RegisterTypeFn,
@@ -134,10 +143,21 @@ impl fmt::Debug for CommandSpec {
 
 impl CommandSpec {
     /// Validates `payload` against this command's request argument type.
+    ///
+    /// For a command that carries a secret the error says nothing about the payload: serde's
+    /// messages quote the offending value (`invalid type: string "hunter2"`) and unknown field
+    /// names, and the error travels back to the caller and into logs.
     pub fn validate_args(&self, payload: &Value) -> Result<(), SchemaError> {
         (self.validate_args)(payload).map_err(|err| SchemaError {
             code: ErrorCode::InvalidPayload,
-            message: format!("invalid payload for command '{}': {err}", self.channel),
+            message: if self.redact_errors {
+                format!(
+                    "invalid payload for command '{}': arguments rejected, details withheld because they may hold a secret",
+                    self.channel
+                )
+            } else {
+                format!("invalid payload for command '{}': {err}", self.channel)
+            },
         })
     }
 
@@ -188,6 +208,7 @@ where
 {
     CommandSpec {
         channel,
+        redact_errors: false,
         validate_args: deserialize_value::<Args>,
         validate_reply: deserialize_value::<Reply>,
         register_args_ts: crate::types::register_type::<Args>,
@@ -196,6 +217,19 @@ where
         inspect_args: tests::inspect_type::<Args>,
         #[cfg(test)]
         inspect_reply: tests::inspect_type::<Reply>,
+    }
+}
+
+/// Registers a command whose arguments carry a secret, such as a password. Validation errors
+/// for it never quote the payload.
+pub const fn secret_command<Args, Reply>(channel: &'static str) -> CommandSpec
+where
+    Args: Serialize + DeserializeOwned + TS + 'static,
+    Reply: Serialize + DeserializeOwned + TS + 'static,
+{
+    CommandSpec {
+        redact_errors: true,
+        ..command::<Args, Reply>(channel)
     }
 }
 
@@ -1061,12 +1095,21 @@ mod tests {
         assert_eq!(
             names,
             [
+                "auth.prompt",
+                "auth.result",
                 "bus.dropped",
                 "dev.changed",
                 "fs.changed",
                 "image.ready",
                 "notifications.closed",
-                "notifications.posted"
+                "notifications.posted",
+                "polkit.completed",
+                "polkit.error",
+                "polkit.info",
+                "polkit.prompt",
+                "polkit.request",
+                "screen.capture_failed",
+                "screen.captured"
             ]
         );
         assert!(!super::is_ephemeral("ui.drawer"));
