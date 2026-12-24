@@ -1774,3 +1774,15 @@
   claimed_at: 2026-12-24T22:31:33.199Z
   lease_until: 2026-12-25T03:31:33.192Z
   released_at: null
+- task_id: w4-04-shell-template
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w4-04
+  branch: w4-04-shell-template
+  claim_id: 0e696ed9-4aa3-46e1-b07e-70cc5e1d8db5
+  base_commit: 06994b6f4f45854a9b7e0a61473cdc4219014e59
+  claimed_at: 2026-12-24T22:34:56.656Z
+  lease_until: 2026-12-25T03:34:56.649Z
+  released_at: null
