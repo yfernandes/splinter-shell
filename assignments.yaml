@@ -1486,3 +1486,15 @@
   claimed_at: 2026-12-24T18:06:38.803Z
   lease_until: 2026-12-24T19:06:38.797Z
   released_at: 2026-12-24T18:06:38.886Z
+- task_id: w3-01-schema-for-toplevels-idle-and-auth
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w3-01
+  branch: w3-01-schema-for-toplevels-idle-and-auth
+  claim_id: 59b0298d-f2c0-4b7f-bba8-60055198b693
+  base_commit: 6f95788e8c604a1eb66e16d4c308549eed84ac6c
+  claimed_at: 2026-12-24T18:11:04.587Z
+  lease_until: 2026-12-24T23:11:04.580Z
+  released_at: null

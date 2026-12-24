@@ -12,6 +12,8 @@ Canonical tracker for planning and execution state.
 ### Deferred
 
 ## Agent Queue
+- [-] [W3-01 Schema for toplevels idle and auth](issues/w3-parity/w3-01-schema-for-toplevels-idle-and-auth.md) (id:w3-01-schema-for-toplevels-idle-and-auth) — claude since 2026-12-24
+
 ## Issue Scratchpad
 
 ## Meeting Notes

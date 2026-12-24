@@ -1,11 +1,11 @@
 ---
 id: w3-01-schema-for-toplevels-idle-and-auth
 title: W3-01 Schema for toplevels idle and auth
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c1, ipc]
 created_at: 2026-12-17
 closed_at: null
@@ -75,5 +75,8 @@ Files:
 
 - 2026-12-17T02:54:03.482Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:03.482Z -->
+
+- 2026-12-24T18:11:04.587Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T18:11:04.587Z -->
 
 <!-- docket:task-log:end -->
