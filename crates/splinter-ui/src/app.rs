@@ -39,6 +39,7 @@ use smithay_client_toolkit::{
     shm::{Shm, ShmHandler},
 };
 use splinter_ipc::broker::{Broker, Outbound};
+use splinter_ipc::envelope::{ErrorCode, ErrorPayload};
 use splinter_ipc::schema::shell::MonitorList;
 
 use crate::backend::Renderer;
@@ -49,6 +50,7 @@ use crate::js::{Bundle, Bus};
 use crate::outputs::{OutputRecord, monitor_list, monitors_payload};
 use crate::scale::Scale;
 use crate::seat::SeatInput;
+use crate::struts::{self, Struts};
 use crate::surface::{ShellSurface, SurfaceSpec};
 use crate::surface_commands::{self, Change, Queued};
 use crate::surfaces::{self, OutputSlot, SurfaceConfig};
@@ -91,6 +93,8 @@ pub struct App {
     dismissed: Vec<(String, wl_output::WlOutput)>,
     /// `shell.surface.*` commands from the broker, applied in [`pump_bus`](Self::pump_bus).
     commands: surface_commands::Queue,
+    /// The edge claims and their strut surfaces (`shell.surface.claim_edge`).
+    struts: Struts,
 
     pub(crate) config: AppConfig,
     pub(crate) qh: QueueHandle<App>,
@@ -160,6 +164,7 @@ impl App {
             configs: Vec::new(),
             dismissed: Vec::new(),
             commands: Default::default(),
+            struts: Struts::default(),
             config,
             registry_state: RegistryState::new(&globals),
             output_state: OutputState::new(&globals, &qh),
@@ -260,10 +265,54 @@ impl App {
         Ok(())
     }
 
-    /// Handle the `shell.surface.*` commands on `broker` (all but `claim_edge`). They are
-    /// applied and answered in [`pump_bus`](Self::pump_bus).
+    /// Handle the `shell.surface.*` commands on `broker`. They are applied and answered in
+    /// [`pump_bus`](Self::pump_bus).
     pub fn register_commands(&mut self, broker: &mut Broker) -> Result<(), String> {
-        surface_commands::register(broker, &self.commands).map_err(|e| e.message)
+        surface_commands::register(broker, &self.commands).map_err(|e| e.message)?;
+        struts::register(broker, &self.struts.queue).map_err(|e| e.message)
+    }
+
+    /// Make the struts match the claims on the outputs now present, leaving out `gone`, an
+    /// output being removed.
+    fn sync_struts(&mut self, gone: Option<&wl_output::WlOutput>) {
+        let outputs: Vec<_> = self
+            .output_state
+            .outputs()
+            .filter(|output| Some(output) != gone)
+            .map(|output| {
+                let name = self.output_state.info(&output).and_then(|info| info.name);
+                (output, name)
+            })
+            .collect();
+        let env = struts::Env {
+            layer_shell: &self.layer_shell,
+            compositor: &self.compositor,
+            shm: &self.shm,
+            qh: &self.qh,
+        };
+        self.struts.sync(&outputs, &env);
+    }
+
+    /// Apply the queued edge claims and answer them.
+    fn run_claims(&mut self, broker: &mut Broker) -> bool {
+        let mut ran = false;
+        loop {
+            let next = self.struts.queue.borrow_mut().pop_front();
+            let Some((request, args)) = next else {
+                return ran;
+            };
+            ran = true;
+            let result = self.struts.claim(&args).map(|()| {
+                self.sync_struts(None);
+                struts::reply()
+            });
+            // The handler checked the claim already; this is for the type's sake.
+            let result = result.map_err(|message| ErrorPayload {
+                code: ErrorCode::InvalidPayload,
+                message,
+            });
+            broker.complete(request, result);
+        }
     }
 
     /// Apply the queued surface commands and answer them. Returns whether there were any.
@@ -508,7 +557,7 @@ impl App {
                 surface.finish_bus(&self.qh, &self.compositor);
             }
             // Their replies go out on the next round.
-            let answered = self.run_commands(broker);
+            let answered = self.run_commands(broker) | self.run_claims(broker);
             // A message can close its surface, which then has to leave the bus.
             self.finish_turn();
             if self.bus_behind || !(answered || self.bus.has_requests()) {
@@ -657,6 +706,9 @@ impl App {
 
 impl LayerShellHandler for App {
     fn closed(&mut self, _: &Connection, _: &QueueHandle<Self>, layer: &LayerSurface) {
+        if self.struts.closed(layer.wl_surface()) {
+            return;
+        }
         if let Some(index) = self.surface_index(layer.wl_surface()) {
             self.dismiss_surface(index);
         }
@@ -670,6 +722,12 @@ impl LayerShellHandler for App {
         configure: LayerSurfaceConfigure,
         _serial: u32,
     ) {
+        if self
+            .struts
+            .configure(layer.wl_surface(), configure.new_size)
+        {
+            return;
+        }
         if let Some(index) = self.surface_index(layer.wl_surface()) {
             self.surfaces[index].on_configure(
                 &self.qh,
@@ -744,10 +802,12 @@ impl OutputHandler for App {
     /// A new output gets the configured surfaces that match it.
     fn new_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {
         self.place_surfaces(None);
+        self.sync_struts(None);
     }
     /// A late connector name can make an output match.
     fn update_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {
         self.place_surfaces(None);
+        self.sync_struts(None);
     }
     /// Its surfaces go, with their JS contexts. A singleton moves to another matching output.
     fn output_destroyed(
@@ -768,6 +828,7 @@ impl OutputHandler for App {
             self.output_scales.retain(|(id, _)| *id != info.id);
         }
         self.place_surfaces(Some(&output));
+        self.sync_struts(Some(&output));
     }
 }
 

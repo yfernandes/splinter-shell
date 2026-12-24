@@ -17,6 +17,7 @@ mod reload;
 mod scale;
 mod seat;
 mod shm;
+mod struts;
 mod surface;
 mod surface_commands;
 mod surfaces;
