@@ -1878,6 +1878,37 @@ fn a_service_closed_by_its_own_ready_publishes_nothing() {
 }
 
 #[test]
+fn a_queue_over_its_byte_limit_overloads_the_service() {
+    let limits = Limits {
+        queue_bytes: 1000,
+        ..Limits::default()
+    };
+    let mut h = PluginHost::new(default_info(), limits);
+    h.add_plugin(pkg(REC, "rec")).unwrap();
+    let rec = up(&mut h, REC, 1);
+    drain(&mut h, rec);
+    let set = |h: &mut PluginHost, size: usize| {
+        let value = "x".repeat(size);
+        let body = json!({"key": rec_key("status"), "payload": value});
+        send(h, rec, msg("set", body));
+    };
+    send(&mut h, rec, msg("watch", json!({"key": rec_key("status")})));
+    // One big value fits an empty queue, and reading it makes room again.
+    drain(&mut h, rec);
+    set(&mut h, 5000);
+    assert_eq!(drain(&mut h, rec).len(), 1);
+    for _ in 0..50 {
+        set(&mut h, 600);
+        set(&mut h, 10);
+        assert_eq!(drain(&mut h, rec).len(), 2);
+    }
+    assert_eq!(status(&h, REC).unwrap()["state"], "running");
+    set(&mut h, 600);
+    set(&mut h, 601);
+    assert_eq!(status(&h, REC).unwrap()["reason"], "overloaded");
+}
+
+#[test]
 fn too_many_inflight_calls_overload_the_handler() {
     let limits = Limits {
         max_inflight: 2,

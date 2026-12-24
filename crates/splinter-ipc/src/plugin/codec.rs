@@ -101,6 +101,21 @@ impl Message {
         self
     }
 
+    /// Roughly the bytes this takes as a line, for queue limits.
+    pub(crate) fn size(&self) -> usize {
+        fn of(value: &Value) -> usize {
+            match value {
+                Value::Null | Value::Bool(_) | Value::Number(_) => 8,
+                Value::String(s) => s.len() + 8,
+                Value::Array(items) => 8 + items.iter().map(of).sum::<usize>(),
+                Value::Object(map) => 8 + map.iter().map(|(k, v)| k.len() + of(v)).sum::<usize>(),
+            }
+        }
+        32 + self.id.as_ref().map_or(0, String::len)
+            + self.key.as_ref().map_or(0, String::len)
+            + self.payload.as_ref().map_or(0, of)
+    }
+
     /// Encodes as one line including the trailing newline.
     pub fn encode_line(&self) -> Vec<u8> {
         let mut map = Map::new();
