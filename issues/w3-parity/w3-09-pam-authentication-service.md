@@ -57,12 +57,50 @@ Owns: `auth.prompt`, `auth.result`, `auth.begin`, `auth.respond`, `auth.cancel`
 
 ## Acceptance Criteria
 
-- [ ] Wrong password, right password, cancel and a crashing child all end in one `auth.result`
-- [ ] Responses are wiped after use and never logged
-- [ ] The child holds no Wayland, D-Bus or socket descriptors
-- [ ] Several conversations can run, as in zig
-- [ ] `cargo build && cargo test -p splinter-services auth::` passes
+- [x] Wrong password, right password, cancel and a crashing child all end in one `auth.result`
+- [x] Responses are wiped after use and never logged
+- [x] The child holds no Wayland, D-Bus or socket descriptors
+- [x] Several conversations can run, as in zig
+- [x] `cargo build && cargo test -p splinter-services auth::` passes
 - [ ] Yago has run it on a live session
+
+## Steps for Yago
+
+Merged on 2026-12-24 after a security review. What is left is a check with your real password, which only you can do. About five minutes.
+
+Don't use `ctl cmd auth.respond`: the password would land in `ps` and the shell history. Don't use `sudo` during the check: it uses the same failure counter. Save this as `/var/tmp/try-auth.py`:
+
+```python
+import getpass, json, os, socket
+s = socket.socket(socket.AF_UNIX)
+s.connect(os.environ["XDG_RUNTIME_DIR"] + "/splinter-minimal/ipc.sock")
+f, n = s.makefile("r"), 0
+def send(kind, channel, payload=None):
+    global n; n += 1
+    s.sendall((json.dumps({"v": 1, "type": kind, "id": str(n), "channel": channel, "payload": payload}) + "\n").encode())
+send("subscribe", "auth.*"); send("command", "auth.begin", {})
+for line in f:
+    m = json.loads(line); p = m.get("payload") or {}; c = m.get("channel")
+    print(m["type"], c, p)
+    if m["type"] == "error" or (c in ("auth.begin", "auth.respond") and not p.get("ok")): break
+    if c == "auth.prompt" and p["style"].startswith("echo"):
+        cid = {"conversation_id": p["conversation_id"]}
+        try: text = getpass.getpass("answer (empty or Ctrl-C cancels): ")
+        except KeyboardInterrupt: text = ""
+        if text: send("command", "auth.respond", {**cid, "prompt_id": p["prompt_id"], "response": text})
+        else: send("command", "auth.cancel", cid)
+    if c == "auth.result": break
+```
+
+1. **Safety net first.** On a second TTY (Ctrl+Alt+F3), log in, open a root shell and leave it open. If anything locks, run `faillock --user yago --reset` there.
+2. Back in the session: `faillock --user "$USER"`. Go on only if no line has a `V` in the Valid column. Otherwise run `faillock --user "$USER" --reset` and check again.
+3. In the repo: `cargo build`, then `target/debug/splinter-shell examples/minimal`. A 32 px bar appears. Leave it running and use another terminal.
+4. **Cancel.** Run `python3 /var/tmp/try-auth.py` and press Enter without typing. Expect `auth.result` with `ok: False` and reason `cancelled`, at once. After that, `faillock --user "$USER"`: expect no `V` entry. If there is one, stop, reset and report it.
+5. **Wrong password, once only.** Run the script again with a wrong password. Expect `ok: False` after about two seconds. After the result, `faillock --user "$USER"`: expect exactly one `V` entry. With none or more, stop, reset and report it.
+6. **Right password.** Run the script again with the right one. Expect `ok: True`, and after it no `V` entry. If it fails, stop and run `faillock --user "$USER" --reset` before any other try, here or with `sudo`: three failures lock the account for 10 minutes, `sudo` and login included.
+7. **Clean up.** Stop the shell with Ctrl-C. `pgrep -f internal-pam-helper` should print nothing. Delete `/var/tmp/try-auth.py`, check `faillock --user "$USER"` once more and close the root shell.
+
+Then tick the last box and run `./task close w3-09-pam-authentication-service --commit 37587d9`.
 
 ## References
 
@@ -79,6 +117,12 @@ Owns: `auth.prompt`, `auth.result`, `auth.begin`, `auth.respond`, `auth.cancel`
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 20:01 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T20:01:58.143Z kind=comment -->
+
+Merged after an opus security review (first: merge after fixes; second: merge). Fork vs exec: the daemon is multithreaded, so the helper is /proc/self/exe re-executed with a private argument, dispatched first in main. PAM service fixed to 'login', as in zig; any other service or user is refused; pam_start_confdir exists only in this crate's unit tests. An answer followed by a cancel still counts for faillock; a cancel before any answer records nothing; empty answers to hidden prompts are refused. W3-10 must use service_reporting (private channel). pam-client replaced by pam-sys 1.0.0-alpha5, already in the lockfile, because pam-client has no confdir support and doesn't wipe. Known limits: a SIGKILL of the daemon can lose the record of an answer still being checked; an expired password doesn't unlock (log in on a TTY); PAM messages are in English; copies in QuickJS, the DOM and kernel buffers aren't wiped. Evidence: full workspace tests green on 20f067f, new tests 10/10, live refusals only; the real service was never contacted. Commits 37587d9, bbae03c, 20f067f.
 
 ### History
 
