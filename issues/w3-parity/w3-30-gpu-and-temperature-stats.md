@@ -1,11 +1,11 @@
 ---
 id: w3-30-gpu-and-temperature-stats
 title: W3-30 GPU and temperature stats
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c2, services]
 created_at: 2026-12-17
 closed_at: null
@@ -85,5 +85,8 @@ Owns: `system.gpu`, `system.temps`
 
 - 2026-12-17T02:54:06.517Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:06.517Z -->
+
+- 2026-12-24T20:35:41.937Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T20:35:41.937Z -->
 
 <!-- docket:task-log:end -->

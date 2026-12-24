@@ -1678,3 +1678,15 @@
   claimed_at: 2026-12-24T20:35:41.800Z
   lease_until: 2026-12-25T01:35:41.786Z
   released_at: null
+- task_id: w3-30-gpu-and-temperature-stats
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w3-30
+  branch: w3-30-gpu-and-temperature-stats
+  claim_id: 2409e911-ddcd-49a3-84e5-24f8650255a0
+  base_commit: 7aad2e42887f94a0d6c6370df09d1d09785ebcb6
+  claimed_at: 2026-12-24T20:35:41.937Z
+  lease_until: 2026-12-25T01:35:41.932Z
+  released_at: null
