@@ -1,11 +1,11 @@
 ---
 id: w4-04-shell-template
 title: W4-04 Shell template
-status: in-progress
+status: open
 priority: P2
-owner: claude
-owner_type: agent
-agent_id: claude
+owner: human
+owner_type: human
+agent_id: null
 tags: [w4-release, c1, live-session, sdk, docs]
 created_at: 2026-12-17
 closed_at: null
@@ -80,5 +80,8 @@ Merged. Ran live in the private sandbox (scale 1 and 1.5, two outputs, clicks, w
 
 - 2026-12-24T22:34:56.656Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T22:34:56.656Z -->
+
+- 2026-12-24T23:00:35.682Z — claude released task
+<!-- docket:event id=release-2026-12-24T23:00:35.682Z -->
 
 <!-- docket:task-log:end -->

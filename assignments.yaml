@@ -1775,7 +1775,7 @@
   lease_until: 2026-12-25T03:31:33.192Z
   released_at: null
 - task_id: w4-04-shell-template
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1785,4 +1785,4 @@
   base_commit: 06994b6f4f45854a9b7e0a61473cdc4219014e59
   claimed_at: 2026-12-24T22:34:56.656Z
   lease_until: 2026-12-25T03:34:56.649Z
-  released_at: null
+  released_at: 2026-12-24T23:00:35.682Z
