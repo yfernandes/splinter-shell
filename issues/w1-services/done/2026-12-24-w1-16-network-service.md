@@ -1,14 +1,14 @@
 ---
 id: w1-16-network-service
 title: W1-16 Network service
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w1-services, c2, live-session, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -80,6 +80,9 @@ Owns: `network.state`, `network.devices`, `network.wifi.aps`, `network.scan`
 
 ### Commits
 
+- `54327da1da39` feat(network): follow NetworkManager and scan Wi-Fi
+<!-- docket:commit hash=54327da1da393b9f68deb99c5be8f7e96f717824 -->
+
 ### Implementation Notes
 
 #### 2026-12-24 02:09 UTC — comment — claude
@@ -98,5 +101,8 @@ Also edits crates/splinter/src/run.rs (registration). Review fix in the follow-u
 
 - 2026-12-24T01:45:22.674Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T01:45:22.674Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
