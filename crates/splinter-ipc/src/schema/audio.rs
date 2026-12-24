@@ -100,7 +100,7 @@ pub struct AudioSetDefaultArgs {
 }
 
 /// Direction of an application audio stream. Internal stream nodes
-/// (`Stream/*/Audio/Internal`) are not listed.
+/// (PipeWire media class ending in `Audio/Internal`) are not listed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 pub enum AudioStreamKind {

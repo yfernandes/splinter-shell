@@ -209,7 +209,7 @@ target_id?: number | null, };
 
 /**
  * Direction of an application audio stream. Internal stream nodes
- * (`Stream/*/Audio/Internal`) are not listed.
+ * (PipeWire media class ending in `Audio/Internal`) are not listed.
  */
 export type AudioStreamKind = "playback" | "capture";
 
