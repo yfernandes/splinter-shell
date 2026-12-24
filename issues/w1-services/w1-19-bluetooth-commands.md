@@ -79,6 +79,12 @@ Owns: `bt.set_powered`, `bt.scan`, `bt.connect`, `bt.disconnect`, `bt.pair`, `bt
 
 ### Implementation Notes
 
+#### 2026-12-24 01:58 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T01:58:35.208Z kind=comment -->
+
+From W1-18: a mock BlueZ for testing the commands is kept at caelestia-zig/briefings/bluez-mock (README.md; harness.sh starts it on a private bus; MOCK_SLOW_MS delays Connect and Pair). The run loop in bluetooth/mod.rs marks where to spawn one task per command; bluetooth/proxy.rs is where the generated Adapter1 and Device1 proxies go. Not claimed: Yago asked to stop after W1-16, 18, 22 and 24.
+
 ### History
 
 - 2026-12-17T02:54:00.341Z — task created by human
