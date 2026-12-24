@@ -1151,7 +1151,7 @@
   lease_until: 2026-12-24T06:28:00.952Z
   released_at: 2026-12-24T01:45:22.480Z
 - task_id: w1-09-mpris-service
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1161,7 +1161,7 @@
   base_commit: 08294dd171db1dc355e9352bab76ed585377f153
   claimed_at: 2026-12-24T01:28:01.136Z
   lease_until: 2026-12-24T06:28:01.127Z
-  released_at: null
+  released_at: 2026-12-24T01:48:52.405Z
 - task_id: w1-13-brightness-service
   status: released
   owner: claude

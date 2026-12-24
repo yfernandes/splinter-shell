@@ -1,14 +1,14 @@
 ---
 id: w1-09-mpris-service
 title: W1-09 MPRIS service
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w1-services, c2, live-session, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -78,6 +78,9 @@ Owns: `media.players`, `media.active`, `media.play_pause`, `media.next`, `media.
 
 ### Commits
 
+- `b0c86c29dc25` feat(w1-09): MPRIS service for players on the session bus
+<!-- docket:commit hash=b0c86c29dc251cb7b6bca375bda2b11159ee41b3 -->
+
 ### Implementation Notes
 
 #### 2026-12-24 01:48 UTC — comment — claude
@@ -96,5 +99,8 @@ Beyond the file list: crates/splinter/src/run.rs, and rate, playing() and any_pl
 
 - 2026-12-24T01:28:01.136Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T01:28:01.136Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
