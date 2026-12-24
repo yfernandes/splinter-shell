@@ -1,14 +1,14 @@
 ---
 id: w1-22-notifications-service
 title: W1-22 Notifications service
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w1-services, c2, live-session, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -77,6 +77,9 @@ Owns: `notifications.posted`, `notifications.closed`, `notifications.invoke`, `n
 
 ### Commits
 
+- `7a385bfe7eee` feat(w1-22): notifications service on a zbus server
+<!-- docket:commit hash=7a385bfe7eee64bd6d19b424e028fb3063ae806c -->
+
 ### Implementation Notes
 
 #### 2026-12-21 19:54 UTC — comment — human
@@ -107,5 +110,8 @@ Also edits icons/mod.rs (percent-decoding of file:// URIs), Cargo.toml (zbus "se
 
 - 2026-12-24T01:49:25.788Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T01:49:25.788Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->

@@ -1211,7 +1211,7 @@
   lease_until: 2026-12-24T06:45:22.817Z
   released_at: 2026-12-24T02:00:15.935Z
 - task_id: w1-22-notifications-service
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1221,7 +1221,7 @@
   base_commit: 41d7621cdb6da9c487bf76a3cc76b6790cba930c
   claimed_at: 2026-12-24T01:49:25.788Z
   lease_until: 2026-12-24T06:49:25.773Z
-  released_at: null
+  released_at: 2026-12-24T02:13:13.126Z
 - task_id: w1-24-tray-menus
   status: released
   owner: claude
