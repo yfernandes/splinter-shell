@@ -1222,3 +1222,15 @@
   claimed_at: 2026-12-24T01:49:25.788Z
   lease_until: 2026-12-24T06:49:25.773Z
   released_at: null
+- task_id: w1-24-tray-menus
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w1-24
+  branch: w1-24-tray-menus
+  claim_id: 4ca78eef-f036-4a6c-85c1-f47820fa8427
+  base_commit: 41d7621cdb6da9c487bf76a3cc76b6790cba930c
+  claimed_at: 2026-12-24T01:49:25.964Z
+  lease_until: 2026-12-24T06:49:25.958Z
+  released_at: null
