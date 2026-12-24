@@ -1114,3 +1114,15 @@
   claimed_at: 2026-12-24T00:57:50.966Z
   lease_until: 2026-12-24T05:57:50.957Z
   released_at: null
+- task_id: w1-11-power-service
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w1-11
+  branch: w1-11-power-service
+  claim_id: 4e08633d-dd67-4e9d-badb-d26b7ed60fa0
+  base_commit: f5c6dfcea79b0e3781cb1e1745a26f462d16940d
+  claimed_at: 2026-12-24T00:57:51.131Z
+  lease_until: 2026-12-24T05:57:51.122Z
+  released_at: null
