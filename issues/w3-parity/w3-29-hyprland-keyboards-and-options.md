@@ -1,11 +1,11 @@
 ---
 id: w3-29-hyprland-keyboards-and-options
 title: W3-29 Hyprland keyboards and options
-status: in-progress
+status: open
 priority: P2
-owner: claude
-owner_type: agent
-agent_id: claude
+owner: human
+owner_type: human
+agent_id: null
 tags: [w3-parity, c2, live-session, services]
 created_at: 2026-12-17
 closed_at: null
@@ -119,5 +119,8 @@ Runtime binds on Caps_Lock and Num_Lock per instance, removed only through their
 
 - 2026-12-24T20:36:21.663Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T20:36:21.663Z -->
+
+- 2026-12-24T22:08:09.866Z — claude released task
+<!-- docket:event id=release-2026-12-24T22:08:09.866Z -->
 
 <!-- docket:task-log:end -->

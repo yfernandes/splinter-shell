@@ -1691,7 +1691,7 @@
   lease_until: 2026-12-25T01:35:41.932Z
   released_at: 2026-12-24T22:08:09.656Z
 - task_id: w3-29-hyprland-keyboards-and-options
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1701,7 +1701,7 @@
   base_commit: 7aad2e42887f94a0d6c6370df09d1d09785ebcb6
   claimed_at: 2026-12-24T20:36:21.663Z
   lease_until: 2026-12-25T01:36:21.656Z
-  released_at: null
+  released_at: 2026-12-24T22:08:09.866Z
 - task_id: w3-07-screen-capture
   status: active
   owner: claude
