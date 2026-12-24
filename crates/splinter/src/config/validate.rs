@@ -22,8 +22,8 @@ pub enum ConfigError {
     InvalidAppId(String),
     MissingUi,
     EmptyUi,
-    MissingPluginCommand { plugin: String },
-    EmptyPluginExecutable { plugin: String },
+    InvalidPluginName { plugin: String },
+    MissingPluginPackage { plugin: String },
     SurfaceUnanchoredWidth { surface: String },
     SurfaceUnanchoredHeight { surface: String },
 }
@@ -37,16 +37,17 @@ impl fmt::Display for ConfigError {
             }
             Self::MissingUi => write!(f, "ui: missing required field"),
             Self::EmptyUi => write!(f, "ui: must not be empty"),
-            Self::MissingPluginCommand { plugin } => {
+            Self::InvalidPluginName { plugin } => {
                 write!(
                     f,
-                    "plugins.{plugin}.command: enabled plugin requires a non-empty command"
+                    "plugins: invalid plugin name `{plugin}`, expected one channel segment \
+                     ([a-z0-9][a-z0-9_-]*)"
                 )
             }
-            Self::EmptyPluginExecutable { plugin } => {
+            Self::MissingPluginPackage { plugin } => {
                 write!(
                     f,
-                    "plugins.{plugin}.command: first command item must not be empty"
+                    "plugins.{plugin}.package: enabled plugin requires a package directory"
                 )
             }
             Self::SurfaceUnanchoredWidth { surface } => {
@@ -137,11 +138,9 @@ fn resolve_surface(partial: PartialSurface) -> Surface {
 fn resolve_plugin(partial: PartialPlugin) -> Plugin {
     Plugin {
         enabled: partial.enabled.unwrap_or(true),
-        command: partial.command.unwrap_or_default(),
-        events: partial.events.unwrap_or_default(),
-        commands: partial.commands.unwrap_or_default(),
-        subscribe: partial.subscribe.unwrap_or_default(),
+        package: partial.package.unwrap_or_default(),
         restart_on_exit: partial.restart_on_exit.unwrap_or(true),
+        settings: partial.settings,
     }
 }
 
@@ -170,19 +169,18 @@ fn validate_surface(name: &str, surface: &Surface) -> Result<(), ConfigError> {
 }
 
 fn validate_plugin(name: &str, plugin: &Plugin) -> Result<(), ConfigError> {
-    if !plugin.enabled {
-        return Ok(());
-    }
-
-    match plugin.command.first() {
-        None => Err(ConfigError::MissingPluginCommand {
+    // The name is the `<alias>` in `ext.<alias>.*`, so a dot would reach into another plugin.
+    if name.contains('.') || !splinter_ipc::channel::is_valid_channel(name) {
+        return Err(ConfigError::InvalidPluginName {
             plugin: name.to_owned(),
-        }),
-        Some(first) if first.is_empty() => Err(ConfigError::EmptyPluginExecutable {
-            plugin: name.to_owned(),
-        }),
-        Some(_) => Ok(()),
+        });
     }
+    if plugin.enabled && plugin.package.is_empty() {
+        return Err(ConfigError::MissingPluginPackage {
+            plugin: name.to_owned(),
+        });
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -226,10 +224,7 @@ mod tests {
             "plugins": {
                 "sysload": {
                     "enabled": true,
-                    "command": ["python3", "plugins/sysload.py"],
-                    "events": ["ext.sysload.load"],
-                    "commands": [],
-                    "subscribe": ["hyprland.*"],
+                    "package": "plugins/sysload",
                     "restart_on_exit": true
                 }
             },
@@ -285,10 +280,7 @@ mod tests {
 
         let sysload = &cfg.plugins["sysload"];
         assert!(sysload.enabled);
-        assert_eq!(sysload.command, vec!["python3", "plugins/sysload.py"]);
-        assert_eq!(sysload.events, vec!["ext.sysload.load"]);
-        assert!(sysload.commands.is_empty());
-        assert_eq!(sysload.subscribe, vec!["hyprland.*"]);
+        assert_eq!(sysload.package, "plugins/sysload");
         assert!(sysload.restart_on_exit);
 
         assert_eq!(cfg.settings.get("bar_count"), Some(&serde_json::json!(20)));
@@ -311,7 +303,7 @@ mod tests {
                 },
                 "plugins": {
                     "p": {
-                        "command": ["my-plugin"]
+                        "package": "my-plugin"
                     }
                 }
             }"#,
@@ -343,9 +335,7 @@ mod tests {
 
         let plug = &cfg.plugins["p"];
         assert!(plug.enabled);
-        assert!(plug.events.is_empty());
-        assert!(plug.commands.is_empty());
-        assert!(plug.subscribe.is_empty());
+        assert!(plug.settings.expose().is_empty());
         assert!(plug.restart_on_exit);
     }
 
@@ -403,30 +393,30 @@ mod tests {
         assert_eq!(empty_ui, ConfigError::EmptyUi);
         assert!(empty_ui.to_string().contains("ui"));
 
-        let missing_cmd: PartialConfig =
+        let missing_package: PartialConfig =
             serde_json::from_str(r#"{"app_id": "ok", "ui": "app.js", "plugins": {"sysload": {}}}"#)
                 .unwrap();
-        let err = missing_cmd.resolve().unwrap_err();
+        let err = missing_package.resolve().unwrap_err();
         assert_eq!(
             err,
-            ConfigError::MissingPluginCommand {
+            ConfigError::MissingPluginPackage {
                 plugin: "sysload".into()
             }
         );
-        assert!(err.to_string().contains("plugins.sysload.command"));
+        assert!(err.to_string().contains("plugins.sysload.package"));
 
-        let empty_exe: PartialConfig = serde_json::from_str(
-            r#"{"app_id": "ok", "ui": "app.js", "plugins": {"sysload": {"command": ["", "arg"]}}}"#,
+        let empty_package: PartialConfig = serde_json::from_str(
+            r#"{"app_id": "ok", "ui": "app.js", "plugins": {"sysload": {"package": ""}}}"#,
         )
         .unwrap();
-        let err = empty_exe.resolve().unwrap_err();
+        let err = empty_package.resolve().unwrap_err();
         assert_eq!(
             err,
-            ConfigError::EmptyPluginExecutable {
+            ConfigError::MissingPluginPackage {
                 plugin: "sysload".into()
             }
         );
-        assert!(err.to_string().contains("plugins.sysload.command"));
+        assert!(err.to_string().contains("plugins.sysload.package"));
 
         let bad_width: PartialConfig = serde_json::from_str(
             r#"{"app_id": "ok", "ui": "app.js", "surfaces": {"bar": {"width": 0, "height": 48, "anchor": ["left", "top", "bottom"]}}}"#,
@@ -481,6 +471,6 @@ mod tests {
         let cfg = partial.resolve().unwrap();
         assert!(!cfg.surfaces["bar"].enabled);
         assert!(!cfg.plugins["sysload"].enabled);
-        assert!(cfg.plugins["sysload"].command.is_empty());
+        assert!(cfg.plugins["sysload"].package.is_empty());
     }
 }

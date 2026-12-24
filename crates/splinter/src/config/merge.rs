@@ -1,6 +1,6 @@
 //! Merges the config layers. Spec: `docs/config.md` → Layering.
 
-use super::types::{PartialConfig, PartialPlugin, PartialSurface};
+use super::types::{PartialConfig, PartialPlugin, PartialSurface, PluginSettings};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
@@ -22,7 +22,8 @@ pub struct UserMerge {
 ///
 /// Present scalars and arrays in `over` replace those in `base` (an empty
 /// array clears the base array). Named surfaces and plugins merge by key and
-/// field by field. `settings` merges by key recursively for nested tables.
+/// field by field. `settings`, the shell's and each plugin's, merges by key
+/// recursively for nested tables.
 pub fn merge(base: PartialConfig, over: PartialConfig) -> PartialConfig {
     let PartialConfig {
         app_id: base_app_id,
@@ -157,29 +158,26 @@ fn merge_surface(base: PartialSurface, over: PartialSurface) -> PartialSurface {
 fn merge_plugin(base: PartialPlugin, over: PartialPlugin) -> PartialPlugin {
     let PartialPlugin {
         enabled: base_enabled,
-        command: base_command,
-        events: base_events,
-        commands: base_commands,
-        subscribe: base_subscribe,
+        package: base_package,
         restart_on_exit: base_restart_on_exit,
+        settings: base_settings,
     } = base;
 
     let PartialPlugin {
         enabled: over_enabled,
-        command: over_command,
-        events: over_events,
-        commands: over_commands,
-        subscribe: over_subscribe,
+        package: over_package,
         restart_on_exit: over_restart_on_exit,
+        settings: over_settings,
     } = over;
 
     PartialPlugin {
         enabled: over_enabled.or(base_enabled),
-        command: over_command.or(base_command),
-        events: over_events.or(base_events),
-        commands: over_commands.or(base_commands),
-        subscribe: over_subscribe.or(base_subscribe),
+        package: over_package.or(base_package),
         restart_on_exit: over_restart_on_exit.or(base_restart_on_exit),
+        settings: PluginSettings::new(merge_settings(
+            base_settings.into_exposed(),
+            over_settings.into_exposed(),
+        )),
     }
 }
 
@@ -348,17 +346,15 @@ mod tests {
                 },
                 "plugins": {
                     "sysload": {
-                        "command": ["python3", "sysload.py"],
-                        "events": ["ext.sysload.load"],
-                        "subscribe": ["hyprland.*"],
-                        "restart_on_exit": true
+                        "package": "plugins/sysload",
+                        "restart_on_exit": true,
+                        "settings": { "interval": 5, "unit": "percent" }
                     },
                     "audio": {
-                        "command": ["audio-daemon"],
-                        "events": ["ext.audio.volume"]
+                        "package": "plugins/audio"
                     },
                     "manifest_plug": {
-                        "command": ["manifest-plug"]
+                        "package": "plugins/manifest"
                     }
                 }
             }"#,
@@ -374,10 +370,10 @@ mod tests {
                     }
                 },
                 "plugins": {
-                    "sysload": { "subscribe": ["niri.*"] },
+                    "sysload": { "settings": { "interval": 1 } },
                     "audio": { "enabled": false },
                     "extra_plug": {
-                        "command": ["extra-plug"]
+                        "package": "plugins/extra"
                     }
                 }
             }"#,
@@ -399,9 +395,11 @@ mod tests {
 
         let sysload = &cfg.plugins["sysload"];
         assert!(sysload.enabled);
-        assert_eq!(sysload.command, vec!["python3", "sysload.py"]);
-        assert_eq!(sysload.events, vec!["ext.sysload.load"]);
-        assert_eq!(sysload.subscribe, vec!["niri.*"]);
+        assert_eq!(sysload.package, "plugins/sysload");
+        assert_eq!(
+            Value::Object(sysload.settings.expose().clone()),
+            json!({ "interval": 1, "unit": "percent" })
+        );
         assert!(sysload.restart_on_exit);
 
         // `enabled = false` keeps other fields and resolves disabled.
@@ -413,8 +411,7 @@ mod tests {
 
         let audio = &cfg.plugins["audio"];
         assert!(!audio.enabled);
-        assert_eq!(audio.command, vec!["audio-daemon"]);
-        assert_eq!(audio.events, vec!["ext.audio.volume"]);
+        assert_eq!(audio.package, "plugins/audio");
 
         // Manifest-only entries are kept.
         assert!(cfg.surfaces.contains_key("manifest_only"));
@@ -422,7 +419,7 @@ mod tests {
 
         // User-only entries are added.
         assert_eq!(cfg.surfaces["extra_surf"].height, 32);
-        assert_eq!(cfg.plugins["extra_plug"].command, vec!["extra-plug"]);
+        assert_eq!(cfg.plugins["extra_plug"].package, "plugins/extra");
     }
 
     #[test]
@@ -444,7 +441,7 @@ mod tests {
                 },
                 "plugins": {
                     "p": {
-                        "command": ["p"],
+                        "package": "p",
                         "restart_on_exit": false
                     }
                 }
@@ -493,14 +490,6 @@ mod tests {
                         "anchor": ["left", "right", "top", "bottom"],
                         "monitors": ["DP-1", "HDMI-A-1"]
                     }
-                },
-                "plugins": {
-                    "p": {
-                        "command": ["p"],
-                        "events": ["ext.p.tick"],
-                        "commands": ["ext.p.run"],
-                        "subscribe": ["hyprland.*"]
-                    }
                 }
             }"#,
         );
@@ -510,13 +499,6 @@ mod tests {
                 "fonts": [],
                 "surfaces": {
                     "bar": { "monitors": [] }
-                },
-                "plugins": {
-                    "p": {
-                        "events": [],
-                        "commands": [],
-                        "subscribe": []
-                    }
                 }
             }"#,
         );
@@ -525,9 +507,6 @@ mod tests {
         assert!(cfg.css.is_empty());
         assert!(cfg.fonts.is_empty());
         assert!(cfg.surfaces["bar"].monitors.is_empty());
-        assert!(cfg.plugins["p"].events.is_empty());
-        assert!(cfg.plugins["p"].commands.is_empty());
-        assert!(cfg.plugins["p"].subscribe.is_empty());
     }
 
     #[test]
@@ -652,7 +631,7 @@ mod tests {
                     "bar": { "anchor": ["left", "right", "top", "bottom"] }
                 },
                 "plugins": {
-                    "sysload": { "command": ["sysload"] }
+                    "sysload": { "package": "sysload" }
                 }
             }"#,
         );
@@ -675,9 +654,9 @@ mod tests {
                     "alpha": { "anchor": ["top", "bottom", "left", "right"] }
                 },
                 "plugins": {
-                    "z-plug": { "command": ["z"] },
+                    "z-plug": { "package": "z" },
                     "sysload": { "enabled": false },
-                    "a-plug": { "command": ["a"] }
+                    "a-plug": { "package": "a" }
                 }
             }"#,
         );
