@@ -75,6 +75,16 @@ Files:
 
 SPP planning update (docs/plugins.md). Revised objective and acceptance replace the zig-shell identify port, min_core_version, socket dependency and config-only registration. After W0-04 and W0-05. Own the pure SPP session in splinter-ipc (plugin module, codec, broker integration and tests). Record the reviewed SPP revision and sample messages in the repo. Test host-bound identity, duplicate ids, handshake order, spoofing and wrong namespace, one granted major per capability, missing requirements, absent optionals and private defaults. Test remote handler conflicts, per-connection ids, deadlines, cancellation, disconnect, late replies, instance cleanup and ready gating. Preserve subscriber hooks for W2-16. Native identify grants no authority. Keep cargo test -p splinter-ipc plugin:: and the existing review and evidence requirements.
 
+#### 2026-12-24 11:51 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T11:51:54.458Z kind=comment -->
+
+Merged to master (78e2326, then 0244f6e from the orchestrator's review: state of a service closed during its own ready was published). Done against the spp-scope note, which replaces the acceptance list above; those boxes stay as written. The equivalents are tested: public ext.* publish, wrong namespace, disconnect cleanup, commands to the owner and back, disconnect with a command in flight, first and last subscriber edges, duplicate ids. identify from a native client grants nothing. min_core_version and config-only registration no longer apply.
+Code: crates/splinter-ipc/src/plugin/ (codec, key, host, fixtures from Draft 1.2). Outside the list: interest.rs counts channels declared at run time. Envelope v1 and the generated TS types are unchanged.
+Interpretations where the draft is silent: timeout_ms is a top-level field of call; bus.service.<alias> is the bus channel for bus.service.<id>; hello must request exactly what the package lists; a rejected handshake reports stopped.
+Bus shape: ext.* state is {"present":true,"value":v} or {"present":false}, because Envelope v1 cannot say absent. SPP error codes are a message prefix on native errors.
+Limits to know: a state key and an event with the same name share one ext channel (W2-16 separates message kinds). Removing a package drops other plugins' watches on its keys, so replacing a package needs them to watch again. A public key that is no valid channel (mixed case) works between plugins only.
+
 ### History
 
 - 2026-12-17T02:54:02.779Z — task created by human
