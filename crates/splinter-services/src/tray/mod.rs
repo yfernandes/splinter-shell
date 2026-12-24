@@ -1,13 +1,12 @@
 //! Tray items, hosted through `system-tray`.
 //!
-//! Channels: `tray.items` and the command `tray.activate`. The menu channels (`tray.menu`,
-//! `tray.menu.open`, `tray.menu.click`) are W1-24's, and go beside this: the crate client in
-//! [`client`] already tracks each item's menu, and [`items::State`] is where a menu would join an
-//! item.
+//! Channels: `tray.items` and the command `tray.activate`, and the menu channels `tray.menu`,
+//! `tray.menu.open` and `tray.menu.click`, which are [`menu`]'s.
 //!
 //! - [`client`]: the `system-tray` crate on its own thread, giving plain [`items::RawItem`]s.
 //!   It also says what happens with an existing StatusNotifierWatcher, and when one goes away.
 //! - [`items`]: the state, the choice of icon and the snapshot. Pure, and tested.
+//! - [`menu`]: dbusmenu, for the one menu that is open. Its own proxy, not the crate's menu data.
 //! - this file: the task that joins them. It looks up what the crate doesn't give (an item's
 //!   object path), turns icons into files, publishes, and activates.
 //!
@@ -29,6 +28,7 @@
 
 pub mod client;
 pub mod items;
+pub mod menu;
 pub mod proxy;
 
 use std::cell::RefCell;
@@ -39,7 +39,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use futures_lite::StreamExt;
-use splinter_ipc::schema::tray::{TrayActivateArgs, TrayCommandReply, TrayItemList};
+use splinter_ipc::schema::tray::{
+    TrayActivateArgs, TrayCommandReply, TrayItemList, TrayMenu, TrayMenuClickArgs, TrayMenuOpenArgs,
+};
 use tokio::task::JoinSet;
 use tokio::time::timeout;
 use zbus::Connection;
@@ -52,10 +54,14 @@ use crate::icons::IconResolver;
 use crate::runtime::{Backoff, Service};
 use client::Msg;
 use items::{DEFAULT_PATH, IconSource, Job, RawItem, State, find_path, resolve_blocking};
+use menu::Menus;
 use proxy::{StatusNotifierItemProxy, StatusNotifierWatcherProxy};
 
 const ITEMS: &str = "tray.items";
 const ACTIVATE: &str = "tray.activate";
+const MENU: &str = "tray.menu";
+const MENU_OPEN: &str = "tray.menu.open";
+const MENU_CLICK: &str = "tray.menu.click";
 
 const WATCHER: &str = "org.kde.StatusNotifierWatcher";
 
@@ -69,7 +75,7 @@ const CALL_TIMEOUT: Duration = Duration::from_secs(5);
 /// after that.
 const ICON_TIMEOUT: Duration = Duration::from_secs(3);
 
-/// Declares the service: one state channel and one command.
+/// Declares the service: two state channels and three commands.
 ///
 /// `cache_dir` is where pixmaps are written, as `<cache_dir>/pixmaps/`. Without it, icons that
 /// come as pixmaps only are left out; names still work.
@@ -80,7 +86,16 @@ pub fn service(cache_dir: Option<PathBuf>) -> Service {
         run(ctx, commands, cache_dir.clone())
     })
     .event(ITEMS, &TrayItemList { items: Vec::new() })
+    .event(
+        MENU,
+        &TrayMenu {
+            id: String::new(),
+            items: Vec::new(),
+        },
+    )
     .command(ACTIVATE)
+    .command(MENU_OPEN)
+    .command(MENU_CLICK)
     .restart(Backoff::default())
 }
 
@@ -108,6 +123,7 @@ async fn run(ctx: ServiceCtx, mut commands: Commands, cache_dir: Option<PathBuf>
 
     let mut state = State::new();
     let out = Out::new(&ctx);
+    let mut menus = Menus::new(&ctx);
     // One task per lookup and per command, so a slow one holds up only itself.
     let mut lookups: JoinSet<Done> = JoinSet::new();
     let mut calls = JoinSet::new();
@@ -124,6 +140,7 @@ async fn run(ctx: ServiceCtx, mut commands: Commands, cache_dir: Option<PathBuf>
                     start(&mut lookups, job, &conn, &resolver, &cache_dir);
                 }
                 out.publish(state.list());
+                menus.items_changed(&state);
             }
             Some(done) = lookups.join_next(), if !lookups.is_empty() => match done {
                 Ok(Done::Path { bus_name, epoch, path }) => {
@@ -145,6 +162,20 @@ async fn run(ctx: ServiceCtx, mut commands: Commands, cache_dir: Option<PathBuf>
                         });
                         calls.spawn_local(activate(ctx.clone(), conn.clone(), command, target));
                     }
+                    MENU_OPEN => match command.args::<TrayMenuOpenArgs>() {
+                        Ok(args) => {
+                            let target = state.target(&args.id);
+                            menus.open(&mut calls, &conn, command, args.id, target);
+                        }
+                        Err(err) => ctx.fail(command, err),
+                    },
+                    MENU_CLICK => match command.args::<TrayMenuClickArgs>() {
+                        Ok(args) => {
+                            let target = state.target(&args.id);
+                            menus.click(&mut calls, &conn, command, &args, &target);
+                        }
+                        Err(err) => ctx.fail(command, err),
+                    },
                     other => {
                         tracing::error!("tray was given the command '{other}'");
                         // Dropping it answers with an error.
@@ -153,7 +184,8 @@ async fn run(ctx: ServiceCtx, mut commands: Commands, cache_dir: Option<PathBuf>
                 None => return Ok(()),
             },
             Some(done) = calls.join_next(), if !calls.is_empty() => {
-                if let Err(err) = done {
+                // A menu session that was replaced while it ran is cancelled, on purpose.
+                if let Err(err) = done && !err.is_cancelled() {
                     tracing::error!("a tray command failed: {err}");
                 }
             }
