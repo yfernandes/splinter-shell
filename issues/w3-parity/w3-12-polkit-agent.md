@@ -1,7 +1,7 @@
 ---
 id: w3-12-polkit-agent
 title: W3-12 Polkit agent
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -146,5 +146,8 @@ Merged after an opus security review (merge after fixes; fixes checked by the co
 
 - 2026-12-24T22:16:34.403Z — claude released task
 <!-- docket:event id=release-2026-12-24T22:16:34.403Z -->
+
+- 2026-12-24T22:16:34.472Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-24T22:16:34.472Z -->
 
 <!-- docket:task-log:end -->
