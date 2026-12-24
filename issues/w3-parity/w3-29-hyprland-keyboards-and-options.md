@@ -1,11 +1,11 @@
 ---
 id: w3-29-hyprland-keyboards-and-options
 title: W3-29 Hyprland keyboards and options
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c2, live-session, services]
 created_at: 2026-12-17
 closed_at: null
@@ -92,5 +92,8 @@ Yago, 2026-12-24: Splinter may add the runtime keybinds for Caps_Lock and Num_Lo
 
 - 2026-12-17T02:54:06.415Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:06.415Z -->
+
+- 2026-12-24T20:36:21.663Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T20:36:21.663Z -->
 
 <!-- docket:task-log:end -->

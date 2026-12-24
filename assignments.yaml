@@ -1690,3 +1690,15 @@
   claimed_at: 2026-12-24T20:35:41.937Z
   lease_until: 2026-12-25T01:35:41.932Z
   released_at: null
+- task_id: w3-29-hyprland-keyboards-and-options
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w3-29
+  branch: w3-29-hyprland-keyboards-and-options
+  claim_id: 2d344558-b4a6-4285-90fc-2cd184a05ecc
+  base_commit: 7aad2e42887f94a0d6c6370df09d1d09785ebcb6
+  claimed_at: 2026-12-24T20:36:21.663Z
+  lease_until: 2026-12-25T01:36:21.656Z
+  released_at: null
