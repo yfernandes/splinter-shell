@@ -3992,11 +3992,14 @@ name = "splinter"
 version = "0.1.0"
 dependencies = [
  "calloop",
+ "libc",
+ "rustix 1.1.6",
  "serde",
  "serde_json",
  "splinter-ipc",
  "splinter-services",
  "splinter-ui",
+ "tokio",
  "toml",
  "tracing",
  "tracing-subscriber",

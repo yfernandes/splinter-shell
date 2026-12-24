@@ -55,8 +55,9 @@ favourite_apps = ["firefox", "foot"]
 
 `package` names a directory with a `plugin.toml`. Like `css`, it is relative to the file that
 sets it: `shell.toml` or the user's `config.toml`. Splinter merges the layers first, then reads
-the package of every enabled plugin. The result is a checked launch plan. Starting the plugins is
-the supervisor's job (W2-10); until it lands, packages are checked but not started.
+the package of every enabled plugin. The result is a checked launch plan, which the
+[supervisor](plugins.md#supervision) runs. At startup a package that can't run is skipped with an
+error in the log, and the shell starts without it. A reload is strict instead, see below.
 
 The alias names the public channels, while the package id identifies the service. See
 [package rules](plugins.md#package-and-identity). Two enabled plugins can't share an id.
@@ -177,8 +178,8 @@ enabled = false
 
 - `[settings]` changed → publish `config.settings`.
 - surfaces changed → recreate only the changed surfaces.
-- plugins changed → a diff of plugins to start, stop, replace, or only give new settings. The
-  supervisor (W2-10) will apply it by the [plugin lifecycle](plugins.md#lifecycle). Packages are
-  compared by their `plugin.toml` and `[plugins.*]` table, so an edited script alone isn't noticed:
+- plugins changed → start, stop, replace, or only give new settings, by the
+  [plugin lifecycle](plugins.md#lifecycle). Everything that goes has stopped before anything
+  starts. The reply doesn't wait for that. Packages are compared by their `plugin.toml` and `[plugins.*]` table, so an edited script alone isn't noticed:
   bump the package's `version`.
-- invalid config or plugin package → keep the running config, log the error, publish `config.error`.
+- invalid config or plugin package, including one that was skipped at startup → keep the running config, log the error, publish `config.error`.

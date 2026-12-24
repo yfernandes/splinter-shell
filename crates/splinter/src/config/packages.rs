@@ -1,7 +1,7 @@
 //! Resolves `[plugins.<alias>]` to a launch plan by reading each package's `plugin.toml`.
 //! Spec: `docs/config.md` → Plugin packages, `docs/plugins.md` → Package and identity.
 //!
-//! Reads files but starts nothing and creates no directories: the supervisor (W2-10) does both.
+//! Reads files but starts nothing and creates no directories: the supervisor (`plugins`) does both.
 //! Diagnostics name files, tables and keys, never the value of a plugin setting.
 
 use super::load;
@@ -62,6 +62,18 @@ pub struct PluginLaunch {
     pub cache_dir: PathBuf,
     /// Package defaults with the user's values on top, for the host-owned `plugin.<id>.config`.
     pub settings: PluginSettings,
+}
+
+impl PluginLaunch {
+    /// Whether a running instance of `self` can become `other` with only a new
+    /// `plugin.<id>.config`.
+    pub fn same_but_settings(&self, other: &Self) -> bool {
+        let with_new_settings = Self {
+            settings: other.settings.clone(),
+            ..self.clone()
+        };
+        with_new_settings == *other
+    }
 }
 
 /// A capability with its major version, written `system.exec@1`.
@@ -177,27 +189,44 @@ enum SettingKind {
     Glyph,
 }
 
-/// Resolves every enabled plugin. Also returns warnings for the log.
-pub fn resolve(
-    env: &Env,
-    app_id: &str,
-    plugins: &BTreeMap<String, Plugin>,
-) -> Result<(PluginPlan, Vec<String>), PackageError> {
-    let mut plan = PluginPlan::new();
-    let mut warnings = Vec::new();
+/// What [`resolve`] found.
+#[derive(Debug, Default)]
+pub struct Resolved {
+    pub plan: PluginPlan,
+    /// For the log.
+    pub warnings: Vec<String>,
+    /// Why the plugins that aren't in `plan` can't run. The caller decides whether that is fatal.
+    pub errors: Vec<PackageError>,
+}
+
+/// Resolves every enabled plugin. One that can't run doesn't affect the others. If two share an
+/// id, the first alias keeps it.
+pub fn resolve(env: &Env, app_id: &str, plugins: &BTreeMap<String, Plugin>) -> Resolved {
+    let mut resolved = Resolved::default();
+    let Resolved {
+        plan,
+        warnings,
+        errors,
+    } = &mut resolved;
     for (alias, plugin) in plugins.iter().filter(|(_, plugin)| plugin.enabled) {
-        let launch = resolve_one(env, app_id, alias, plugin, &mut warnings)
-            .map_err(|message| PackageError(format!("plugins.{alias}: {message}")))?;
+        let launch = match resolve_one(env, app_id, alias, plugin, warnings) {
+            Ok(launch) => launch,
+            Err(message) => {
+                errors.push(PackageError(format!("plugins.{alias}: {message}")));
+                continue;
+            }
+        };
         if let Some((other, _)) = plan.iter().find(|(_, other)| other.id == launch.id) {
-            return Err(PackageError(format!(
+            errors.push(PackageError(format!(
                 "plugins.{alias}: package id `{}` is already used by plugins.{other}; \
                  disable one of them",
                 launch.id
             )));
+            continue;
         }
         plan.insert(alias.clone(), launch);
     }
-    Ok((plan, warnings))
+    resolved
 }
 
 fn resolve_one(
@@ -550,6 +579,10 @@ default = "hi"
         pub fn load(&self) -> Result<load::Loaded, String> {
             load::load_shell(&self.env(), self.root.as_os_str())
         }
+
+        pub fn load_at_startup(&self) -> Result<load::Loaded, String> {
+            load::load_shell_at_startup(&self.env(), self.root.as_os_str())
+        }
     }
 
     impl Drop for Shell {
@@ -667,6 +700,29 @@ frontend = "frontends/splinter"
         );
         // Resolving creates nothing.
         assert!(!shell.root.join("home").exists());
+    }
+
+    #[test]
+    fn a_broken_package_is_skipped_at_startup_and_fatal_on_reload() {
+        let shell = Shell::new("lenient");
+        shell.package("bad", &HELLO.replace("\"exec\"", "\"luau@1\""));
+        shell.package("good", HELLO);
+        shell.package("twin", HELLO);
+        shell.manifest(
+            "[plugins.bad]\npackage = \"plugins/bad\"\n\
+             [plugins.good]\npackage = \"plugins/good\"\n\
+             [plugins.twin]\npackage = \"plugins/twin\"\n",
+        );
+        let loaded = shell.load_at_startup().unwrap();
+        assert_eq!(loaded.plugins.keys().collect::<Vec<_>>(), ["good"]);
+        assert_eq!(loaded.skipped.len(), 2, "{:?}", loaded.skipped);
+        assert!(loaded.skipped[0].contains("plugins.bad: "));
+        assert!(loaded.skipped[1].contains("already used by plugins.good"));
+
+        assert!(shell.load().unwrap_err().contains("plugins.bad: "));
+        // Anything else that is wrong still stops the start.
+        shell.manifest("renderer = \"steam\"\n");
+        assert!(shell.load_at_startup().is_err());
     }
 
     #[test]

@@ -234,7 +234,7 @@ pub struct ReloadReply {
     pub settings: bool,
     /// Surfaces added, removed or recreated because their table changed.
     pub surfaces: Vec<String>,
-    /// Plugins whose table changed. Applied once the plugin supervisor exists (Wave 2).
+    /// Plugins that start, stop, are replaced or get new settings. The reply doesn't wait for it.
     pub plugins: Vec<String>,
     /// Changed keys that only take effect when the shell restarts (for example `ui`).
     pub restart: Vec<String>,

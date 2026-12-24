@@ -233,6 +233,14 @@ enum Outcome {
     Crashed(PluginCrashReason),
 }
 
+/// A message waiting for a service.
+struct Queued {
+    message: Message,
+    /// An event, which may be dropped to make room.
+    droppable: bool,
+    size: usize,
+}
+
 struct Conn {
     plugin: String,
     token: InstanceToken,
@@ -244,7 +252,9 @@ struct Conn {
     handlers: BTreeSet<String>,
     watches: BTreeSet<String>,
     listens: BTreeSet<String>,
-    queue: VecDeque<(Message, bool)>,
+    queue: VecDeque<Queued>,
+    /// Sum of the queued sizes.
+    queued: usize,
     dropped: u64,
     next_req: u64,
     caller_ids: BTreeMap<String, CallId>,
@@ -529,6 +539,7 @@ impl PluginHost {
                 watches: BTreeSet::new(),
                 listens: BTreeSet::new(),
                 queue: VecDeque::new(),
+                queued: 0,
                 dropped: 0,
                 next_req: 1,
                 caller_ids: BTreeMap::new(),
@@ -580,7 +591,9 @@ impl PluginHost {
                     .with_payload(Some(json!({ "count": count }))),
             );
         }
-        c.queue.pop_front().map(|(m, _)| m)
+        let next = c.queue.pop_front()?;
+        c.queued -= next.size;
+        Some(next.message)
     }
 
     /// Pops the next process-level action.
@@ -597,7 +610,26 @@ impl PluginHost {
         if c.phase == Phase::Closed {
             return;
         }
-        match decode_line(line, self.limits.max_line) {
+        self.receive_decoded(conn, decode_line(line, self.limits.max_line), now);
+    }
+
+    /// Like [`receive`](Self::receive) for a line that [`decode_line`] already decoded, so that
+    /// a big one can be parsed on another thread.
+    pub fn receive_decoded(
+        &mut self,
+        conn: ConnId,
+        line: Result<Message, DecodeFailure>,
+        now: Time,
+    ) {
+        self.touch(now);
+        if self
+            .conns
+            .get(&conn)
+            .is_none_or(|c| c.phase == Phase::Closed)
+        {
+            return;
+        }
+        match line {
             Ok(msg) => self.dispatch(conn, msg),
             Err(failure) => self.bad_line(conn, failure),
         }
@@ -868,17 +900,19 @@ impl PluginHost {
 
     /// Queues a message for a service. Events are droppable; anything else that cannot fit
     /// fails the service as `overloaded`.
-    fn enqueue(&mut self, conn: ConnId, msg: Message, droppable: bool) {
-        let limit = self.limits.queue;
+    fn enqueue(&mut self, conn: ConnId, message: Message, droppable: bool) {
+        let (limit, max_bytes) = (self.limits.queue, self.limits.queue_bytes);
+        let size = message.size();
         let Some(c) = self.conns.get_mut(&conn) else {
             return;
         };
         if c.phase == Phase::Closed {
             return;
         }
-        if c.queue.len() >= limit {
-            if let Some(at) = c.queue.iter().position(|(_, d)| *d) {
-                c.queue.remove(at);
+        // A message over the byte limit still goes into an empty queue: it fits a line.
+        while c.queue.len() >= limit || (!c.queue.is_empty() && c.queued + size > max_bytes) {
+            if let Some(at) = c.queue.iter().position(|q| q.droppable) {
+                c.queued -= c.queue.remove(at).map_or(0, |q| q.size);
                 c.dropped += 1;
             } else if droppable {
                 c.dropped += 1;
@@ -888,9 +922,12 @@ impl PluginHost {
                 return;
             }
         }
-        if let Some(c) = self.conns.get_mut(&conn) {
-            c.queue.push_back((msg, droppable));
-        }
+        c.queued += size;
+        c.queue.push_back(Queued {
+            message,
+            droppable,
+            size,
+        });
     }
 
     fn reply_ok(&mut self, conn: ConnId, id: Option<String>) {
@@ -957,7 +994,7 @@ impl PluginHost {
         let Some(c) = self.conns.get_mut(&conn) else {
             return;
         };
-        let keep_queue = c.queue.iter().any(|(m, _)| m.kind == Kind::Reject);
+        let keep_queue = c.queue.iter().any(|q| q.message.kind == Kind::Reject);
         c.phase = Phase::Closed;
         let plugin = c.plugin.clone();
         let handlers = std::mem::take(&mut c.handlers);
@@ -969,6 +1006,7 @@ impl PluginHost {
         c.held.clear();
         if !keep_queue {
             c.queue.clear();
+            c.queued = 0;
             c.dropped = 0;
         }
         if self.active.get(&plugin) == Some(&conn) {

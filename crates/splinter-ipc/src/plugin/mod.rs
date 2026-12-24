@@ -128,6 +128,9 @@ pub struct Limits {
     /// announced by `bus.dropped`; a stream that cannot make room for a command fails the
     /// service as `overloaded`. Draft 1.2 asks for at least 256.
     pub queue: usize,
+    /// Bytes those messages may hold, with the same consequences. A bigger message still goes
+    /// into an empty queue.
+    pub queue_bytes: usize,
     /// Calls a service may have in flight as a handler.
     pub max_inflight: usize,
     /// Deadline for a call that passes no `timeout_ms`.
@@ -141,6 +144,7 @@ impl Default for Limits {
         Self {
             max_line: codec::DEFAULT_MAX_LINE,
             queue: 1024,
+            queue_bytes: 2 * codec::DEFAULT_MAX_LINE,
             max_inflight: 1024,
             command_deadline: Duration::from_secs(30),
             start_deadline: Duration::from_secs(30),

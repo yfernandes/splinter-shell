@@ -10,6 +10,7 @@ mod ctl;
 #[allow(dead_code, unused_imports)]
 mod config;
 mod log;
+mod plugins;
 mod reload;
 mod run;
 
