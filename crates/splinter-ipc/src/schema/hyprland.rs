@@ -1,6 +1,9 @@
 //! Built-in `hyprland.*` channel payload types.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use ts_rs::TS;
 
 use super::shell::OkReply;
@@ -12,6 +15,8 @@ pub(super) const EVENTS: &[EventSpec] = &[
     event::<HyprlandClientList>("hyprland.clients"),
     event::<HyprlandMonitorList>("hyprland.monitors"),
     event::<HyprlandActiveWindow>("hyprland.active_window"),
+    event::<HyprlandKeyboardList>("hyprland.keyboards"),
+    event::<HyprlandOptions>("hyprland.options"),
 ];
 
 pub(super) const COMMANDS: &[CommandSpec] = &[
@@ -110,6 +115,60 @@ pub struct HyprlandActiveWindow {
     pub class: String,
     /// Active window title text.
     pub title: String,
+}
+
+/// A keyboard as Hyprland reports it, including virtual ones (for example from a remote
+/// desktop or a key-remapping daemon). Hyprland marks one as `main`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct HyprlandKeyboard {
+    /// Device name. This is what `switchxkblayout` takes, and it identifies the keyboard in
+    /// Hyprland's `activelayout` event.
+    pub name: String,
+    /// Whether Hyprland treats this as the main keyboard.
+    pub main: bool,
+    /// Configured XKB layouts, comma separated (for example `"us,de"`).
+    pub layout: String,
+    /// Configured XKB variants, comma separated and matching `layout`. Empty when none.
+    pub variant: String,
+    /// Configured XKB options, comma separated. Empty when none.
+    pub options: String,
+    /// Index into `layout` of the layout in use.
+    pub active_layout_index: u32,
+    /// Display name of the layout in use, as XKB names it (for example `"English (US)"`).
+    pub active_keymap: String,
+    /// Caps lock state when the snapshot was built.
+    ///
+    /// Hyprland sends no event when a lock key is pressed and the kernel's lock LEDs under
+    /// `/sys/class/leds` don't signal changes either, so this can be stale. It is refreshed
+    /// whenever the snapshot is rebuilt (layout change, config reload, keyboard added or
+    /// removed), never on its own. Don't build a lock indicator that must be exact on it.
+    pub caps_lock: bool,
+    /// Num lock state, with the same staleness as `caps_lock`.
+    pub num_lock: bool,
+}
+
+/// Snapshot of all keyboards published on `hyprland.keyboards`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct HyprlandKeyboardList {
+    /// Keyboards known to Hyprland. Empty when Hyprland is not running.
+    pub keyboards: Vec<HyprlandKeyboard>,
+}
+
+/// Current values of the Hyprland options the service was asked to watch, published on
+/// `hyprland.options`. Refreshed when Hyprland reloads its config.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct HyprlandOptions {
+    /// Option values keyed by Hyprland's name for the option (for example `"general:gaps_in"`).
+    /// A value is a boolean, an integer or float number, or a string: options of other types
+    /// (colours, gradients, vectors, custom values) arrive as the text Hyprland prints for
+    /// them. An option Hyprland doesn't know, such as one from another version, is left out.
+    /// The schema checks the map but not each value's type: the service only ever emits those
+    /// four.
+    #[ts(type = "{ [key: string]: boolean | number | string }")]
+    pub options: BTreeMap<String, Value>,
 }
 
 /// Arguments for `hyprland.dispatch`.
@@ -267,6 +326,65 @@ mod tests {
                 .code,
             ErrorCode::InvalidPayload
         );
+    }
+
+    #[test]
+    fn hyprland_keyboards_validates_and_rejects_invalid() {
+        let valid = json!({
+            "keyboards": [{
+                "name": "example-keyboard",
+                "main": true,
+                "layout": "us,de",
+                "variant": "",
+                "options": "",
+                "active_layout_index": 1,
+                "active_keymap": "German",
+                "caps_lock": false,
+                "num_lock": true
+            }]
+        });
+        assert!(validate_event("hyprland.keyboards", &valid).is_ok());
+        assert!(validate_event("hyprland.keyboards", &json!({ "keyboards": [] })).is_ok());
+
+        let mut camel = valid.clone();
+        camel["keyboards"][0]["capsLock"] = json!(true);
+        let mut negative = valid.clone();
+        negative["keyboards"][0]["active_layout_index"] = json!(-1);
+        let mut missing = valid.clone();
+        missing["keyboards"][0].as_object_mut().unwrap().remove("num_lock");
+        for bad in [camel, negative, missing] {
+            assert_eq!(
+                validate_event("hyprland.keyboards", &bad).unwrap_err().code,
+                ErrorCode::InvalidPayload
+            );
+        }
+    }
+
+    #[test]
+    fn hyprland_options_validates_each_value_type_and_rejects_invalid() {
+        let valid = json!({
+            "options": {
+                "animations:enabled": true,
+                "general:border_size": 2,
+                "decoration:active_opacity": 0.95,
+                "general:layout": "dwindle",
+                "general:col.active_border": "ee33ccff ee00ff99 45deg"
+            }
+        });
+        assert!(validate_event("hyprland.options", &valid).is_ok());
+        assert!(validate_event("hyprland.options", &json!({ "options": {} })).is_ok());
+
+        for bad in [
+            json!({ "options": [] }),
+            json!({ "options": "general:gaps_in" }),
+            json!({ "options": {}, "extra": 1 }),
+            json!({}),
+        ] {
+            assert_eq!(
+                validate_event("hyprland.options", &bad).unwrap_err().code,
+                ErrorCode::InvalidPayload
+            );
+        }
     }
 
     #[test]

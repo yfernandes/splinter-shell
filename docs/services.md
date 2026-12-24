@@ -47,7 +47,9 @@ stop     → on shutdown or last unsubscriber (polling services only)
 - `hyprland.focus` was in the zig schema but never had a handler. Dropped (Yago, 2026-12-24):
   `hyprland.dispatch` covers it.
 - New, from Caelestia's `HyprExtras`/`HyprDevices`: `hyprland.keyboards` (layout, caps/num lock)
-  and `hyprland.options`. Wave 3.
+  and `hyprland.options`. Wave 3. Lock state has no Hyprland event, so `caps_lock` and `num_lock`
+  can be stale between snapshots (documented on the type). `hyprland.options` is a name-to-value
+  map of the options the service watches, refreshed on config reload.
 - niri later, through `niri-ipc`, behind the same `wm.*`-shaped data. Not designed yet.
 
 ## Shell runtime (main thread, owned by `splinter-ui`)
@@ -123,6 +125,8 @@ dismisses it. A dev reload rebuilds both pages and leaves it open.
 | mpris               | `media.players`, `.active`                             | `media.play_pause`, `.next`, `.previous`, `.seek`, `.set_active` | S      | hand (zbus) | 1    |
 
 - Per-app streams are new: Caelestia's `Audio.qml` exposes them, zig-shell never did.
+- `audio.streams` lists playback and capture streams with a `kind`, keyed by PipeWire node id;
+  `target_id` points at the node in `audio.sinks` or `audio.sources`.
 - `audio.sink.default` duplicates data in `audio.sinks` + `audio.default`. Keep for v1; candidate
   to drop.
 
@@ -138,6 +142,9 @@ dismisses it. A dev reload rebuilds both pages and leaves it open.
 | idle           | `idle.state`                                     |                                                                    | M      | wayland-protocols (ext-idle-notify)           | 3    |
 | idle_inhibitor | `idle_inhibitor.state`                           | `idle_inhibitor.enable`, `.disable`, `.toggle`                     | M      | wayland-protocols (idle-inhibit)              | 3    |
 
+- `system.gpu` lists every GPU with a `primary` flag; figures a driver lacks are null. `system.temps`
+  lists hwmon sensors (chip, label, index, celsius, critical). `system.net_usage` carries rates plus
+  kernel counters as totals (no persistence); loopback and virtual interfaces are left out.
 - `brightness.set` gains an optional `device` and per-monitor DDC later (Caelestia
   `Brightness.qml`); not in the first port.
 - `idle_inhibitor.*` and `isEnabled` were registered in zig but missing from its schema. Port with a
