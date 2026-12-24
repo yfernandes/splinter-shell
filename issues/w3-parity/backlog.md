@@ -43,7 +43,7 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 - [ ] [W3-09](w3-09-pam-authentication-service.md) PAM authentication service — `c3`, `live-session`, merged, ready-for-human
 - [ ] [W3-10](w3-10-session-lock.md) Session lock — `c3`, `live-session`, merged, ready-for-human
 - [x] [W3-11](done/2026-12-24-w3-11-polkit-request-reducer.md) Polkit request reducer — `c1`, done
-- [ ] [W3-12](w3-12-polkit-agent.md) Polkit agent — `c3`, `live-session`, ready-for-agent
+- [ ] [W3-12](w3-12-polkit-agent.md) Polkit agent — `c3`, `live-session`, merged, ready-for-human
 - [x] [W3-13](done/2026-12-24-w3-13-greetd-reducer.md) Greetd reducer — `c1`, done
 - [x] [W3-14](done/2026-12-24-w3-14-greetd-service.md) Greetd service — `c2`, done
 - [x] [W3-15](done/2026-12-18-w3-15-app-sorting-and-exec-parsing.md) App sorting and exec parsing — `c1`, done
