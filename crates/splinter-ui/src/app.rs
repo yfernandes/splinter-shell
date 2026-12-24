@@ -203,6 +203,7 @@ impl App {
             display_ptr,
             conn: conn.clone(),
         };
+        app.wayland.screencopy.attach(&loop_handle)?;
         // The seats SCTK found at startup never reach `new_seat`.
         for seat in app.seat_state.seats() {
             app.wayland.idle.seat_added(&seat, &app.qh);
@@ -463,17 +464,7 @@ impl App {
     /// the first call, and after an output was added, changed or removed. Publish it on the
     /// broker as `shell.monitors`.
     pub fn take_monitors(&mut self) -> Option<serde_json::Value> {
-        let records: Vec<OutputRecord> = self
-            .output_state
-            .outputs()
-            .filter_map(|output| self.output_state.info(&output))
-            .map(|info| {
-                let mut record = OutputRecord::from(&info);
-                record.fractional_scale = self.output_scale(info.id).map(Scale::factor);
-                record
-            })
-            .collect();
-        let list = monitor_list(&records);
+        let list = current_monitors(&self.output_state, &self.output_scales);
         if self.monitors_sent.as_ref() == Some(&list) {
             return None;
         }
@@ -615,7 +606,9 @@ impl App {
                 .filter(|s| s.is_shown() && matches!(s.role(), Role::Layer(_)))
                 .map(|s| s.wl_surface().clone())
                 .collect();
-            let popup = self.popups.publish(broker) | self.wayland.pump(broker, seat, &mapped);
+            let monitors = || current_monitors(&self.output_state, &self.output_scales);
+            let popup =
+                self.popups.publish(broker) | self.wayland.pump(broker, seat, &mapped, monitors);
             if self.bus_behind || !(answered || popup || self.bus.has_requests()) {
                 return;
             }
@@ -793,6 +786,24 @@ impl App {
             self.input.pointer_leave();
         }
     }
+}
+
+/// The connected outputs as `shell.monitors` shows them. `scales` are the fractional scales
+/// the compositor gave surfaces, by output id.
+fn current_monitors(output_state: &OutputState, scales: &[(u32, Scale)]) -> MonitorList {
+    let records: Vec<OutputRecord> = output_state
+        .outputs()
+        .filter_map(|output| output_state.info(&output))
+        .map(|info| {
+            let mut record = OutputRecord::from(&info);
+            record.fractional_scale = scales
+                .iter()
+                .find(|(id, _)| *id == info.id)
+                .map(|(_, scale)| scale.factor());
+            record
+        })
+        .collect();
+    monitor_list(&records)
 }
 
 /// A popup is destroyed before its parent, and the surfaces drop in creation order. Nothing here
