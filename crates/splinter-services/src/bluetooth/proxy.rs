@@ -1,14 +1,17 @@
-//! The BlueZ side of the D-Bus: names, and how property dictionaries become reducer input.
+//! The BlueZ side of the D-Bus: names, the proxies the commands call, and how property
+//! dictionaries become reducer input.
 //!
 //! BlueZ has one `ObjectManager` at `/` and one object per adapter and device, with interfaces
-//! that come and go. The service therefore keeps no proxy per object: it reads the manager once
+//! that come and go. The state side therefore keeps no proxy per object: it reads the manager once
 //! and follows its signals plus one `PropertiesChanged` match for the whole `/org/bluez` tree.
 //! That needs only `zbus::fdo::ObjectManagerProxy` and `zbus::fdo::PropertiesChanged`;
-//! `zbus-xmlgen` skips `org.freedesktop.DBus.*` interfaces, so nothing generated is used yet.
-//! The commands (W1-19) add the generated `Adapter1` and `Device1` proxies here, from
-//! `zbus-xmlgen system org.bluez /org/bluez/hci0` and `.../dev_*`.
+//! `zbus-xmlgen` skips `org.freedesktop.DBus.*` interfaces.
+//!
+//! The commands use the two generated proxies below. They are built per call, with the daemon's
+//! unique name as destination and the object's path, so they never start `bluetoothd`.
 
 use zbus::Variant;
+use zbus::proxy;
 
 use super::reducer::{
     AdapterProperties, BatteryProperties, BluetoothInterface, DeviceProperties, InterfaceProperties,
@@ -20,6 +23,47 @@ pub const BLUEZ: &str = "org.bluez";
 pub const NAMESPACE: &str = "/org/bluez";
 /// Where BlueZ exports its `ObjectManager`.
 pub const MANAGER_PATH: &str = "/";
+
+// Generated with `zbus-xmlgen 6.0.2` from the live system bus, by read-only introspection:
+//
+//     zbus-xmlgen system org.bluez /org/bluez/<adapter>
+//     zbus-xmlgen system org.bluez /org/bluez/<adapter>/dev_<address>
+//
+// Trimmed to the calls the commands make; `default_path` is dropped because the path is always
+// the object being acted on.
+
+/// `org.bluez.Adapter1`: one Bluetooth radio.
+#[proxy(interface = "org.bluez.Adapter1", default_service = "org.bluez")]
+pub trait Adapter1 {
+    /// StartDiscovery method
+    fn start_discovery(&self) -> zbus::Result<()>;
+
+    /// StopDiscovery method
+    fn stop_discovery(&self) -> zbus::Result<()>;
+
+    /// RemoveDevice method
+    fn remove_device(&self, device: &zbus::ObjectPath<'_>) -> zbus::Result<()>;
+
+    /// Powered property
+    #[zbus(property)]
+    fn set_powered(&self, value: bool) -> zbus::Result<()>;
+}
+
+/// `org.bluez.Device1`: one remote device.
+#[proxy(interface = "org.bluez.Device1", default_service = "org.bluez")]
+pub trait Device1 {
+    /// Disconnect method
+    fn disconnect(&self) -> zbus::Result<()>;
+
+    /// Connect method
+    fn connect(&self) -> zbus::Result<()>;
+
+    /// Pair method
+    fn pair(&self) -> zbus::Result<()>;
+
+    /// CancelPairing method
+    fn cancel_pairing(&self) -> zbus::Result<()>;
+}
 
 /// The interface a BlueZ interface name stands for, or `None` for the ones the service ignores
 /// (`AgentManager1`, `GattManager1`, `MediaControl1` and so on).

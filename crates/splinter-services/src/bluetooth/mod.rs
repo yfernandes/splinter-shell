@@ -11,10 +11,14 @@
 //! unique name: a call can never make the bus start `bluetoothd`, and a restart is a new owner and
 //! a new session. While there is no daemon the lists are empty.
 //!
+//! The commands (`commands.rs`) run beside the session, one task each. They read what they may act
+//! on from the same state the session publishes, and call the owner's unique name too.
+//!
 //! A scan floods the bus with `RSSI` and `ManufacturerData` updates. The reducer carries neither,
 //! so such an update changes nothing; bursts are gathered into one batch, and a snapshot goes out
 //! only when it differs from the last one.
 
+mod commands;
 pub mod proxy;
 pub mod reducer;
 
@@ -23,12 +27,14 @@ use std::convert::Infallible;
 use std::future::Future;
 use std::num::NonZeroUsize;
 use std::pin::pin;
+use std::rc::Rc;
 use std::time::Duration;
 
 use futures_lite::future::poll_once;
 use futures_lite::{Stream, StreamExt};
 use serde::Serialize;
 use splinter_ipc::schema::bluetooth::{BluetoothAdapterList, BluetoothDeviceList};
+use tokio::task::JoinSet;
 use tokio::time::{sleep, timeout};
 use zbus::fdo::{
     self, DBusProxy, InterfacesAdded, InterfacesRemoved, ManagedObjects, ObjectManagerProxy,
@@ -41,6 +47,7 @@ use zbus::{Connection, Error, MatchRule, MessageStream};
 
 use crate::ctx::{Commands, ServiceCtx, ServiceResult};
 use crate::runtime::{Backoff, Service};
+use commands::Shared;
 use proxy::{BLUEZ, MANAGER_PATH, NAMESPACE, decode, interface_kind};
 use reducer::{BluetoothInterface, BluetoothState, InterfaceProperties};
 
@@ -58,7 +65,7 @@ const SETTLE: Duration = Duration::from_millis(50);
 /// place sends tens a second; the session takes them out every [`SETTLE`].
 const QUEUE: usize = 4096;
 
-/// Declares the service: two state channels.
+/// Declares the service: two state channels and the six commands.
 ///
 /// Unavailable is the empty lists, which is also what a machine without an adapter publishes.
 pub fn service() -> Service {
@@ -66,27 +73,50 @@ pub fn service() -> Service {
     Service::new("bluetooth", run)
         .event(ADAPTERS, &empty.adapters())
         .event(DEVICES, &empty.devices())
+        .command(commands::SET_POWERED)
+        .command(commands::SCAN)
+        .command(commands::CONNECT)
+        .command(commands::DISCONNECT)
+        .command(commands::PAIR)
+        .command(commands::REMOVE)
         // Only a lost system bus ends the run; a missing daemon is handled inside.
         .restart(Backoff::default())
 }
 
 async fn run(ctx: ServiceCtx, mut commands: Commands) -> ServiceResult {
+    // The long-lived connection: BlueZ ties a scan to the client that started it, so the scan
+    // commands must come from this one and not from a connection made per call.
     let conn = Connection::system().await?;
     let out = Outputs::new(&ctx);
+    let shared = out.targets.clone();
     let mut daemon = pin!(follow(
         &conn,
         BLUEZ,
-        || out.publish(&BluetoothState::new()),
+        || out.lost(),
         |owner| session(&conn, owner, &out),
     ));
+    // One task per command, so a slow connect holds up only its own caller.
+    let mut calls = JoinSet::new();
     loop {
         tokio::select! {
             // `follow` returns only when the bus connection fails.
             Err(err) = &mut daemon => return Err(err.into()),
-            // The commands (W1-19) are spawned here, one task each, against `conn`.
-            command = commands.recv() => if command.is_none() {
-                return Ok(());
+            command = commands.recv() => match command {
+                Some(command) => {
+                    calls.spawn_local(commands::handle(
+                        ctx.clone(),
+                        conn.clone(),
+                        shared.clone(),
+                        command,
+                    ));
+                }
+                None => return Ok(()),
             },
+            Some(done) = calls.join_next(), if !calls.is_empty() => {
+                if let Err(err) = done {
+                    tracing::error!("a bluetooth command task failed: {err}");
+                }
+            }
         }
     }
 }
@@ -120,6 +150,8 @@ impl<T: PartialEq + Serialize> Out<T> {
 struct Outputs {
     adapters: Out<BluetoothAdapterList>,
     devices: Out<BluetoothDeviceList>,
+    /// What the commands may act on; follows what is published.
+    targets: Shared,
 }
 
 impl Outputs {
@@ -127,12 +159,23 @@ impl Outputs {
         Self {
             adapters: Out::new(ctx, ADAPTERS),
             devices: Out::new(ctx, DEVICES),
+            targets: Rc::default(),
         }
     }
 
     fn publish(&self, state: &BluetoothState) {
-        self.adapters.publish(state.adapters());
-        self.devices.publish(state.devices());
+        let (adapters, devices) = (state.adapters(), state.devices());
+        self.targets
+            .borrow_mut()
+            .update(adapters.adapters.clone(), devices.devices.clone());
+        self.adapters.publish(adapters);
+        self.devices.publish(devices);
+    }
+
+    /// There is no daemon: empty lists, and commands are refused.
+    fn lost(&self) {
+        self.targets.borrow_mut().lost();
+        self.publish(&BluetoothState::new());
     }
 }
 
@@ -399,6 +442,7 @@ async fn session(
     owner: OwnedUniqueName,
     out: &Outputs,
 ) -> zbus::Result<Infallible> {
+    out.targets.borrow_mut().begin(owner.clone());
     let manager = ObjectManagerProxy::builder(conn)
         .destination(owner.clone())
         .path(MANAGER_PATH)
