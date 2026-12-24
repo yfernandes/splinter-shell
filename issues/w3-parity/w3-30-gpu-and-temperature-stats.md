@@ -57,10 +57,10 @@ Owns: `system.gpu`, `system.temps`
 
 ## Acceptance Criteria
 
-- [ ] amdgpu and generic hwmon are read from a root path, tested on a fake tree
-- [ ] Two GPUs: the one in use is chosen by a documented rule
-- [ ] No sensors: the payload says so and nothing fails
-- [ ] `cargo build && cargo test -p splinter-services sysstat::` passes
+- [x] amdgpu and generic hwmon are read from a root path, tested on a fake tree
+- [x] Two GPUs: the one in use is chosen by a documented rule
+- [x] No sensors: the payload says so and nothing fails
+- [x] `cargo build && cargo test -p splinter-services sysstat::` passes
 
 ## References
 
@@ -77,6 +77,12 @@ Owns: `system.gpu`, `system.temps`
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 22:08 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T22:08:09.557Z kind=comment -->
+
+Own services sysstat-gpu and sysstat-temps, because a service watches all of its channels together. Live: amdgpu, k10temp and nvme sensors read in the sandbox; 0 reads without a subscriber. Not verified: a really suspended discrete GPU (fake tree only), whether NVMe temperature reads wake a sleeping drive. GPU name is null on most cards (no product_name in sysfs). Fixed a timing flaw in the disk probe test. Beyond the file list: sysstat/{mod,hwmon}.rs, splinter/src/run.rs instead of lib.rs. Commits dfa7ca8, e28eb6c.
 
 ### History
 
