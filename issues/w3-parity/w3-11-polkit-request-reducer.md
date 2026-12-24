@@ -46,9 +46,9 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] The 9 tests are ported and pass
-- [ ] Queued requests start one at a time, with a test
-- [ ] `cargo test -p splinter-services polkit::` passes
+- [x] The 9 tests are ported and pass
+- [x] Queued requests start one at a time, with a test
+- [x] `cargo test -p splinter-services polkit::` passes
 
 ## References
 
@@ -65,6 +65,12 @@ Files:
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 19:18 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T19:18:56.608Z kind=comment -->
+
+22 tests: the 9 from zig and 13 more. The queue, duplicate cookies and failure paths, untested glue in zig, are in the reducer. Every cancel now gives one completed(ok:false). For W3-12: carry out effects in order, make CancelSession idempotent, answer QueueFull and Duplicate as D-Bus errors, check cookie and identity sizes, and give each session its own generation: a cookie can be reused after its request ended, so a late verdict from an old session must not reach the new one.
 
 ### History
 
