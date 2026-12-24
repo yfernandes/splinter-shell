@@ -32,8 +32,15 @@ pub fn transformed_rect(doc: &BaseDocument, id: NodeId) -> Option<kurbo::Rect> {
 
 /// Move `rect`, laid out inside the node, to where the CSS transforms on the node and its
 /// ancestors put it.
-fn apply_transforms(doc: &BaseDocument, id: NodeId, mut rect: kurbo::Rect) -> Option<kurbo::Rect> {
+fn apply_transforms(doc: &BaseDocument, id: NodeId, rect: kurbo::Rect) -> Option<kurbo::Rect> {
+    Some(transforms(doc, id)?.transform_rect_bbox(rect))
+}
+
+/// The CSS transforms on the node and its ancestors, as a map from where layout put things inside
+/// the node to where they are in the surface.
+pub fn transforms(doc: &BaseDocument, id: NodeId) -> Option<kurbo::Affine> {
     let scale = doc.viewport().scale_f64();
+    let mut total = kurbo::Affine::IDENTITY;
     let mut current = Some(id);
     while let Some(id) = current {
         let node = doc.get_node(id)?;
@@ -44,12 +51,14 @@ fn apply_transforms(doc: &BaseDocument, id: NodeId, mut rect: kurbo::Rect) -> Op
             let origin = kurbo::Vec2::new(own.x, own.y);
             let local =
                 kurbo::Affine::scale(1.0 / scale) * *transform * kurbo::Affine::scale(scale);
-            rect = (kurbo::Affine::translate(origin) * local * kurbo::Affine::translate(-origin))
-                .transform_rect_bbox(rect);
+            total = kurbo::Affine::translate(origin)
+                * local
+                * kurbo::Affine::translate(-origin)
+                * total;
         }
         current = node.parent;
     }
-    Some(rect)
+    Some(total)
 }
 
 /// A `NodeId` as a JS number. `NodeId` packs a 32-bit slot index and a 32-bit version,

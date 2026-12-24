@@ -123,6 +123,11 @@ shipped. The full list is blitz-spike `js/src/host.d.ts`; in short:
 Rust owns the tree; JS holds node ids. Mutations call straight into Rust; batch into one call
 per frame only if profiling asks for it.
 
+### Elements Splinter adds
+
+`<merged-shape>` fills the merged outline of a set of panels and follows them (D-12). Attributes and
+rules: [`packages/sdk/README.md`](../packages/sdk/README.md#merged-shape).
+
 ### What authors give up (Blitz + custom renderer)
 
 Svelte features the custom renderer can't compile:

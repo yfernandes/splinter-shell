@@ -1,0 +1,15 @@
+app_id = "splinter-w214-merged"
+ui = "app.js"
+css = ["app.css"]
+# The other surfaces to compare with are "bare" and "plain", see app.js.
+renderer = "cpu"
+log_level = "info"
+[surfaces.merged]
+layer = "overlay"
+anchor = ["left","right","top","bottom"]
+width = 0
+height = 0
+keyboard = "none"
+monitors = ["W214H"]
+input = "none"
+exclusive_zone = -1

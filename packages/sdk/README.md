@@ -14,6 +14,55 @@ The Svelte renderer and Vite preset live in `@splinter-shell/svelte`.
 
 The daemon and every `@splinter-shell` package share one version, and a release bumps them together. `cargo test -p splinter --test version` checks that every `packages/*/package.json` matches the Cargo workspace version.
 
+## Elements Splinter adds
+
+### `<merged-shape>`
+
+Fills the outline of a set of panels as one liquid shape: panels that come close flow into each
+other, and into an optional frame around the screen. It follows the panels as they move, CSS
+transitions included, without running any JS.
+
+```html
+<div class="screen">
+  <merged-shape members=".panel" blend="32" frame="10" frame-radius="25" />
+  <div class="panel launcher">…</div>
+  <div class="panel sidebar" merge-exclude=".launcher">…</div>
+</div>
+```
+
+```css
+merged-shape { color: var(--surface); }
+.panel { position: absolute; border-radius: 28px; transition: transform 0.4s; }
+```
+
+| On `<merged-shape>` | Meaning |
+| --- | --- |
+| `members` | CSS selector for the panels, anywhere in the same surface. At most 64 are drawn. |
+| `blend` | Radius of the joints, and the distance at which panels start to join. Default 0: none. |
+| `frame` | Thickness of a border along the element's edges, one to four numbers as in CSS (top, right, bottom, left). Leave it out for no frame. |
+| `frame-radius` | Corner radius of the frame's hole. |
+| CSS `color` | The fill, with alpha. It can be a variable or a transition. |
+
+| On a member | Meaning |
+| --- | --- |
+| its border box | The panel's shape. Add `padding` for room around the content. |
+| CSS `border-radius` | Per corner, at most half the shorter side. An elliptical corner counts as round. |
+| CSS `transform` | Moves, squashes, stretches, turns or skews the shape, on the member or an ancestor. |
+| `merge-exclude` | CSS selector for members this one doesn't join. Naming one side of a pair is enough. |
+
+Lengths are CSS pixels, written `10` or `10px`. A mistake is logged once and that attribute ignored.
+
+- **Order.** It is painted like any element, so put it before the panels, and position them. By
+  default it covers its containing block and ignores the pointer. Don't give it padding or a border.
+- **Panels need no background.** The shape is their background.
+- **Position counts, visibility doesn't.** A panel with `opacity: 0` still shapes the outline. Hide
+  one by sliding it past the element's edge, or with `display: none`.
+- **A panel that slides into the frame** pulls that side's edge back with it until it is off screen.
+  This hardly shows with a side thinner than about a third of `blend`.
+- **Gaps thinner than 4 pixels** can stay filled.
+- **Cost.** The outline is worked out only in frames where a member moved, or an attribute changed.
+  Each such frame repaints the whole surface: see `metrics/runs/laptop/w2-14-merged-shape/`.
+
 ## Blitz gaps
 
 What a shell author hits on Splinter that a browser does not have. Older entries (`writing-mode`,
