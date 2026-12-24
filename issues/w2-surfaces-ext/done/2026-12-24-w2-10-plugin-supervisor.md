@@ -1,14 +1,14 @@
 ---
 id: w2-10-plugin-supervisor
 title: W2-10 Plugin supervisor
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w2-surfaces-ext, c2, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -65,6 +65,9 @@ Files:
 
 ### Commits
 
+- `b211739ea5ac` feat(w2-10): forward plugin demand and describe plugin reloads
+<!-- docket:commit hash=b211739ea5ac35b605427e8f629ad7d0b40e4482 -->
+
 ### Implementation Notes
 
 #### 2026-12-21 18:17 UTC — spp-scope — codex
@@ -91,5 +94,8 @@ Limits: after SIGKILL of the daemon the plugin dies but its own helper processes
 
 - 2026-12-24T11:52:01.461Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T11:52:01.461Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
