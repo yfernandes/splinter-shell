@@ -1,11 +1,11 @@
 ---
 id: w3-12-polkit-agent
 title: W3-12 Polkit agent
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c3, live-session, services]
 created_at: 2026-12-17
 closed_at: null
@@ -89,5 +89,8 @@ Owns: `polkit.request`, `polkit.prompt`, `polkit.info`, `polkit.error`, `polkit.
 
 - 2026-12-17T02:54:04.641Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:04.641Z -->
+
+- 2026-12-24T20:26:22.140Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T20:26:22.140Z -->
 
 <!-- docket:task-log:end -->

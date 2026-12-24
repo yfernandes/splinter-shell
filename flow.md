@@ -13,6 +13,7 @@ Canonical tracker for planning and execution state.
 
 ## Agent Queue
 - [-] [W3-10 Session lock](issues/w3-parity/w3-10-session-lock.md) (id:w3-10-session-lock) — claude since 2026-12-24
+- [-] [W3-12 Polkit agent](issues/w3-parity/w3-12-polkit-agent.md) (id:w3-12-polkit-agent) — claude since 2026-12-24
 
 ## Issue Scratchpad
 
