@@ -1,14 +1,14 @@
 ---
 id: w3-01-schema-for-toplevels-idle-and-auth
 title: W3-01 Schema for toplevels idle and auth
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w3-parity, c1, ipc]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -66,6 +66,9 @@ Files:
 
 ### Commits
 
+- `3176bcb6edf7` feat(w3-01): capture region and failure reason, list the new ephemeral events
+<!-- docket:commit hash=3176bcb6edf743d7c0184caf314f49e35e8f20ce -->
+
 ### Implementation Notes
 
 #### 2026-12-24 18:38 UTC — comment — claude
@@ -84,5 +87,8 @@ Beyond the file list: schema/mod.rs (secret_command: validation errors for auth.
 
 - 2026-12-24T18:11:04.587Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T18:11:04.587Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
