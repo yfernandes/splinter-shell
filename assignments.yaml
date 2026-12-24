@@ -1055,7 +1055,7 @@
   lease_until: 2026-12-24T04:07:16.259Z
   released_at: 2026-12-23T23:36:06.145Z
 - task_id: w0-34-wave-0-exit-and-memory-gate
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1065,7 +1065,7 @@
   base_commit: c72edf8f4dfd29a7c2fdfdfea7f843fe635e1f7c
   claimed_at: 2026-12-23T23:38:53.836Z
   lease_until: 2026-12-24T04:38:53.826Z
-  released_at: null
+  released_at: 2026-12-24T00:08:31.389Z
 - task_id: w0-32-run-the-svelte-shell-bar-and-osd
   status: released
   owner: claude

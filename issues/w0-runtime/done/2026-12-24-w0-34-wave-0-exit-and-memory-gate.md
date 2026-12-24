@@ -1,14 +1,14 @@
 ---
 id: w0-34-wave-0-exit-and-memory-gate
 title: W0-34 Wave 0 exit and memory gate
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, human, live-session, docs]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -62,6 +62,9 @@ Files:
 
 ### Commits
 
+- `64fc753f758e` chore(w0-34): record Wave 0 exit check and memory gate
+<!-- docket:commit hash=64fc753f758e64028ae1831759987b4dd61c9a5f -->
+
 ### Implementation Notes
 
 ### History
@@ -74,5 +77,8 @@ Files:
 
 - 2026-12-23T23:38:53.836Z — claude claimed task
 <!-- docket:event id=claim-2026-12-23T23:38:53.836Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
