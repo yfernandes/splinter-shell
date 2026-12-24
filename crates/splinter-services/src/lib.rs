@@ -17,3 +17,4 @@ pub mod power;
 pub mod runtime;
 pub mod socket;
 pub mod sysstat;
+pub mod tray;
