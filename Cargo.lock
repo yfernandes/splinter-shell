@@ -4027,6 +4027,7 @@ dependencies = [
  "greetd_ipc",
  "image",
  "inotify",
+ "libc",
  "libwayshot",
  "pam-client",
  "pipewire",
