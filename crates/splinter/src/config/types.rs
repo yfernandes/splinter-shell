@@ -23,6 +23,17 @@ pub enum Renderer {
     Gpu,
 }
 
+/// What a surface is made of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SurfaceKind {
+    /// A layer-shell surface.
+    #[default]
+    Layer,
+    /// The lock screen: one per output, and only while the session is locked.
+    Lock,
+}
+
 /// Wayland layer-shell layer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -116,6 +127,10 @@ fn de_renderer<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Renderer>, D::E
     de_with_field(d, "renderer")
 }
 
+fn de_kind<'de, D: Deserializer<'de>>(d: D) -> Result<Option<SurfaceKind>, D::Error> {
+    de_with_field(d, "kind")
+}
+
 fn de_layer<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Layer>, D::Error> {
     de_with_field(d, "layer")
 }
@@ -158,6 +173,8 @@ pub struct PartialConfig {
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct PartialSurface {
+    #[serde(deserialize_with = "de_kind")]
+    pub kind: Option<SurfaceKind>,
     pub enabled: Option<bool>,
     pub order: Option<i32>,
     #[serde(deserialize_with = "de_layer")]
@@ -301,6 +318,8 @@ pub struct Config {
 /// Resolved surface configuration.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Surface {
+    /// For [`SurfaceKind::Lock`] only `enabled` means anything; the rest are defaults.
+    pub kind: SurfaceKind,
     pub enabled: bool,
     pub order: i32,
     pub layer: Layer,

@@ -179,6 +179,8 @@ The framework owns no config namespace (zig-shell M17, kept). `app_id` from `she
   frame. If its script can't start, hangs or runs out of memory, the surface is rebuilt and picks
   its state up from the bus. After 3 crashes in 60 s it stays stopped and the core draws an error
   in its place (W0-36).
+- If the process ends while the session is locked, however it ends, the session stays locked. See
+  [Session lock](services.md#session-lock) for the way back in.
 - Unexpected plugin exits use backoff when `restart_on_exit`. See [lifecycle](plugins.md#lifecycle).
 - Dev mode (`SPLINTER_DEV=1`): watch the bundle, rebuild each surface's document and JS context on
   change (300 ms debounce, as zig-shell). The `dev` service publishes one `dev.changed` per burst of

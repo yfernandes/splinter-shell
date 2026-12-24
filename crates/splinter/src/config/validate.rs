@@ -2,7 +2,7 @@
 
 use super::types::{
     Anchor, Config, InputMode, KeyboardMode, Layer, LogLevel, PartialConfig, PartialPlugin,
-    PartialSurface, Plugin, Renderer, Surface,
+    PartialSurface, Plugin, Renderer, Surface, SurfaceKind,
 };
 use std::collections::BTreeMap;
 use std::fmt;
@@ -22,10 +22,25 @@ pub enum ConfigError {
     InvalidAppId(String),
     MissingUi,
     EmptyUi,
-    InvalidPluginName { plugin: String },
-    MissingPluginPackage { plugin: String },
-    SurfaceUnanchoredWidth { surface: String },
-    SurfaceUnanchoredHeight { surface: String },
+    InvalidPluginName {
+        plugin: String,
+    },
+    MissingPluginPackage {
+        plugin: String,
+    },
+    SurfaceUnanchoredWidth {
+        surface: String,
+    },
+    SurfaceUnanchoredHeight {
+        surface: String,
+    },
+    LockSurfaceKeys {
+        surface: String,
+        keys: Vec<&'static str>,
+    },
+    SeveralLockSurfaces {
+        surfaces: Vec<String>,
+    },
 }
 
 impl fmt::Display for ConfigError {
@@ -62,6 +77,22 @@ impl fmt::Display for ConfigError {
                     "surfaces.{surface}.height: height 0 requires both top and bottom anchors"
                 )
             }
+            Self::LockSurfaceKeys { surface, keys } => {
+                write!(
+                    f,
+                    "surfaces.{surface}: `kind = \"lock\"` doesn't take `{}`: a lock surface \
+                     always covers every output while the session is locked, so only `enabled` \
+                     can be set",
+                    keys.join("`, `")
+                )
+            }
+            Self::SeveralLockSurfaces { surfaces } => {
+                write!(
+                    f,
+                    "surfaces: only one enabled surface can have `kind = \"lock\"`, found `{}`",
+                    surfaces.join("`, `")
+                )
+            }
         }
     }
 }
@@ -85,11 +116,13 @@ impl PartialConfig {
             .surfaces
             .into_iter()
             .map(|(name, partial)| {
+                validate_lock_keys(&name, &partial)?;
                 let surface = resolve_surface(partial);
                 validate_surface(&name, &surface)?;
                 Ok((name, surface))
             })
             .collect::<Result<BTreeMap<_, _>, _>>()?;
+        validate_one_lock(&surfaces)?;
 
         let plugins = self
             .plugins
@@ -120,6 +153,7 @@ impl PartialConfig {
 
 fn resolve_surface(partial: PartialSurface) -> Surface {
     Surface {
+        kind: partial.kind.unwrap_or_default(),
         enabled: partial.enabled.unwrap_or(true),
         order: partial.order.unwrap_or(0),
         layer: partial.layer.unwrap_or(Layer::Top),
@@ -144,8 +178,67 @@ fn resolve_plugin(partial: PartialPlugin) -> Plugin {
     }
 }
 
+/// Refuses keys that a lock surface would silently ignore, on a disabled one too. Someone who sets
+/// `monitors` there would otherwise believe that an output is left out.
+fn validate_lock_keys(name: &str, partial: &PartialSurface) -> Result<(), ConfigError> {
+    // Spelled out, so that a new key has to be sorted in here.
+    let PartialSurface {
+        kind,
+        enabled: _,
+        order,
+        layer,
+        anchor,
+        width,
+        height,
+        exclusive_zone,
+        keyboard,
+        input,
+        monitors,
+        singleton,
+        visible,
+    } = partial;
+    if *kind != Some(SurfaceKind::Lock) {
+        return Ok(());
+    }
+    let keys: Vec<&'static str> = [
+        ("order", order.is_some()),
+        ("layer", layer.is_some()),
+        ("anchor", anchor.is_some()),
+        ("width", width.is_some()),
+        ("height", height.is_some()),
+        ("exclusive_zone", exclusive_zone.is_some()),
+        ("keyboard", keyboard.is_some()),
+        ("input", input.is_some()),
+        ("monitors", monitors.is_some()),
+        ("singleton", singleton.is_some()),
+        ("visible", visible.is_some()),
+    ]
+    .into_iter()
+    .filter_map(|(key, set)| set.then_some(key))
+    .collect();
+    if keys.is_empty() {
+        return Ok(());
+    }
+    Err(ConfigError::LockSurfaceKeys {
+        surface: name.to_owned(),
+        keys,
+    })
+}
+
+fn validate_one_lock(surfaces: &BTreeMap<String, Surface>) -> Result<(), ConfigError> {
+    let locks: Vec<String> = surfaces
+        .iter()
+        .filter(|(_, surface)| surface.enabled && surface.kind == SurfaceKind::Lock)
+        .map(|(name, _)| name.clone())
+        .collect();
+    if locks.len() > 1 {
+        return Err(ConfigError::SeveralLockSurfaces { surfaces: locks });
+    }
+    Ok(())
+}
+
 fn validate_surface(name: &str, surface: &Surface) -> Result<(), ConfigError> {
-    if !surface.enabled {
+    if !surface.enabled || surface.kind == SurfaceKind::Lock {
         return Ok(());
     }
 
@@ -288,6 +381,59 @@ mod tests {
             cfg.settings.get("favourite_apps"),
             Some(&serde_json::json!(["firefox", "foot"]))
         );
+    }
+
+    fn with_surfaces(surfaces: &str) -> Result<Config, ConfigError> {
+        let json = format!(r#"{{"app_id": "a", "ui": "a.js", "surfaces": {surfaces}}}"#);
+        serde_json::from_str::<PartialConfig>(&json)
+            .unwrap()
+            .resolve()
+    }
+
+    #[test]
+    fn lock_surface_needs_nothing_but_its_kind() {
+        let cfg = with_surfaces(r#"{"lock": {"kind": "lock"}}"#).unwrap();
+        assert_eq!(cfg.surfaces["lock"].kind, SurfaceKind::Lock);
+        assert!(cfg.surfaces["lock"].enabled);
+        // Without a kind it is a layer surface, which does need its anchors.
+        assert!(with_surfaces(r#"{"lock": {}}"#).is_err());
+    }
+
+    #[test]
+    fn lock_surface_refuses_every_other_key() {
+        for (key, value) in [
+            ("order", "1"),
+            ("layer", r#""top""#),
+            ("anchor", r#"["top"]"#),
+            ("width", "0"),
+            ("height", "0"),
+            ("exclusive_zone", "0"),
+            ("keyboard", r#""exclusive""#),
+            ("input", r#""full""#),
+            ("monitors", "[]"),
+            ("singleton", "false"),
+            ("visible", "true"),
+        ] {
+            for enabled in [true, false] {
+                let err = with_surfaces(&format!(
+                    r#"{{"lock": {{"kind": "lock", "enabled": {enabled}, "{key}": {value}}}}}"#
+                ))
+                .unwrap_err()
+                .to_string();
+                assert!(err.contains("surfaces.lock"), "{key}: {err}");
+                assert!(err.contains(&format!("`{key}`")), "{key}: {err}");
+            }
+        }
+    }
+
+    #[test]
+    fn only_one_enabled_lock_surface() {
+        let two = r#"{"a": {"kind": "lock"}, "b": {"kind": "lock"}}"#;
+        let err = with_surfaces(two).unwrap_err().to_string();
+        assert!(err.contains("`a`, `b`"), "{err}");
+        // How a user puts their own in place of the shell's.
+        let one = r#"{"a": {"kind": "lock", "enabled": false}, "b": {"kind": "lock"}}"#;
+        assert!(with_surfaces(one).is_ok());
     }
 
     #[test]
