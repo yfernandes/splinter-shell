@@ -110,6 +110,7 @@ fn merge_named<T>(
 
 fn merge_surface(base: PartialSurface, over: PartialSurface) -> PartialSurface {
     let PartialSurface {
+        kind: base_kind,
         enabled: base_enabled,
         order: base_order,
         layer: base_layer,
@@ -125,6 +126,7 @@ fn merge_surface(base: PartialSurface, over: PartialSurface) -> PartialSurface {
     } = base;
 
     let PartialSurface {
+        kind: over_kind,
         enabled: over_enabled,
         order: over_order,
         layer: over_layer,
@@ -140,6 +142,7 @@ fn merge_surface(base: PartialSurface, over: PartialSurface) -> PartialSurface {
     } = over;
 
     PartialSurface {
+        kind: over_kind.or(base_kind),
         enabled: over_enabled.or(base_enabled),
         order: over_order.or(base_order),
         layer: over_layer.or(base_layer),

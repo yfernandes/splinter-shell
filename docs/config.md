@@ -38,6 +38,9 @@ keyboard = "on_demand"
 input = "none"
 visible = false
 
+[surfaces.lock]
+kind = "lock"                 # layer (the default) | lock; see Lock surface
+
 [plugins.sysload]             # the table key is the alias: one channel segment, ext.sysload.*
 enabled = true                # false = never started; its package may be missing
 package = "plugins/sysload"   # required; directory with a plugin.toml
@@ -187,6 +190,27 @@ is open and goes back to its own setting after:
 On Hyprland the window that had the keyboard gets it back when the popup closes. With `on_demand`
 the parent takes keyboard focus from it as soon as the pointer is there. A parent whose own mode is
 stronger keeps that. Tested on Hyprland 0.57 only.
+
+## Lock surface
+
+`kind = "lock"` makes a table the lock screen. `session.lock` ([services.md](services.md#session-lock))
+puts one instance on every output, and unlocking removes them. Outputs plugged in meanwhile get one
+too.
+
+```toml
+[surfaces.lock]               # any name; start() gets it
+kind = "lock"
+```
+
+- `enabled` is the only other key. The compositor decides the rest: a lock surface covers its output and
+  gets the keyboard. So `order`, `layer`, `anchor`, `width`, `height`, `exclusive_zone`, `keyboard`,
+  `input`, `monitors`, `singleton` and `visible` are config errors there, on a disabled table too. An
+  ignored `monitors` would suggest that an output can be left out.
+- Only one enabled table can have it. To replace the shell's lock screen, a user disables that table and
+  adds one of their own.
+- Without one, `session.lock` is refused: nothing could unlock the session.
+- `shell.surface.*` commands don't find it, and it can't be a popup or a popup's parent.
+- A reload while locked keeps the lock surfaces. A changed declaration applies to the next lock.
 
 ## Paths
 

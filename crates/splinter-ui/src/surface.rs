@@ -1,4 +1,4 @@
-//! One layer surface with its own document, JS context and renderer.
+//! One surface with its own document, JS context and renderer.
 
 use std::cell::RefCell;
 use std::ffi::c_void;
@@ -20,7 +20,7 @@ use splinter_ipc::broker::ClientId;
 
 use crate::app::{App, AppConfig};
 use crate::backend::{Backend, SurfaceHandle};
-use crate::crash::{Crash, CrashCount, CrashKind, Limits, Verdict, error_page};
+use crate::crash::{self, Crash, CrashCount, CrashKind, Limits, Verdict, error_page};
 use crate::fractional::SurfaceScale;
 use crate::frames::{Frame, FrameStats};
 use crate::ime::{Edit, Field};
@@ -68,6 +68,22 @@ pub enum InputRegion {
 }
 
 impl SurfaceSpec {
+    /// A lock surface. The compositor gives it the size and the keyboard; the layer-shell fields are
+    /// never sent.
+    pub(crate) fn lock(name: String) -> Self {
+        Self {
+            name,
+            namespace: String::new(),
+            layer: Layer::Overlay,
+            anchor: Anchor::all(),
+            width: 0,
+            height: 0,
+            exclusive_zone: 0,
+            keyboard: KeyboardInteractivity::Exclusive,
+            input: InputRegion::Full,
+        }
+    }
+
     /// Reject what the compositor would answer with a protocol error, which ends the connection
     /// and every surface on it.
     /// `layer_shell` is the version of `zwlr_layer_shell_v1` in use.
@@ -180,7 +196,7 @@ pub(crate) struct ShellSurface {
     entered: Option<wl_output::WlOutput>,
     /// Destroyed before the surface.
     scale_objects: Option<SurfaceScale>,
-    /// A layer surface or an `xdg_popup`.
+    /// A layer surface, an `xdg_popup` or a lock surface.
     role: Role,
     /// Logical pixels.
     width: u32,
@@ -231,7 +247,11 @@ impl ShellSurface {
             .as_ref()
             .map(|globals| globals.attach(role.wl_surface(), &app.qh));
         let scale = app.initial_scale(output.as_ref());
-        role.commit();
+        // A lock surface gets its first configure without asking, and a commit before that is a
+        // protocol error.
+        if !role.is_lock() {
+            role.commit();
+        }
 
         // At the error level, so a stricter log filter still names the surface.
         let span = tracing::error_span!(
@@ -386,8 +406,8 @@ impl ShellSurface {
     /// surface to its state before the first commit; a commit without a buffer brings a new
     /// configure, which presents.
     fn set_visible(&mut self, visible: bool) {
-        // A popup is closed instead of hidden.
-        if visible != self.hidden || self.role.is_popup() {
+        // A popup is closed instead of hidden. A lock surface without a buffer is a protocol error.
+        if visible != self.hidden || !matches!(self.role, Role::Layer(_)) {
             return;
         }
         self.hidden = !visible;
@@ -563,6 +583,7 @@ impl ShellSurface {
             output: self.output_name.as_deref(),
             clock: &self.clock,
             limits: self.limits,
+            may_close: !self.role.is_lock(),
         }
     }
 
@@ -615,6 +636,16 @@ impl ShellSurface {
     /// Whether a call into the page crashed since the last [`recover`](Self::recover).
     pub fn has_crashed(&self) -> bool {
         self.crash.is_some()
+    }
+
+    /// A page can't close its lock surface: the output would be blank, with nothing to unlock with.
+    /// Closing counts as a crash, so the page is rebuilt, or stopped if it keeps doing that.
+    pub fn refuse_close(&mut self) {
+        if self.role.is_lock()
+            && let Err(err) = crash::refuse_closed(self.is_closed())
+        {
+            self.crash.get_or_insert(err);
+        }
     }
 
     /// Rebuild the page after a crash a call into it reported, or stop.
