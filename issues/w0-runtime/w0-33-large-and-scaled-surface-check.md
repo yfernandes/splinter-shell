@@ -43,7 +43,7 @@ Files:
 - [x] The same numbers for a permanent full-screen surface holding the bar and OSD, with an input region, idle and animating, against separate surfaces
 - [x] The result is noted on D-12, since the metaball blob may need it
 - [x] The same full-screen case on `anyrender_vello_gpu` (formerly vello_hybrid, now Blitz's default), which the spike never measured: frame time, PSS and graphics memory
-- [ ] A verdict on whether Vello CPU is good enough for large drawers
+- [x] A verdict on whether Vello CPU is good enough for large drawers
 
 ## References
 
@@ -59,6 +59,9 @@ Files:
   - Open: Yago's smoothness judgement and the verdict criterion.
 
 - Yago's verdict (2026-12-23): GPU at about 90 MiB PSS plus about 305 MiB graphics memory is reasonable. Optimizing rendering isn't where time should go now. Yago saw some stutter in early sliding animations (likely CPU). For simple setups CPU is the best call; large animated surfaces should use the GPU renderer. Try vello_cpu `multithreading` if cheap, otherwise defer to a later wave.
+
+- vello_cpu `multithreading` (2026-12-23, 0c14f11, `metrics/runs/laptop/w0-hidpi/multithreading/`): one Cargo feature, no init code, 8 worker threads, no runtime knob. Drawer at scale 1 went from about 20 fps (46 ms work) to about 56 fps (14.9 ms p50, 17.1 ms p95, 4 of 559 frames over 25 ms) at about 3.9 cores while animating. Bar+OSD full surface: 7.1 to 5.7 ms work, CPU 44% to 98%. Idle stays at 0 wakeups (workers park). Not enabled: binary-wide switch, high CPU cost, and the GPU renderer already holds 60 fps. Revisit as an opt-in feature alongside damage-limited repaint.
+- Verdict: CPU renderer by default for simple setups; GPU renderer for large animated surfaces; rendering optimization deferred to a later wave.
 
 ## Task Log
 
