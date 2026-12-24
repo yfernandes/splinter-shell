@@ -40,7 +40,7 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 - [x] [W2-09](done/2026-12-24-w2-09-plugin-identity-in-the-broker.md) Plugin identity in the broker — `c2`, done
 - [x] [W2-10](done/2026-12-24-w2-10-plugin-supervisor.md) Plugin supervisor — `c2`, done
 - [x] [W2-11](done/2026-12-24-w2-11-hello-plugin-example.md) Hello plugin example — `c1`, done
-- [ ] [W2-12](w2-12-svelte-shell-popouts-and-tray-menus.md) Svelte-shell popouts and tray menus — `c2`, `live-session`, ready-for-agent
+- [x] [W2-12](done/2026-12-24-w2-12-svelte-shell-popouts-and-tray-menus.md) Svelte-shell popouts and tray menus — `c2`, `live-session`, done
 - [ ] [W2-13](w2-13-wave-2-exit-and-memory-gate.md) Wave 2 exit and memory gate — `human`, `live-session`, ready-for-human
 - [x] [W2-14](done/2026-12-24-w2-14-merged-shape-element.md) Merged shape element — `c3`, done
 - [x] [W2-15](done/2026-12-24-w2-15-spp-package-resolution-and-config-migration.md) SPP package resolution and config migration — done
