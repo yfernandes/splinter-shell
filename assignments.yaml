@@ -1306,3 +1306,15 @@
   claimed_at: 2026-12-24T03:19:43.792Z
   lease_until: 2026-12-24T08:19:43.785Z
   released_at: 2026-12-24T03:40:59.306Z
+- task_id: w2-01-port-02-bar-popouts
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w2-01
+  branch: w2-01-port-02-bar-popouts
+  claim_id: 69c321b6-8089-4cc9-97af-a8eabfae91f1
+  base_commit: 726e4cc10f1a67ca203873bcbf910b7f60dc8b52
+  claimed_at: 2026-12-24T11:24:44.927Z
+  lease_until: 2026-12-24T16:24:44.921Z
+  released_at: null
