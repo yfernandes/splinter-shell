@@ -1,14 +1,14 @@
 ---
 id: w2-01-port-02-bar-popouts
 title: W2-01 PORT-02 Bar popouts
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w2-surfaces-ext, c3, live-session, ui]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -68,6 +68,9 @@ Files:
 
 ### Commits
 
+- `b3e986a3c927` docs(w2-01): name the third popup mode
+<!-- docket:commit hash=b3e986a3c927f053fa10a92631845f3bbb390bb2 -->
+
 ### Implementation Notes
 
 #### 2026-12-24 12:37 UTC — comment — claude
@@ -118,5 +121,8 @@ Criterion 'Port-log totals updated' dropped by Yago, 2026-12-24: blitz-spike is 
 
 - 2026-12-24T18:06:38.803Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T18:06:38.803Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
