@@ -34,6 +34,7 @@ use smithay_client_toolkit::{
             xdg_wm_base::{self, XdgWmBase},
         },
     },
+    session_lock::SessionLockSurface,
     shell::{
         WaylandSurface,
         wlr_layer::{Anchor, KeyboardInteractivity, Layer, LayerSurface},
@@ -364,10 +365,12 @@ fn takes_keys(mode: KeyboardInteractivity) -> bool {
     mode != KeyboardInteractivity::None
 }
 
-/// The Wayland role of a [`ShellSurface`]. Layer requests mean nothing to an `xdg_popup`.
+/// The Wayland role of a [`ShellSurface`]. Layer requests mean nothing to the other two.
 pub(crate) enum Role {
     Layer(LayerSurface),
     Popup(Popup),
+    /// See [`crate::lock`].
+    Lock(SessionLockSurface),
 }
 
 impl Role {
@@ -375,6 +378,7 @@ impl Role {
         match self {
             Role::Layer(layer) => layer.wl_surface(),
             Role::Popup(popup) => popup.wl_surface(),
+            Role::Lock(lock) => lock.wl_surface(),
         }
     }
 
@@ -396,6 +400,10 @@ impl Role {
 
     pub fn is_popup(&self) -> bool {
         matches!(self, Role::Popup(_))
+    }
+
+    pub fn is_lock(&self) -> bool {
+        matches!(self, Role::Lock(_))
     }
 }
 

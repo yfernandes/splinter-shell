@@ -47,6 +47,7 @@ use crate::fractional::FractionalGlobals;
 use crate::ime::Edit;
 use crate::input::{self, Clock};
 use crate::js::{Bundle, Bus};
+use crate::lock::Lock;
 use crate::outputs::{OutputRecord, monitor_list, monitors_payload};
 use crate::popup::{Popups, Role};
 use crate::scale::Scale;
@@ -101,6 +102,8 @@ pub struct App {
     pub(crate) popups: Popups,
     /// The compositor protocols beyond layer-shell, and their `toplevels.*` style channels.
     pub(crate) wayland: Wayland,
+    /// The session lock. Its surfaces are in `surfaces`.
+    pub(crate) lock: Lock,
 
     pub(crate) config: AppConfig,
     pub(crate) qh: QueueHandle<App>,
@@ -135,7 +138,7 @@ pub struct App {
     pub(crate) text_input: Option<TextInput>,
 
     display_ptr: NonNull<c_void>,
-    conn: Connection,
+    pub(crate) conn: Connection,
 }
 
 impl App {
@@ -163,6 +166,7 @@ impl App {
         let text_input_manager = bind_manager(&globals, &qh);
         let fractional = FractionalGlobals::bind(&globals, &qh);
         let wayland = Wayland::bind(&globals, &qh);
+        let lock = Lock::bind(&globals, &qh);
         let display_ptr =
             NonNull::new(conn.backend().display_ptr().cast()).expect("null wl_display");
 
@@ -174,6 +178,7 @@ impl App {
             struts: Struts::default(),
             popups: Popups::default(),
             wayland,
+            lock,
             config,
             registry_state: RegistryState::new(&globals),
             output_state: OutputState::new(&globals, &qh),
@@ -267,7 +272,9 @@ impl App {
         let gone = |name: &str| {
             recreate.iter().any(|r| r == name) || !configs.iter().any(|c| c.spec.name == name)
         };
-        while let Some(index) = self.surfaces.iter().position(|s| gone(s.name())) {
+        // The lock's surfaces aren't in `configs` and stay until it unlocks.
+        let gone_layer = |s: &ShellSurface| !s.role().is_lock() && gone(s.name());
+        while let Some(index) = self.surfaces.iter().position(gone_layer) {
             self.remove_surface(index);
         }
         // A new table gets a new try on the outputs where it was closed.
@@ -284,6 +291,7 @@ impl App {
         surface_commands::register(broker, &self.commands).map_err(|e| e.message)?;
         struts::register(broker, &self.struts.queue).map_err(|e| e.message)?;
         self.wayland.register(broker).map_err(|e| e.message)?;
+        self.lock.register(broker).map_err(|e| e.message)?;
         self.popups.register(broker).map_err(|e| e.message)
     }
 
@@ -350,9 +358,12 @@ impl App {
         }
     }
 
+    /// Never a lock surface: hiding one is a protocol error, and the rest means nothing to it.
     fn command_targets(&self, name: &str, monitor: Option<&str>) -> Vec<usize> {
         let instances = self.surfaces.iter().map(|s| (s.name(), s.output_name()));
-        surface_commands::targets(instances, name, monitor)
+        let mut targets = surface_commands::targets(instances, name, monitor);
+        targets.retain(|&index| !self.surfaces[index].role().is_lock());
+        targets
     }
 
     fn apply_command(&mut self, command: &Queued) -> bool {
@@ -430,6 +441,7 @@ impl App {
         let placed: Vec<(&str, &wl_output::WlOutput)> = self
             .surfaces
             .iter()
+            .filter(|s| !s.role().is_lock())
             .filter_map(|s| Some((s.name(), s.output.as_ref()?)))
             .chain(
                 self.dismissed
@@ -471,9 +483,10 @@ impl App {
     }
 
     /// Whether the shell is done: it closed every surface it had. Unplugging every output
-    /// doesn't count, since plugging one back recreates them.
+    /// doesn't count, since plugging one back recreates them. Nor is it done while it holds the
+    /// session lock: nobody else could unlock.
     pub fn is_done(&self) -> bool {
-        self.surfaces.is_empty() && !self.dismissed.is_empty()
+        self.surfaces.is_empty() && !self.dismissed.is_empty() && !self.lock.is_engaged()
     }
 
     /// Whether any surface is left: the shell, the compositor and unplugged outputs remove them.
@@ -508,12 +521,15 @@ impl App {
     fn finish_turn(&mut self) {
         // Rebuilt pages send their subscriptions on the next pump.
         for surface in &mut self.surfaces {
+            surface.refuse_close();
             if surface.has_crashed() {
                 surface.recover(&self.config, &self.qh, &self.compositor);
                 self.bus_behind = true;
             }
         }
-        while let Some(index) = self.surfaces.iter().position(ShellSurface::is_closed) {
+        // Never a lock surface: its output would be left without one, for the rest of the lock.
+        let closed = |s: &ShellSurface| s.is_closed() && !s.role().is_lock();
+        while let Some(index) = self.surfaces.iter().position(closed) {
             self.dismiss_surface(index);
         }
         self.sync_popup();
@@ -584,8 +600,10 @@ impl App {
                 surface.finish_bus(&self.qh, &self.compositor);
             }
             // Their replies go out on the next round.
-            let answered =
-                self.run_commands(broker) | self.run_claims(broker) | self.run_popups(broker);
+            let answered = self.run_commands(broker)
+                | self.run_claims(broker)
+                | self.run_popups(broker)
+                | self.run_lock(broker);
             // A message can close its surface, which then has to leave the bus.
             self.finish_turn();
             // A popup can also close on its own, before this call or just now.
@@ -777,11 +795,23 @@ impl App {
     }
 }
 
-/// A popup is destroyed before its parent, and the surfaces drop in creation order.
+/// A popup is destroyed before its parent, and the surfaces drop in creation order. Nothing here
+/// ends a session lock (see [`crate::lock`]).
 impl Drop for App {
     fn drop(&mut self) {
         self.close_popup("the shell stops");
         self.wayland.idle_inhibitor.release();
+        if self.lock.is_engaged() {
+            tracing::warn!(
+                "stopping without unlocking: the session stays locked, see docs/services.md → \
+                 Session lock for the way back in"
+            );
+        } else if self.lock.wants_sync()
+            && !std::thread::panicking()
+            && let Err(err) = self.conn.roundtrip()
+        {
+            tracing::warn!("waiting for the compositor to read the unlock: {err}");
+        }
     }
 }
 
@@ -875,17 +905,19 @@ impl OutputHandler for App {
     fn output_state(&mut self) -> &mut OutputState {
         &mut self.output_state
     }
-    /// A new output gets the configured surfaces that match it.
+    /// A new output gets the configured surfaces that match it, and a lock surface while locked.
     fn new_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {
         self.place_surfaces(None);
         self.sync_struts(None);
         self.sync_catchers(None);
+        self.sync_lock(None);
     }
     /// A late connector name can make an output match.
     fn update_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {
         self.place_surfaces(None);
         self.sync_struts(None);
         self.sync_catchers(None);
+        self.sync_lock(None);
     }
     /// Its surfaces go, with their JS contexts. A singleton moves to another matching output.
     fn output_destroyed(
@@ -908,6 +940,7 @@ impl OutputHandler for App {
         self.place_surfaces(Some(&output));
         self.sync_struts(Some(&output));
         self.sync_catchers(Some(&output));
+        self.sync_lock(Some(&output));
     }
 }
 

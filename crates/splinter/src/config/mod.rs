@@ -9,6 +9,6 @@ mod validate;
 
 pub use types::{
     Anchor, Config, InputMode, KeyboardMode, Layer, LogLevel, PartialConfig, PartialPlugin,
-    PartialSurface, Plugin, PluginSettings, Renderer, Surface,
+    PartialSurface, Plugin, PluginSettings, Renderer, Surface, SurfaceKind,
 };
 pub use validate::{ConfigError, is_valid_app_id};

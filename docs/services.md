@@ -207,14 +207,90 @@ dismisses it. A dev reload rebuilds both pages and leaves it open.
   a page must treat a `request_id` it knows as the same request. Without a subscriber for ten
   seconds, or with nothing happening for five minutes, requests are cancelled.
 - `polkit.completed { ok }` is for showing. polkitd decides by what its own helper reports.
-- `session.unlock` only works after `auth.result { ok: true }` for the lock's conversation. The
-  UI can't unlock on its own.
+- The session unlocks by itself when PAM accepts the user. The UI can't unlock on its own; see
+  [Session lock](#session-lock).
 - `auth.*` always asks about the user the shell runs as, with the PAM service `login`; `auth.begin`
   refuses any other `service` or `user`. A page should begin when the user starts typing: a
   conversation in which nothing happens for five minutes ends with `timed out`. The lock takes its
   proof from `auth::service_reporting`, not from the bus.
 - Lock surfaces render with the same Blitz path as layer surfaces; text input (PORT-01) is a
   hard prerequisite.
+
+### Session lock
+
+The shell declares its lock screen as a [surface with `kind = "lock"`](config.md#lock-surface).
+
+- `session.lock` replies once the compositor has answered: `ok: true` when the session is locked,
+  `ok: false` when it refused, for example because another program holds the lock, or when the shell
+  has no lock surface. If we hold the lock already, it replies `ok: true` at once. Hyprland confirms
+  once every output shows a lock frame, or after 5 s at the latest. It takes those 5 s when another
+  TTY is in front. `ctl` waits 10 s for this command, but an SDK command times out after 5 s although
+  the session gets locked. To act on the lock, for example before a suspend, wait for `session.state`.
+- With `misc.allow_session_lock_restore` on, Hyprland answers neither way if another program's lock is
+  itself still unconfirmed. Then `session.lock` gets no reply, now or later, until the shell restarts.
+- `session.state` says `locked: true` only after the compositor confirmed it. After a restart it says
+  `false` even if the compositor is still locked by the process before, since the protocol has no way
+  to ask. It can also stay `true` after another program took the lock over; see the warning below.
+- **What unlocks:** a conversation that PAM accepted and that began after `session.state` said
+  `locked: true`. The proof goes straight from the auth service to the lock, which acts on it at once or
+  drops it. There is no other way: no command, setting, variable or timeout.
+- `session.unlock` is always refused with `not authenticated` while the session is locked. When it isn't,
+  the reply is `ok: true`, so a page may send it after `auth.result`.
+- So a lock page calls `auth.begin` when the user starts typing, not when it starts. Its surface is gone
+  as soon as the session unlocks, usually before it sees `auth.result { ok: true }`.
+- A lock page that crashes is rebuilt like any other. One that closes itself counts as crashed. After 3
+  crashes in 60 s the core shows its error page on that output, which takes no keys. The session stays
+  locked; follow the steps below.
+- The bus works as usual while locked. Any program of the same user can still read channels and send
+  commands: media, notifications, windows, `session.suspend`, `session.logout`. The lock keeps
+  out the person at the screen, not programs that already run.
+
+**Getting back in.** If the shell stops while the session is locked, for whatever reason, the compositor
+keeps it locked. Switch to another TTY (Ctrl+Alt+F3) and log in as the same user. Tested with Hyprland
+0.57.2. Try these in order:
+
+1. If the shell still runs and only its lock page is broken, start the page again:
+
+   ```sh
+   splinter-shell ctl --app-id APP_ID reload
+   ```
+
+   This helps only a page that stopped after crashing, and it runs the same script again. If the page
+   doesn't come back, `kill -9` the shell and go on with step 2.
+
+2. If the shell is gone, start it again and let it take over the lock. Hyprland allows that only with
+   `misc.allow_session_lock_restore`, which is off by default:
+
+   ```sh
+   hyprctl -i 0 locked           # true; `hyprctl instances` lists them if there are several
+   hyprctl -i 0 eval 'hl.config({ misc = { allow_session_lock_restore = true } })'
+   hyprctl -i 0 eval 'hl.exec_cmd("splinter-shell /path/to/shell")'
+   splinter-shell ctl --app-id APP_ID cmd session.lock
+   hyprctl -i 0 eval 'hl.config({ misc = { allow_session_lock_restore = false } })'
+   hyprctl -i 0 getoption misc:allow_session_lock_restore    # bool: false
+   ```
+
+   `session.lock` replies `ok: true` once the lock screen is back. Go back to the session's TTY and unlock
+   as usual. With a hyprlang config, set the option with
+   `hyprctl -i 0 keyword misc:allow_session_lock_restore 1`, and `0` afterwards.
+
+   **Turn the option off again right away, and don't keep it in the config.** While it is on, any program
+   of the user can replace a lock that works, and then unlock without a password. Hyprland doesn't tell
+   the shell. Its `session.state` stays `locked: true`, and `session.lock` replies `ok: true` without
+   locking anything. If that happened, restart the shell.
+
+3. If no lock screen works, let Hyprland drop the lock. The shell that held it has to be gone:
+
+   ```sh
+   hyprctl -i 0 eval 'hl.clear_crashed_lockscreen()'
+   ```
+
+   **This unlocks the session without a password.** Hyprland refuses it while a program holds a confirmed
+   lock. But any program of the user can kill the shell first, so the lock doesn't protect against those.
+   It needs a Lua config.
+
+4. As a last resort, end the session with `loginctl terminate-session ID` (`loginctl list-sessions` shows
+   the id). Unsaved work is lost.
 
 ## Out of the framework (shell-side)
 

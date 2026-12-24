@@ -14,13 +14,14 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use calloop::EventLoop;
-use calloop::channel::Event;
+use calloop::channel::{Event, Sender};
 use calloop::signals::{Signal, Signals};
 use serde_json::Value;
 use splinter_ipc::broker::{Broker, Outcome, RequestId};
 use splinter_ipc::envelope::{ErrorCode, ErrorPayload};
 use splinter_ipc::schema::shell::ReloadReply;
 use splinter_ipc::ui_state::UiState;
+use splinter_services::auth::Authenticated;
 use splinter_services::ctx::ServiceMessage;
 use splinter_services::runtime::{Service, Services};
 use splinter_services::socket::{self, Clients, SocketEvent};
@@ -154,12 +155,14 @@ impl ConfigReload {
         let diff = reload::diff(&self.running, &new);
         if !diff.surfaces.is_empty() {
             let configs = surface_configs(&new.config);
-            if !configs.iter().any(|surface| surface.enabled) {
+            let lock = lock_surface(&new.config);
+            if lock.is_none() && !configs.iter().any(|surface| surface.enabled) {
                 return Err("the shell enables no surfaces".into());
             }
             let mut recreate = diff.surfaces.changed.clone();
             recreate.extend(diff.surfaces.removed.iter().cloned());
             app.update_surfaces(configs, &recreate)?;
+            app.set_lock_surface(lock);
             tracing::info!(
                 "config reload: surfaces added {:?}, removed {:?}, recreated {:?}",
                 diff.surfaces.added,
@@ -229,12 +232,13 @@ fn read_fonts(config: &Config) -> Result<Option<splinter_ui::FontContext>, RunEr
         .map_err(fail("loading the shell's fonts"))
 }
 
-/// The configured surfaces. `splinter_ui` drops the disabled ones, orders the rest and places
+/// The configured layer surfaces. `splinter_ui` drops the disabled ones, orders the rest and places
 /// them on the outputs.
 fn surface_configs(config: &Config) -> Vec<SurfaceConfig> {
     config
         .surfaces
         .iter()
+        .filter(|(_, surface)| surface.kind == config::SurfaceKind::Layer)
         .map(|(name, surface)| SurfaceConfig {
             spec: surface_spec(&config.app_id, name, surface),
             enabled: surface.enabled,
@@ -244,6 +248,14 @@ fn surface_configs(config: &Config) -> Vec<SurfaceConfig> {
             visible: surface.visible,
         })
         .collect()
+}
+
+/// The name of the enabled surface with `kind = "lock"`. The config allows one.
+fn lock_surface(config: &Config) -> Option<String> {
+    let mut surfaces = config.surfaces.iter();
+    surfaces
+        .find(|(_, surface)| surface.enabled && surface.kind == config::SurfaceKind::Lock)
+        .map(|(name, _)| name.clone())
 }
 
 fn surface_spec(app_id: &str, name: &str, surface: &config::Surface) -> SurfaceSpec {
@@ -291,8 +303,9 @@ fn reload(app: &mut App, config: &Config) {
     }
 }
 
-/// Services the shell gets. More join as their modules expose a constructor.
-fn declared_services(env: &Env, config: &Config) -> Vec<Service> {
+/// Services the shell gets. More join as their modules expose a constructor. `lock` gets the proof
+/// that unlocks the session.
+fn declared_services(env: &Env, config: &Config, lock: Sender<Authenticated>) -> Vec<Service> {
     let mut services = vec![
         splinter_services::sysstat::service(),
         splinter_services::hyprland::service(),
@@ -305,7 +318,7 @@ fn declared_services(env: &Env, config: &Config) -> Vec<Service> {
         splinter_services::network::service(),
         splinter_services::notifications::service(config::paths::cache_dir(env, &config.app_id)),
         splinter_services::session::service(),
-        splinter_services::auth::service(),
+        splinter_services::auth::service_reporting(lock),
         splinter_services::polkit::service(),
         splinter_services::image::service(config::paths::cache_dir(env, &config.app_id)),
         splinter_services::apps::service(splinter_services::apps::Options::from_env(
@@ -383,7 +396,17 @@ pub fn run(shell: &OsStr) -> Result<(), RunError> {
 
     let (mut services, messages) =
         Services::spawn().map_err(|e| RunError(format!("starting the services thread: {e}")))?;
-    for service in declared_services(&env, &config) {
+    // The only way to unlock (`splinter_ui::App::authenticated`). It is private to these two, and each
+    // proof is used up here, the moment it arrives.
+    let (lock, proofs) = calloop::channel::channel::<Authenticated>();
+    handle
+        .insert_source(proofs, |event, _, app| {
+            if let Event::Msg(proof) = event {
+                app.authenticated(proof.began());
+            }
+        })
+        .map_err(|e| RunError(format!("connecting the session lock: {e}")))?;
+    for service in declared_services(&env, &config, lock) {
         services
             .register(&mut broker, service)
             .map_err(|e| RunError(format!("registering a service: {e}")))?;
@@ -465,9 +488,11 @@ fn run_loop(
     let mut app = App::new(event_loop.handle(), app_config).map_err(RunError)?;
     app.register_commands(broker).map_err(RunError)?;
     let surfaces = surface_configs(config);
-    if !surfaces.iter().any(|surface| surface.enabled) {
+    let lock = lock_surface(config);
+    if lock.is_none() && !surfaces.iter().any(|surface| surface.enabled) {
         return Err(RunError("the shell enables no surfaces".into()));
     }
+    app.set_lock_surface(lock);
     app.set_surfaces(surfaces).map_err(RunError)?;
     // Dev mode registered the `dev` service; without it the subscription fails.
     let dev_reload = splinter_services::dev::enabled(std::env::var_os("SPLINTER_DEV").as_deref())
