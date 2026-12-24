@@ -1,11 +1,11 @@
 ---
 id: w3-04-toplevels
 title: W3-04 Toplevels
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c2, live-session, ui, services]
 created_at: 2026-12-17
 closed_at: null
@@ -86,5 +86,8 @@ Owns: `toplevels.list`, `toplevels.activate`, `toplevels.close`, `toplevels.set_
 
 - 2026-12-17T02:54:03.820Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:03.820Z -->
+
+- 2026-12-24T18:47:55.209Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T18:47:55.209Z -->
 
 <!-- docket:task-log:end -->
