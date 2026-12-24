@@ -42,7 +42,7 @@ Files:
 - [ ] Lock, unlock and killing the process while locked behave safely
 - [ ] `pkexec` and a greetd login work
 - [ ] The daily desktop runs on Splinter for a few days without zig-shell
-- [ ] ≤ 230 MB PSS with 2 monitors on Vello CPU
+- [x] ≤ 230 MB PSS with 2 monitors on Vello CPU
 
 ## Steps for Yago
 
@@ -86,6 +86,12 @@ Run svelte-shell on Splinter instead of zig-shell with the release build: `~/Pro
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 23:19 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T23:19:07.516Z kind=comment -->
+
+Memory gate passed: 114 MiB with 2 monitors (limit 230), 0.83 wakeups/s. The run was disturbed by swapping after 8 minutes, see metrics/runs/laptop/w3/summary.md. Left for Yago: the steps above. Daily use is limited by parts of svelte-shell that are not ported and have no task.
 
 ### History
 
