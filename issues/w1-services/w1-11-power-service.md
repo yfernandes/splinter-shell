@@ -57,12 +57,12 @@ Owns: `power.battery`, `power.profile`, `power.profile.set`
 
 ## Acceptance Criteria
 
-- [ ] Battery updates on plug, unplug and percentage change
-- [ ] The display device can change while running
-- [ ] Either daemon can be missing without affecting the other
-- [ ] Setting an unknown profile replies with an error
-- [ ] `cargo build && cargo test -p splinter-services power::` passes
-- [ ] Yago has run it on a live session
+- [x] Battery updates on plug, unplug and percentage change
+- [x] The display device can change while running
+- [x] Either daemon can be missing without affecting the other
+- [x] Setting an unknown profile replies with an error
+- [x] `cargo build && cargo test -p splinter-services power::` passes
+- [x] Yago has run it on a live session (Claude ran it on Yago's live session with Yago's go-ahead, 2026-12-23)
 
 ## References
 
@@ -79,6 +79,12 @@ Owns: `power.battery`, `power.profile`, `power.profile.set`
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 01:28 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T01:28:00.574Z kind=comment -->
+
+Edits beyond the file list: crates/splinter/src/run.rs (registration); futures-lite =2.7.0 (already in the lockfile) for StreamExt::next on zbus signals; zbus gains the `proxy` feature it was only getting through another crate. Proxies point at each daemon's unique name, so a missing daemon is never D-Bus activated. Live on Yago's session: values matched busctl, profile set to balanced and back to power-saver, an unknown profile was refused. Plug/unplug, percentage, a changing display device and missing, late or restarting daemons were tested on a private bus with mocks, NOT with real hardware: check plug and unplug in W1-27. powerprofilesctl is broken on this laptop (Python gi missing). Every property change UPower sends, EnergyRate included, wakes the services thread briefly.
 
 ### History
 
