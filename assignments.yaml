@@ -1235,7 +1235,7 @@
   lease_until: 2026-12-24T06:49:25.958Z
   released_at: 2026-12-24T02:06:09.306Z
 - task_id: w1-19-bluetooth-commands
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1245,7 +1245,7 @@
   base_commit: 9a48ce01b49abd40689e7931ff995a20e3547686
   claimed_at: 2026-12-24T02:14:02.914Z
   lease_until: 2026-12-24T07:14:02.907Z
-  released_at: null
+  released_at: 2026-12-24T02:34:11.602Z
 - task_id: w1-25-svelte-shell-bar-on-live-data
   status: released
   owner: claude

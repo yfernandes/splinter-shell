@@ -1,14 +1,14 @@
 ---
 id: w1-19-bluetooth-commands
 title: W1-19 Bluetooth commands
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w1-services, c2, live-session, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -77,6 +77,9 @@ Owns: `bt.set_powered`, `bt.scan`, `bt.connect`, `bt.disconnect`, `bt.pair`, `bt
 
 ### Commits
 
+- `60c9cd5d9837` feat(w1-19): bluetooth commands on the long-lived BlueZ connection
+<!-- docket:commit hash=60c9cd5d98375f696f05cbd920fe67e7819d960f -->
+
 ### Implementation Notes
 
 #### 2026-12-24 01:58 UTC — comment — claude
@@ -101,5 +104,8 @@ Review fix in the follow-up commit: a scan turned off while its start was still 
 
 - 2026-12-24T02:14:02.914Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T02:14:02.914Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
