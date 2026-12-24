@@ -1,0 +1,13 @@
+app_id=caelestia-w127 2026-12-24T03:49:42.922935Z  INFO splinter_shell::run: starting
+app_id=caelestia-w127 2026-12-24T03:49:42.923489Z  INFO splinter_shell::run: serving the bus on /run/user/1000/caelestia-w127/ipc.sock
+app_id=caelestia-w127 2026-12-24T03:49:42.924771Z  INFO splinter_services::hyprland: connected to Hyprland in /run/user/1000/hypr/11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947_1797003123_310484764
+app_id=caelestia-w127 2026-12-24T03:49:42.925772Z  INFO splinter_services::brightness: brightness: screen backlight is amdgpu_bl1
+app_id=caelestia-w127 2026-12-24T03:49:42.925797Z  INFO splinter_services::brightness: brightness: no keyboard backlight
+app_id=caelestia-w127 2026-12-24T03:49:42.928002Z  WARN splinter_services::notifications: org.freedesktop.Notifications is owned by :1.14; waiting in the queue to take over when it exits
+app_id=caelestia-w127 2026-12-24T03:49:43.043500Z  INFO surface{name=bar output=W127}: splinter_ui::surface: first frame after 120.0 ms, 48x1045 at scale 1 (48x1045), vello_cpu (wl_shm)
+app_id=caelestia-w127 2026-12-24T03:49:43.166137Z  INFO surface{name=bar output=eDP-1}: splinter_ui::surface: first frame after 242.6 ms, 48x1165 at scale 1 (48x1165), vello_cpu (wl_shm)
+app_id=caelestia-w127 2026-12-24T03:49:43.266254Z  INFO surface{name=osd output=W127}: splinter_ui::surface: first frame after 342.7 ms, 68x404 at scale 1 (68x404), vello_cpu (wl_shm)
+app_id=caelestia-w127 2026-12-24T03:49:43.357723Z  INFO surface{name=osd output=eDP-1}: splinter_ui::surface: first frame after 434.2 ms, 68x404 at scale 1 (68x404), vello_cpu (wl_shm)
+app_id=caelestia-w127 2026-12-24T03:49:43.442230Z  INFO surface{name=dashboard output=W127}: splinter_ui::surface: first frame after 518.7 ms, 878x680 at scale 1 (878x680), vello_cpu (wl_shm)
+app_id=caelestia-w127 2026-12-24T04:09:45.221669Z  INFO splinter_shell::run: received SIGTERM, shutting down
+app_id=caelestia-w127 2026-12-24T04:09:45.255569Z  INFO splinter_shell::run: stopped

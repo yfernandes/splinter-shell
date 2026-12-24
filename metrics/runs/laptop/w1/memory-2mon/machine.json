@@ -1,0 +1,13 @@
+{
+  "cpu": "AMD Ryzen 7 5825U with Radeon Graphics",
+  "ram_mib": 14874,
+  "kernel": "7.3.6-3-cachyos",
+  "mesa": "mesa 3:26.3.2-2\nvulkan-radeon 3:26.3.2-2",
+  "monitors": [
+    "eDP-1 1920x1200@60 scale 1",
+    "W127 1920x1080@60 scale 1"
+  ],
+  "commit": "c4a0752808d5a4409d518d8991ce25302a0e917b",
+  "modified": "",
+  "binary_sha256": "6e1822bffc68b1d33eeb579658426242ecf51f676c4fb77bed9935fd4a47a6fb"
+}
