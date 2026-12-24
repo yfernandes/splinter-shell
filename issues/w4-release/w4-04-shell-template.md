@@ -1,7 +1,7 @@
 ---
 id: w4-04-shell-template
 title: W4-04 Shell template
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -83,5 +83,8 @@ Merged. Ran live in the private sandbox (scale 1 and 1.5, two outputs, clicks, w
 
 - 2026-12-24T23:00:35.682Z — claude released task
 <!-- docket:event id=release-2026-12-24T23:00:35.682Z -->
+
+- 2026-12-24T23:00:35.776Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-24T23:00:35.776Z -->
 
 <!-- docket:task-log:end -->
