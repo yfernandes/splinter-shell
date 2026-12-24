@@ -1,11 +1,11 @@
 ---
 id: w1-09-mpris-service
 title: W1-09 MPRIS service
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w1-services, c2, live-session, services]
 created_at: 2026-12-17
 closed_at: null
@@ -87,5 +87,8 @@ Owns: `media.players`, `media.active`, `media.play_pause`, `media.next`, `media.
 
 - 2026-12-17T02:53:58.984Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:53:58.984Z -->
+
+- 2026-12-24T01:28:01.136Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T01:28:01.136Z -->
 
 <!-- docket:task-log:end -->

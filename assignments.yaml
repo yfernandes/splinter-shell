@@ -1150,3 +1150,15 @@
   claimed_at: 2026-12-24T01:28:00.962Z
   lease_until: 2026-12-24T06:28:00.952Z
   released_at: null
+- task_id: w1-09-mpris-service
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w1-09
+  branch: w1-09-mpris-service
+  claim_id: 7b4b3541-9527-418e-aa26-08e81b9fdcd1
+  base_commit: 08294dd171db1dc355e9352bab76ed585377f153
+  claimed_at: 2026-12-24T01:28:01.136Z
+  lease_until: 2026-12-24T06:28:01.127Z
+  released_at: null
