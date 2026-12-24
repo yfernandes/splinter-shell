@@ -31,17 +31,17 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 
 - [ ] [W2-01](w2-01-port-02-bar-popouts.md) PORT-02 Bar popouts — `c3`, `live-session`, ready-for-agent
 - [ ] [W2-02](w2-02-popup-commands.md) Popup commands — `c3`, `live-session`, in progress
-- [ ] [W2-03](w2-03-edge-claim-command.md) Edge claim command — `c2`, `live-session`, ready-for-agent
+- [x] [W2-03](done/2026-12-24-w2-03-edge-claim-command.md) Edge claim command — `c2`, `live-session`, done
 - [ ] [W2-04](w2-04-session-actions-service.md) Session actions service — `c2`, `live-session`, ready-for-agent
-- [ ] [W2-05](w2-05-do-not-disturb-and-clear.md) Do not disturb and clear — `c2`, ready-for-agent
+- [x] [W2-05](done/2026-12-24-w2-05-do-not-disturb-and-clear.md) Do not disturb and clear — `c2`, done
 - [ ] [W2-06](w2-06-lua-runtime-and-config-layer.md) Lua runtime and config layer — `c2`, ready-for-agent, after wave 3
 - [ ] [W2-07](w2-07-lua-state-and-subscribe.md) Lua state and subscribe — `c2`, ready-for-agent, after wave 3
 - [ ] [W2-08](w2-08-lua-command.md) Lua command — `c2`, ready-for-agent, after wave 3
-- [ ] [W2-09](w2-09-plugin-identity-in-the-broker.md) Plugin identity in the broker — `c2`, ready-for-agent
-- [ ] [W2-10](w2-10-plugin-supervisor.md) Plugin supervisor — `c2`, ready-for-agent
+- [x] [W2-09](done/2026-12-24-w2-09-plugin-identity-in-the-broker.md) Plugin identity in the broker — `c2`, done
+- [x] [W2-10](done/2026-12-24-w2-10-plugin-supervisor.md) Plugin supervisor — `c2`, done
 - [ ] [W2-11](w2-11-hello-plugin-example.md) Hello plugin example — `c1`, ready-for-agent
 - [ ] [W2-12](w2-12-svelte-shell-popouts-and-tray-menus.md) Svelte-shell popouts and tray menus — `c2`, `live-session`, ready-for-agent
 - [ ] [W2-13](w2-13-wave-2-exit-and-memory-gate.md) Wave 2 exit and memory gate — `human`, `live-session`, ready-for-human
 - [x] [W2-14](done/2026-12-24-w2-14-merged-shape-element.md) Merged shape element — `c3`, done
-- [ ] [W2-15](w2-15-spp-package-resolution-and-config-migration.md) SPP package resolution and config migration — ready-for-agent
-- [ ] [W2-16](w2-16-spp-frontend-bridge-and-transient-events.md) SPP frontend bridge and transient events — ready-for-agent
+- [x] [W2-15](done/2026-12-24-w2-15-spp-package-resolution-and-config-migration.md) SPP package resolution and config migration — done
+- [x] [W2-16](done/2026-12-24-w2-16-spp-frontend-bridge-and-transient-events.md) SPP frontend bridge and transient events — done
