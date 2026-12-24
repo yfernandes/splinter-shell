@@ -49,7 +49,7 @@ use crate::input::{self, Clock};
 use crate::js::{Bundle, Bus};
 use crate::lock::Lock;
 use crate::outputs::{OutputRecord, monitor_list, monitors_payload};
-use crate::popup::Popups;
+use crate::popup::{Popups, Role};
 use crate::scale::Scale;
 use crate::seat::SeatInput;
 use crate::struts::{self, Struts};
@@ -203,6 +203,10 @@ impl App {
             display_ptr,
             conn: conn.clone(),
         };
+        // The seats SCTK found at startup never reach `new_seat`.
+        for seat in app.seat_state.seats() {
+            app.wayland.idle.seat_added(&seat, &app.qh);
+        }
         // Two roundtrips: wl_output, then xdg_output, so the outputs have names before the
         // first `set_surfaces`.
         let mut event_queue = event_queue;
@@ -605,7 +609,11 @@ impl App {
                 let keyboard = self.keyboard.as_ref().map(|(seat, _)| seat.clone());
                 keyboard.or_else(|| self.seat_state.seats().next())
             };
-            let popup = self.popups.publish(broker) | self.wayland.pump(broker, seat);
+            let mapped: Vec<_> = (self.surfaces.iter())
+                .filter(|s| s.is_shown() && matches!(s.role(), Role::Layer(_)))
+                .map(|s| s.wl_surface().clone())
+                .collect();
+            let popup = self.popups.publish(broker) | self.wayland.pump(broker, seat, &mapped);
             if self.bus_behind || !(answered || popup || self.bus.has_requests()) {
                 return;
             }
@@ -738,6 +746,8 @@ impl App {
         let Some(index) = self.surface_index(&surface) else {
             return;
         };
+        // The inhibitor goes before the surface it sits on.
+        self.wayland.idle_inhibitor.surface_gone(&surface);
         let removed = self.surfaces.remove(index);
         self.input.surface_removed(removed.wl_surface());
         if let Some(text_input) = &mut self.text_input
@@ -788,6 +798,7 @@ impl App {
 impl Drop for App {
     fn drop(&mut self) {
         self.close_popup("the shell stops");
+        self.wayland.idle_inhibitor.release();
         if self.lock.is_engaged() {
             tracing::warn!(
                 "stopping without unlocking: the session stays locked, see docs/services.md → \
@@ -949,7 +960,9 @@ impl SeatHandler for App {
         &mut self.seat_state
     }
 
-    fn new_seat(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat) {}
+    fn new_seat(&mut self, _: &Connection, qh: &QueueHandle<Self>, seat: wl_seat::WlSeat) {
+        self.wayland.idle.seat_added(&seat, qh);
+    }
 
     fn new_capability(
         &mut self,
@@ -1011,6 +1024,7 @@ impl SeatHandler for App {
     fn remove_seat(&mut self, _: &Connection, _: &QueueHandle<Self>, seat: wl_seat::WlSeat) {
         self.drop_keyboard(&seat);
         self.drop_pointer(&seat);
+        self.wayland.idle.seat_removed(&seat);
     }
 }
 
