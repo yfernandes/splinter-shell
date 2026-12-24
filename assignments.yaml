@@ -1450,3 +1450,15 @@
   claimed_at: 2026-12-24T14:01:05.888Z
   lease_until: 2026-12-24T19:01:05.882Z
   released_at: 2026-12-24T14:01:05.963Z
+- task_id: w2-13-wave-2-exit-and-memory-gate
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter
+  branch: master
+  claim_id: 2cfc4a76-2c73-4d97-8872-0919a2f2a5fc
+  base_commit: 6f95788e8c604a1eb66e16d4c308549eed84ac6c
+  claimed_at: 2026-12-24T18:02:46.613Z
+  lease_until: 2026-12-24T19:02:46.604Z
+  released_at: null
