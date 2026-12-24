@@ -49,7 +49,7 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 - [x] [W3-15](done/2026-12-18-w3-15-app-sorting-and-exec-parsing.md) App sorting and exec parsing — `c1`, done
 - [x] [W3-16](done/2026-12-24-w3-16-app-index-and-launch.md) App index and launch — `c2`, done
 - [x] [W3-17](done/2026-12-24-w3-17-filesystem-service.md) Filesystem service — `c2`, done
-- [ ] [W3-18](w3-18-image-cache.md) Image cache — `c2`, ready-for-agent
+- [x] [W3-18](done/2026-12-24-w3-18-image-cache.md) Image cache — `c2`, done
 - [ ] [W3-28](w3-28-per-app-audio-streams.md) Per-app audio streams — `c2`, `live-session`, ready-for-agent
 - [ ] [W3-29](w3-29-hyprland-keyboards-and-options.md) Hyprland keyboards and options — `c2`, `live-session`, ready-for-agent
 - [ ] [W3-30](w3-30-gpu-and-temperature-stats.md) GPU and temperature stats — `c2`, ready-for-agent
