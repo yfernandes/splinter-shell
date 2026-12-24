@@ -1845,6 +1845,39 @@ fn commands_are_never_dropped_a_service_that_cannot_keep_up_is_overloaded() {
 }
 
 #[test]
+fn a_service_closed_by_its_own_ready_publishes_nothing() {
+    let limits = Limits {
+        queue: 3,
+        ..Limits::default()
+    };
+    let mut h = PluginHost::new(default_info(), limits);
+    h.add_plugin(pkg(REC, "rec")).unwrap();
+    let rec = start(&mut h, REC, 1);
+    // No ids, so none of these is acknowledged.
+    send(
+        &mut h,
+        rec,
+        msg("set", json!({"key": rec_key("status"), "payload": 1})),
+    );
+    send(&mut h, rec, msg("handle", json!({"key": rec_key("start")})));
+    // Three snapshots fill the queue, so the `running` status can't be delivered.
+    let own_status = key::bus_service_key(REC);
+    for _ in 0..3 {
+        send(&mut h, rec, msg("watch", json!({"key": own_status})));
+    }
+    send(&mut h, rec, msg("ready", json!({})));
+
+    assert_eq!(status(&h, REC).unwrap()["reason"], "overloaded");
+    let state = h.read_state(&Consumer::Public, &rec_key("status")).unwrap();
+    assert_eq!(state, None, "a dead instance leaves no state");
+    let mut b = Broker::new();
+    let ui = b.connect();
+    h.sync(&mut b, ms(0));
+    bus_command(&mut b, ui, "a", "ext.rec.start", json!(null));
+    assert!(b.drain_remote_call().is_none(), "its command is not routed");
+}
+
+#[test]
 fn too_many_inflight_calls_overload_the_handler() {
     let limits = Limits {
         max_inflight: 2,

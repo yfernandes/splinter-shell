@@ -1170,6 +1170,11 @@ impl PluginHost {
         let handlers: Vec<String> = c.handlers.iter().cloned().collect();
         self.set_status(&plugin, "running", None);
         for (key, value) in held {
+            // A service watching its own keys can overflow its queue here and be closed. Nothing
+            // may be published for it after that, since its cleanup already ran.
+            if !self.is_running(conn) {
+                return Ok(());
+            }
             if value.is_some()
                 && let Some(c) = self.conns.get_mut(&conn)
             {
@@ -1177,8 +1182,10 @@ impl PluginHost {
             }
             self.set_key(&key, value);
         }
-        for key in handlers {
-            self.project_command(&key);
+        if self.is_running(conn) {
+            for key in handlers {
+                self.project_command(&key);
+            }
         }
         Ok(())
     }
