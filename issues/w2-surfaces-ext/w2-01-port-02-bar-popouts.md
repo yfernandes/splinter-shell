@@ -1,7 +1,7 @@
 ---
 id: w2-01-port-02-bar-popouts
 title: W2-01 PORT-02 Bar popouts
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -94,5 +94,8 @@ Not reliable: idle wakeups (0 to 5 per second in every mode, machine busy). Not 
 
 - 2026-12-24T12:37:22.911Z — claude released task
 <!-- docket:event id=release-2026-12-24T12:37:22.911Z -->
+
+- 2026-12-24T12:37:22.968Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-24T12:37:22.968Z -->
 
 <!-- docket:task-log:end -->
