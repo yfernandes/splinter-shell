@@ -1,11 +1,11 @@
 ---
 id: w2-14-merged-shape-element
 title: W2-14 Merged shape element
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w2-surfaces-ext, c3, live-session, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -79,5 +79,8 @@ Files:
 
 - 2026-12-17T18:19:32.010Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T18:19:32.010Z -->
+
+- 2026-12-24T11:24:45.164Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T11:24:45.164Z -->
 
 <!-- docket:task-log:end -->

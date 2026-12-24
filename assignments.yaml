@@ -1330,3 +1330,15 @@
   claimed_at: 2026-12-24T11:24:45.046Z
   lease_until: 2026-12-24T16:24:45.039Z
   released_at: null
+- task_id: w2-14-merged-shape-element
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w2-14
+  branch: w2-14-merged-shape-element
+  claim_id: f3fb8a96-73d2-4dca-9e32-186120f41ad3
+  base_commit: 726e4cc10f1a67ca203873bcbf910b7f60dc8b52
+  claimed_at: 2026-12-24T11:24:45.164Z
+  lease_until: 2026-12-24T16:24:45.158Z
+  released_at: null
