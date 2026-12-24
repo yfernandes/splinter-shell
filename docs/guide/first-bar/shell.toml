@@ -1,0 +1,18 @@
+# The manifest Splinter reads: `splinter-shell .` in this folder runs it.
+# app_id names the folder users put their config in (~/.config/<app_id>/config.toml), the shell's
+# socket and the layer-shell namespace.
+app_id = "my-first-bar"    # lowercase letters, digits and dashes
+name = "My first bar"
+version = "0.1.0"
+
+# What `bun run build` writes. Each surface below runs the same bundle; src/main.ts decides
+# what to draw on it.
+ui = "dist/app.js"
+css = ["dist/app.css"]
+
+# One surface is created for every monitor, unless `monitors` lists some.
+[surfaces.bar]
+layer = "top"
+anchor = ["left", "right", "top"]
+height = 32
+exclusive_zone = 32        # windows keep out of this many pixels

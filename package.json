@@ -9,8 +9,9 @@
   "scripts": {
     "build": "bun run --cwd packages/sdk build && bun run --cwd packages/svelte build",
     "typecheck": "bun run --filter '*' typecheck",
-    "test": "bun run --filter '*' test",
-    "test:pack": "bun scripts/test-pack.ts"
+    "test": "bun run --filter '*' test && bun run test:guide",
+    "test:pack": "bun scripts/test-pack.ts",
+    "test:guide": "bun scripts/check-guide.ts"
   },
   "devDependencies": {
     "typescript": "^6.0.3"
