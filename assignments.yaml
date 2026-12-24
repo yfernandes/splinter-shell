@@ -1427,7 +1427,7 @@
   lease_until: 2026-12-24T17:56:22.200Z
   released_at: 2026-12-24T13:26:15.386Z
 - task_id: w2-12-svelte-shell-popouts-and-tray-menus
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1437,4 +1437,4 @@
   base_commit: 25fabe01c2e9a9b7ec5d13d71ed7bcd1160f9a00
   claimed_at: 2026-12-24T13:26:25.243Z
   lease_until: 2026-12-24T18:26:25.236Z
-  released_at: null
+  released_at: 2026-12-24T14:01:05.830Z
