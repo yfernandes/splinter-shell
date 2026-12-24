@@ -56,11 +56,11 @@ Owns: `fs.changed`, `fs.list`, `fs.watch`, `fs.unwatch`
 
 ## Acceptance Criteria
 
-- [ ] The 4 tests in `service.zig` are ported
-- [ ] Recursive listing, filter and MIME type match the reference
-- [ ] Watches are counted per path and debounced
-- [ ] Tests use a temporary directory
-- [ ] `cargo build && cargo test -p splinter-services fs::` passes
+- [x] The 4 tests in `service.zig` are ported
+- [x] Recursive listing, filter and MIME type match the reference
+- [x] Watches are counted per path and debounced
+- [x] Tests use a temporary directory
+- [x] `cargo build && cargo test -p splinter-services fs::` passes
 
 ## References
 
@@ -83,6 +83,12 @@ Owns: `fs.changed`, `fs.list`, `fs.watch`, `fs.unwatch`
 <!-- docket:note id=note-2026-12-21T20:03:35.945Z kind=comment -->
 
 fs.changed and image.ready are ephemeral in the schema since 25da7e2: declare yours with Service::ephemeral. Not replayed to late subscribers, and nothing is published on them after a crash.
+
+#### 2026-12-24 18:43 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T18:43:45.735Z kind=comment -->
+
+Beyond the file list: fs/watch.rs (inotify bookkeeping), run.rs (registration), dev/watcher.rs (read_events is pub(crate)). Live, Claude ran it on Yago's live session with Yago's go-ahead, 2026-12-24 (hidden surface, temp directory): recursive list with a symlink loop, images filter, burst of 5 files gives one fs.changed, two watches and one unwatch keep watching, second unwatch stops, missing path is ok:false, bad args are an error. 50,050 entries list in 0.3 to 0.6 s in a debug build. Limits: 100,000 entries, depth 64, 20 s; a cut-off list is only logged, since the reply has no field for it. Gaps: watches of a client that disconnects or a page that reloads stay counted (ServiceCtx doesn't report disconnects); inotify overflow is untested; ~ is not expanded, as in zig; mime_type is always null, as in zig.
 
 ### History
 
