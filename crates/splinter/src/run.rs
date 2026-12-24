@@ -310,6 +310,7 @@ fn declared_services(env: &Env, config: &Config, lock: Sender<Authenticated>) ->
         splinter_services::sysstat::service(),
         splinter_services::sysstat::gpu::service(),
         splinter_services::sysstat::temps::service(),
+        splinter_services::sysstat::net::service(),
         splinter_services::hyprland::service(),
         splinter_services::audio::service(),
         splinter_services::power::service(),
