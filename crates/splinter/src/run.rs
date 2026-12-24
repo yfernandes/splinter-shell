@@ -308,6 +308,8 @@ fn reload(app: &mut App, config: &Config) {
 fn declared_services(env: &Env, config: &Config, lock: Sender<Authenticated>) -> Vec<Service> {
     let mut services = vec![
         splinter_services::sysstat::service(),
+        splinter_services::sysstat::gpu::service(),
+        splinter_services::sysstat::temps::service(),
         splinter_services::hyprland::service(),
         splinter_services::audio::service(),
         splinter_services::power::service(),
