@@ -1,11 +1,11 @@
 ---
 id: w2-14-merged-shape-element
 title: W2-14 Merged shape element
-status: in-progress
+status: open
 priority: P2
-owner: claude
-owner_type: agent
-agent_id: claude
+owner: human
+owner_type: human
+agent_id: null
 tags: [w2-surfaces-ext, c3, live-session, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -100,5 +100,8 @@ Recommendation: accept it for now. It has no visible cost at 60 Hz, and the GPU 
 
 - 2026-12-24T11:24:45.164Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T11:24:45.164Z -->
+
+- 2026-12-24T12:49:30.883Z — claude released task
+<!-- docket:event id=release-2026-12-24T12:49:30.883Z -->
 
 <!-- docket:task-log:end -->
