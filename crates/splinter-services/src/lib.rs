@@ -8,6 +8,7 @@ pub mod bluetooth;
 pub mod brightness;
 pub mod ctx;
 pub mod dev;
+pub mod fs;
 pub mod hyprland;
 pub mod icons;
 pub mod mpris;
