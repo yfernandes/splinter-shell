@@ -2,8 +2,9 @@
 //! way in with `shell.popup.*` commands and keeps one protocol.
 //!
 //! Off unless the process starts with `SPLINTER_POPUP=xdg` (an `xdg_popup` on the parent's layer
-//! surface) or `SPLINTER_POPUP=layer` (a layer surface of its own). Off, nothing here is bound,
-//! subscribed or created.
+//! surface), `SPLINTER_POPUP=layer` (a layer surface of its own) or `SPLINTER_POPUP=xdg-catcher`
+//! (an `xdg_popup` with the outside press caught the way `layer` does). Off, nothing here is
+//! bound, subscribed or created.
 //!
 //! There is one popup at a time, and it adds no bus channel: the UI state value `ui.popup` is
 //! the request. A shell sets it to a [`Request`] to open or move the popup, and to `null` to
@@ -19,6 +20,8 @@
 //! | position | the compositor, from an `xdg_positioner` | [`place`], from the parent's config |
 //! | `grab` | `xdg_popup.grab` | a transparent [`Catcher`] on every output |
 //! | dismissed | `popup_done` | a press on a catcher |
+//!
+//! `xdg-catcher` takes the first row from `xdg` and the others from `layer`.
 
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -69,6 +72,8 @@ const NAMESPACE: &str = "splinter-popup-catcher";
 enum Protocol {
     Xdg,
     Layer,
+    /// An `xdg_popup` that never grabs, over the layer popup's [`Catcher`]s.
+    XdgCatcher,
 }
 
 /// `xdg_wm_base`. SCTK's `XdgShell` also wants handlers for toplevel windows.
@@ -156,7 +161,7 @@ struct Open {
 /// The prototype's state in the [`App`].
 pub(crate) struct Popups {
     protocol: Protocol,
-    /// Bound for [`Protocol::Xdg`] only.
+    /// Bound for the two `xdg_popup` protocols only.
     xdg: Option<WmBase>,
     client: Option<ClientId>,
     /// The latest `ui.popup` value, not applied yet.
@@ -174,8 +179,9 @@ impl Popups {
     pub fn from_env(globals: &GlobalList, qh: &QueueHandle<App>) -> Option<Self> {
         let value = std::env::var("SPLINTER_POPUP").ok()?;
         let (protocol, xdg) = match value.as_str() {
-            "xdg" => match globals.bind(qh, 1..=6, WmBaseData) {
-                Ok(xdg) => (Protocol::Xdg, Some(WmBase(xdg))),
+            "xdg" | "xdg-catcher" => match globals.bind(qh, 1..=6, WmBaseData) {
+                Ok(xdg) if value == "xdg" => (Protocol::Xdg, Some(WmBase(xdg))),
+                Ok(xdg) => (Protocol::XdgCatcher, Some(WmBase(xdg))),
                 Err(err) => {
                     tracing::error!("popup prototype: no xdg_wm_base: {err}");
                     return None;
@@ -183,7 +189,9 @@ impl Popups {
             },
             "layer" => (Protocol::Layer, None),
             other => {
-                tracing::error!("SPLINTER_POPUP={other:?}: expected \"xdg\" or \"layer\"");
+                tracing::error!(
+                    "SPLINTER_POPUP={other:?}: expected \"xdg\", \"layer\" or \"xdg-catcher\""
+                );
                 return None;
             }
         };
@@ -271,7 +279,9 @@ impl Role {
 /// same output.
 ///
 /// Right for a parent whose own zone is the only one on its edge. Zones of other clients are
-/// seen only along an axis the parent is stretched on, where its size is the area's.
+/// seen only along an axis the parent is stretched on, where its size is the area's, and only if
+/// the compositor applied them before the parent's. Applied after, they move the popup but not
+/// the parent: another bar that comes back after a scale change puts the popup off by its height.
 fn parent_rect(spec: &SurfaceSpec, size: (u32, u32), output: (i32, i32)) -> (Rect, (i32, i32)) {
     let (w, h) = (size.0 as i32, size.1 as i32);
     let zone = spec.exclusive_zone.max(0);
@@ -500,8 +510,13 @@ impl App {
         let output = parent.shown_output().cloned();
         let output_name = parent.output_name().map(str::to_owned);
         let mut catchers = Vec::new();
+        if request.grab && popups.protocol != Protocol::Xdg {
+            let below = parent.spec().layer;
+            let outputs = self.outputs();
+            catchers.extend(outputs.iter().filter_map(|o| Catcher::new(self, below, o)));
+        }
         let role = match (popups.protocol, parent.role()) {
-            (Protocol::Xdg, Role::Layer(layer)) => {
+            (Protocol::Xdg | Protocol::XdgCatcher, Role::Layer(layer)) => {
                 let xdg = popups.xdg.as_ref().ok_or("no xdg_wm_base")?;
                 let at = positioner(xdg, &request, (spec.width, spec.height));
                 let at = at.ok_or("no positioner")?;
@@ -509,7 +524,7 @@ impl App {
                 let popup = Popup::from_surface(None, &at, &self.qh, surface, xdg)
                     .map_err(|e| e.to_string())?;
                 layer.get_popup(popup.xdg_popup());
-                if request.grab {
+                if request.grab && popups.protocol == Protocol::Xdg {
                     // A strict compositor refuses a grab without a fresh press and answers with
                     // `popup_done`.
                     match &popups.press {
@@ -522,13 +537,10 @@ impl App {
                 }
                 Role::Popup(popup)
             }
-            (Protocol::Xdg, Role::Popup(_)) => return Err("nested popups aren't tried".into()),
+            (Protocol::Xdg | Protocol::XdgCatcher, Role::Popup(_)) => {
+                return Err("nested popups aren't tried".into());
+            }
             (Protocol::Layer, _) => {
-                if request.grab {
-                    let outputs = self.outputs();
-                    let below = parent.spec().layer;
-                    catchers.extend(outputs.iter().filter_map(|o| Catcher::new(self, below, o)));
-                }
                 spec.anchor = Anchor::TOP | Anchor::LEFT;
                 spec.exclusive_zone = 0;
                 let (x, y) = self.layer_popup_at(&request, parent, &spec);
