@@ -1391,7 +1391,7 @@
   lease_until: 2026-12-24T17:49:02.247Z
   released_at: null
 - task_id: d-10-popup-protocol
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1401,4 +1401,4 @@
   base_commit: 070bc1f10093986120d2c6ecf3a5c1bdf6822cd0
   claimed_at: 2026-12-24T12:56:21.688Z
   lease_until: 2026-12-24T17:56:21.680Z
-  released_at: null
+  released_at: 2026-12-24T12:56:21.771Z
