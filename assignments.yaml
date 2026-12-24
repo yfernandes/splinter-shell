@@ -1666,3 +1666,15 @@
   claimed_at: 2026-12-24T20:26:22.140Z
   lease_until: 2026-12-25T01:26:22.133Z
   released_at: null
+- task_id: w3-28-per-app-audio-streams
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w3-28
+  branch: w3-28-per-app-audio-streams
+  claim_id: fdb62908-de93-4c92-8a02-2a9ec4718381
+  base_commit: 7aad2e42887f94a0d6c6370df09d1d09785ebcb6
+  claimed_at: 2026-12-24T20:35:41.800Z
+  lease_until: 2026-12-25T01:35:41.786Z
+  released_at: null
