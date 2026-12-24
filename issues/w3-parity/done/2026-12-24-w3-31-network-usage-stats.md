@@ -1,14 +1,14 @@
 ---
 id: w3-31-network-usage-stats
 title: W3-31 Network usage stats
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w3-parity, c2, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -75,6 +75,9 @@ Owns: `system.net_usage`
 
 ### Commits
 
+- `24d9c5648f51` feat(w3-31): add system.net_usage as the sysstat-net service
+<!-- docket:commit hash=24d9c5648f51a9edfb770705837291754357f0e8 -->
+
 ### Implementation Notes
 
 #### 2026-12-24 22:25 UTC — comment — claude
@@ -93,5 +96,8 @@ Physical interfaces only: those with a sysfs device link. Rates use CLOCK_BOOTTI
 
 - 2026-12-24T22:08:18.874Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T22:08:18.874Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
