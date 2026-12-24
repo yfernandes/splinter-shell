@@ -30,7 +30,7 @@ Bar popouts and tray menus work, and plugins use the same bus as the UI.
 In delivery order. `needs-info` tasks name what they wait for. `./task next` does not check dependencies: an agent has to check "After" in the issue before claiming.
 
 - [ ] [W2-01](w2-01-port-02-bar-popouts.md) PORT-02 Bar popouts — `c3`, `live-session`, ready-for-agent
-- [ ] [W2-02](w2-02-popup-commands.md) Popup commands — `c3`, `live-session`, in progress
+- [x] [W2-02](done/2026-12-24-w2-02-popup-commands.md) Popup commands — `c3`, `live-session`, done
 - [x] [W2-03](done/2026-12-24-w2-03-edge-claim-command.md) Edge claim command — `c2`, `live-session`, done
 - [ ] [W2-04](w2-04-session-actions-service.md) Session actions service — `c2`, `live-session`, ready-for-agent
 - [x] [W2-05](done/2026-12-24-w2-05-do-not-disturb-and-clear.md) Do not disturb and clear — `c2`, done
