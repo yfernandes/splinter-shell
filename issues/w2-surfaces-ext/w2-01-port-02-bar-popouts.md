@@ -81,6 +81,13 @@ Left for Yago, with real clicks (the agent's were synthetic): `cargo build --rel
 Port-log: blitz-spike is read-only for agents, so the entry is here instead. 2026-12-24, modules/bar/popouts/WirelessPassword.svelte, 3 of 121 lines, value + oninput because bind:value does not compile with a custom renderer. Popouts 3 of 1,198 lines (0.3%); whole bar 93 of 2,952 (3.2%), 99 with the live wiring in services.svelte.ts.
 Not reliable: idle wakeups (0 to 5 per second in every mode, machine busy). Not tried: nested popups, keyboard in an ungrabbed popup.
 
+#### 2026-12-24 13:26 UTC — comment — human
+
+<!-- docket:note id=note-2026-12-24T13:26:11.904Z kind=comment -->
+
+Superseded: ignore the SPLINTER_POPUP steps in the previous note. D-10 is decided and W2-02 replaced the prototype.
+Left for Yago: (1) `cargo build --release` here, `bun run build` in ../svelte-shell, then from there `../splinter/target/release/splinter-shell .`. Click the speaker, then the battery, then the battery again; click a window with one open; press Escape; drag the volume slider and try a power profile. (2) Copy the port-log entry from the previous note into blitz-spike's port log, or drop that criterion.
+
 ### History
 
 - 2026-12-17T02:54:01.634Z — task created by human
