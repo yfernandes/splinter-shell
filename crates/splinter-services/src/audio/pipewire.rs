@@ -18,6 +18,10 @@
 //! mute goes to the active route of the node's device, if it has one: that is what the hardware
 //! follows and the session manager remembers. Other nodes, such as virtual ones, get it directly.
 //!
+//! **Streams** are nodes too, kept apart from devices: they have no route, so a command goes to the
+//! node's own `Props`. Links and clients are read from the registry as it announces them, without
+//! binding. A stream's properties are read again whenever its info changes.
+//!
 //! **Reconnecting.** A connection that is lost, or can't be made, clears the state. It is retried
 //! with a bounded [`Backoff`]. Meanwhile an inotify watch on the socket's directory reports
 //! PipeWire coming back, which starts the backoff over, so nothing polls while it stays away.
@@ -36,7 +40,7 @@ use pipewire::core::{self, CoreRc, PW_ID_CORE};
 use pipewire::device::{Device, DeviceListener};
 use pipewire::loop_::{IoSource, Loop, LoopRc, Timeout};
 use pipewire::metadata::{Metadata, MetadataListener};
-use pipewire::node::{Node, NodeListener};
+use pipewire::node::{Node, NodeChangeMask, NodeListener};
 use pipewire::properties::{PropertiesBox, properties};
 use pipewire::registry::{self, GlobalObject, RegistryRc};
 use pipewire::spa;
@@ -47,13 +51,17 @@ use pipewire::spa::support::system::IoFlags;
 use pipewire::spa::utils::result::AsyncSeq;
 use pipewire::types::ObjectType;
 use rustix::io::Errno;
-use splinter_ipc::schema::audio::{AudioSetDefaultArgs, AudioSetMuteArgs, AudioSetVolumeArgs};
+use splinter_ipc::schema::audio::{
+    AudioSetDefaultArgs, AudioSetMuteArgs, AudioSetVolumeArgs, AudioStreamSetMuteArgs,
+    AudioStreamSetVolumeArgs,
+};
 use splinter_ipc::schema::shell::OkReply;
 use splinter_ipc::{ErrorCode, ErrorPayload};
 
 use super::Published;
 use super::commands::{self, Balance, Route};
 use super::reducer::{AudioKind, AudioState, NodeUpdate};
+use super::streams::{self, AppProps, StreamProps};
 use super::volume::linear_volume;
 use crate::ctx::{Command, ServiceCtx, ServiceResult, ToService};
 use crate::runtime::Backoff;
@@ -71,6 +79,11 @@ enum Event {
     Props {
         node: u32,
         pod: Vec<u8>,
+    },
+    /// The properties of a stream node, as they are now.
+    StreamInfo {
+        node: u32,
+        props: StreamProps,
     },
     /// The device a node belongs to, and which of the device's nodes it is.
     NodeDevice {
@@ -254,12 +267,22 @@ impl<'l> Link<'l> {
             Event::Global(global) => connection.bind(&global, &self.events, state),
             Event::GlobalRemoved(id) => connection.remove(id, state),
             Event::Props { node, pod } => {
+                let props = decode_props(&pod);
                 if let Some(bound) = connection.nodes.get_mut(&node) {
-                    let props = decode_props(&pod);
                     if let Some(volumes) = &props.channel_volumes {
                         bound.balance.follow(volumes);
                     }
                     state.update(bound.update(node, &props));
+                } else if let Some(stream) = connection.streams.get_mut(&node) {
+                    if let Some(volumes) = &props.channel_volumes {
+                        stream.balance.follow(volumes);
+                    }
+                    state.streams.set_levels(node, props.loudest(), props.muted);
+                }
+            }
+            Event::StreamInfo { node, props } => {
+                if connection.streams.contains_key(&node) {
+                    state.streams.set_props(node, props);
                 }
             }
             Event::NodeDevice {
@@ -327,6 +350,16 @@ impl<'l> Link<'l> {
                     .as_ref()
                     .is_some_and(|connection| connection.set_default(&args))
             }),
+            streams::SET_VOLUME => command.args().map(|args: AudioStreamSetVolumeArgs| {
+                self.connection
+                    .as_ref()
+                    .is_some_and(|connection| connection.set_stream_volume(args.id, args.volume))
+            }),
+            streams::SET_MUTE => command.args().map(|args: AudioStreamSetMuteArgs| {
+                self.connection.as_ref().is_some_and(|connection| {
+                    connection.set_stream_props(args.id, commands::mute_property(args.muted))
+                })
+            }),
             other => Err(ErrorPayload {
                 code: ErrorCode::UnknownCommand,
                 message: format!("audio has no command '{other}'"),
@@ -344,6 +377,7 @@ impl<'l> Link<'l> {
 /// The field order is the drop order: listeners before their proxy, everything before the core.
 struct Connection {
     nodes: BTreeMap<u32, BoundNode>,
+    streams: BTreeMap<u32, BoundStream>,
     devices: BTreeMap<u32, BoundDevice>,
     metadata: Option<BoundMetadata>,
     _registry_listener: registry::Listener,
@@ -365,6 +399,13 @@ struct BoundNode {
     balance: Balance,
     /// Its device, and which of the device's nodes it is. `None` for a virtual node.
     device: Option<(u32, i32)>,
+}
+
+/// An application stream. Same order as [`BoundNode`].
+struct BoundStream {
+    _listener: NodeListener,
+    proxy: Node,
+    balance: Balance,
 }
 
 /// A sound card or Bluetooth device. Same order as [`BoundNode`].
@@ -415,6 +456,7 @@ impl Connection {
             .register();
         let mut connection = Self {
             nodes: BTreeMap::new(),
+            streams: BTreeMap::new(),
             devices: BTreeMap::new(),
             metadata: None,
             _registry_listener: registry_listener,
@@ -440,7 +482,11 @@ impl Connection {
         state: &mut AudioState,
     ) {
         let bound = match global.type_ {
+            ObjectType::Node if is_stream(global) => self.bind_stream(global, events, state),
             ObjectType::Node => self.bind_node(global, events, state),
+            // Read from what the registry says; there is nothing to bind or wait for.
+            ObjectType::Link => return track_link(global, state),
+            ObjectType::Client => return track_client(global, state),
             ObjectType::Device => self.bind_device(global, events),
             // Only one is named `default`; if there ever are two, the first one stays.
             ObjectType::Metadata if self.metadata.is_none() => self.bind_metadata(global, events),
@@ -513,6 +559,62 @@ impl Connection {
         Ok(())
     }
 
+    fn bind_stream(
+        &mut self,
+        global: &GlobalObject<PropertiesBox>,
+        events: &Events,
+        state: &mut AudioState,
+    ) -> Result<(), pipewire::Error> {
+        let id = global.id;
+        let Some(dict) = global.props.as_ref() else {
+            return Ok(());
+        };
+        let Some(kind) = dict
+            .get(*pipewire::keys::MEDIA_CLASS)
+            .and_then(streams::stream_kind)
+        else {
+            return Ok(());
+        };
+        let props = StreamProps::read(|key| dict.get(key));
+        let proxy: Node = self.registry.bind(global)?;
+        let (changed, events) = (events.clone(), events.clone());
+        let listener = proxy
+            .add_listener_local()
+            .info(move |info| {
+                // Most infos are about ports or params and carry no properties at all.
+                if info.change_mask().contains(NodeChangeMask::PROPS)
+                    && let Some(props) = info.props()
+                {
+                    changed.push(Event::StreamInfo {
+                        node: id,
+                        props: StreamProps::read(|key| props.get(key)),
+                    });
+                }
+            })
+            .param(move |_seq, param, _index, _next, pod| {
+                if param == ParamType::Props
+                    && let Some(pod) = pod
+                {
+                    events.push(Event::Props {
+                        node: id,
+                        pod: pod.as_bytes().to_vec(),
+                    });
+                }
+            })
+            .register();
+        proxy.subscribe_params(&[ParamType::Props]);
+        state.streams.set_stream(id, kind, props);
+        self.streams.insert(
+            id,
+            BoundStream {
+                _listener: listener,
+                proxy,
+                balance: Balance::default(),
+            },
+        );
+        Ok(())
+    }
+
     fn bind_device(
         &mut self,
         global: &GlobalObject<PropertiesBox>,
@@ -575,6 +677,10 @@ impl Connection {
     fn remove(&mut self, id: u32, state: &mut AudioState) {
         if self.nodes.remove(&id).is_some() {
             state.remove(id);
+        } else if self.streams.remove(&id).is_some() {
+            state.streams.remove(id);
+        } else if state.streams.remove(id) {
+            // A link or client, which was only read.
         } else if self.devices.remove(&id).is_some() {
             // Its nodes are removed on their own.
         } else if self
@@ -593,6 +699,29 @@ impl Connection {
             .get(&id)
             .and_then(|node| node.balance.at(linear_volume(volume)))
             .is_some_and(|channels| self.set_props(id, commands::volume_property(channels)))
+    }
+
+    /// Only streams are asked: `id` is a node id, and others are not the caller's to change here.
+    fn set_stream_volume(&self, id: u32, volume: f64) -> bool {
+        self.streams
+            .get(&id)
+            .and_then(|stream| stream.balance.at(linear_volume(volume)))
+            .is_some_and(|channels| self.set_stream_props(id, commands::volume_property(channels)))
+    }
+
+    /// A stream has no route: its `Props` are what it follows.
+    fn set_stream_props(&self, id: u32, property: Property) -> bool {
+        let Some(stream) = self.streams.get(&id) else {
+            return false;
+        };
+        let Some(pod) = commands::props_pod(property) else {
+            return false;
+        };
+        let Some(pod) = Pod::from_bytes(&pod) else {
+            return false;
+        };
+        stream.proxy.set_param(ParamType::Props, 0, pod);
+        true
     }
 
     fn set_props(&self, id: u32, property: Property) -> bool {
@@ -656,12 +785,47 @@ impl BoundNode {
 fn is_relevant(global: &GlobalObject<&spa::utils::dict::DictRef>) -> bool {
     let prop = |key| global.props.and_then(|props| props.get(key));
     match global.type_ {
-        ObjectType::Node => prop(*pipewire::keys::MEDIA_CLASS)
-            .and_then(audio_kind)
-            .is_some(),
+        ObjectType::Node => {
+            let class = prop(*pipewire::keys::MEDIA_CLASS);
+            class.and_then(audio_kind).is_some() || class.and_then(streams::stream_kind).is_some()
+        }
         ObjectType::Device => prop(*pipewire::keys::MEDIA_CLASS) == Some("Audio/Device"),
+        ObjectType::Link | ObjectType::Client => true,
         ObjectType::Metadata => prop("metadata.name") == Some("default"),
         _ => false,
+    }
+}
+
+/// Whether a node is an application stream.
+fn is_stream(global: &GlobalObject<PropertiesBox>) -> bool {
+    global
+        .props
+        .as_ref()
+        .and_then(|props| props.get(*pipewire::keys::MEDIA_CLASS))
+        .and_then(streams::stream_kind)
+        .is_some()
+}
+
+/// Notes which nodes a link joins. Links that don't say are of no use.
+fn track_link(global: &GlobalObject<PropertiesBox>, state: &mut AudioState) {
+    let node = |key| {
+        let props = global.props.as_ref()?;
+        props.get(key)?.parse::<u32>().ok()
+    };
+    if let (Some(output), Some(input)) = (
+        node(*pipewire::keys::LINK_OUTPUT_NODE),
+        node(*pipewire::keys::LINK_INPUT_NODE),
+    ) {
+        state.streams.set_link(global.id, output, input);
+    }
+}
+
+/// Notes what a client says about its application, for streams that leave it off the node.
+fn track_client(global: &GlobalObject<PropertiesBox>, state: &mut AudioState) {
+    if let Some(props) = global.props.as_ref() {
+        state
+            .streams
+            .set_client(global.id, AppProps::read(|key| props.get(key)));
     }
 }
 

@@ -2,8 +2,11 @@
 
 use std::collections::BTreeMap;
 
-use splinter_ipc::schema::audio::{AudioDefault, AudioNode, AudioNodeList, AudioSinkDefault};
+use splinter_ipc::schema::audio::{
+    AudioDefault, AudioNode, AudioNodeList, AudioSinkDefault, AudioStreamList,
+};
 
+use super::streams::StreamState;
 use super::volume::perceptual_volume;
 
 /// Kind of PipeWire audio node.
@@ -46,6 +49,8 @@ pub struct AudioState {
     nodes: BTreeMap<u32, NodeEntry>,
     default_sink: Option<String>,
     default_source: Option<String>,
+    /// Application streams. They live here because their target is one of the nodes above.
+    pub(super) streams: StreamState,
 }
 
 impl AudioState {
@@ -132,6 +137,15 @@ impl AudioState {
         Some(AudioSinkDefault {
             volume,
             muted: entry.node.muted,
+        })
+    }
+
+    /// Build the `audio.streams` payload ordered by node id.
+    pub fn streams(&self) -> AudioStreamList {
+        self.streams.snapshot(|id| {
+            self.nodes
+                .get(&id)
+                .is_some_and(|entry| entry.kind != AudioKind::Stream)
         })
     }
 

@@ -1,7 +1,9 @@
-//! Sinks, sources and defaults from PipeWire, and the commands that change them.
+//! Sinks, sources, defaults and application streams from PipeWire, and the commands that change
+//! them.
 //!
-//! Channels: `audio.sinks`, `audio.sources`, `audio.default`, `audio.sink.default`. Commands:
-//! `audio.set_volume`, `audio.set_mute`, `audio.set_default`. The service has its own thread,
+//! Channels: `audio.sinks`, `audio.sources`, `audio.default`, `audio.sink.default`,
+//! `audio.streams`. Commands: `audio.set_volume`, `audio.set_mute`, `audio.set_default`,
+//! `audio.stream.set_volume`, `audio.stream.set_mute`. The service has its own thread,
 //! because PipeWire brings its own loop: see [`pipewire`]. It is driven by events alone, so it runs
 //! whether or not anyone is subscribed.
 //!
@@ -9,14 +11,14 @@
 //! - The payloads have no `available` field. Without PipeWire the lists are empty, the defaults
 //!   are unset and `audio.sink.default` is volume 0, not muted.
 //! - `Audio/Source/Virtual` nodes (what noise suppression creates) count as sources: they can be
-//!   the default source. Per-app streams are left out until `audio.streams`.
+//!   the default source. Per-app streams are on `audio.streams`: see [`streams`].
 //! - `ok: true` means that PipeWire was asked. The new state comes back through the channels, never
 //!   from the command itself. `ok: false` means that there is no such node, or no PipeWire.
 //! - `audio.set_volume` sets the loudest channel, the one the channels report, and keeps the
 //!   balance. Volumes are clamped to the range of [`volume::linear_volume`].
 
 use serde::Serialize;
-use splinter_ipc::schema::audio::{AudioDefault, AudioNodeList, AudioSinkDefault};
+use splinter_ipc::schema::audio::{AudioDefault, AudioNodeList, AudioSinkDefault, AudioStreamList};
 
 use crate::ctx::ServiceCtx;
 use crate::runtime::{Backoff, Service};
@@ -24,6 +26,7 @@ use crate::runtime::{Backoff, Service};
 mod commands;
 pub mod pipewire;
 pub mod reducer;
+pub mod streams;
 pub mod volume;
 
 use reducer::AudioState;
@@ -32,6 +35,7 @@ const SINKS: &str = "audio.sinks";
 const SOURCES: &str = "audio.sources";
 const DEFAULT: &str = "audio.default";
 const SINK_DEFAULT: &str = "audio.sink.default";
+const STREAMS: &str = "audio.streams";
 
 /// `audio.sink.default` when there is no default sink.
 const NO_SINK: AudioSinkDefault = AudioSinkDefault {
@@ -39,7 +43,7 @@ const NO_SINK: AudioSinkDefault = AudioSinkDefault {
     muted: false,
 };
 
-/// Declares the service: four state channels and three commands, on the PipeWire thread.
+/// Declares the service: five state channels and five commands, on the PipeWire thread.
 pub fn service() -> Service {
     let empty = AudioState::new();
     Service::on_thread("audio", || {
@@ -53,9 +57,12 @@ pub fn service() -> Service {
     .event(SOURCES, &empty.sources())
     .event(DEFAULT, &empty.defaults())
     .event(SINK_DEFAULT, &NO_SINK)
+    .event(STREAMS, &empty.streams())
     .command(commands::SET_VOLUME)
     .command(commands::SET_MUTE)
     .command(commands::SET_DEFAULT)
+    .command(streams::SET_VOLUME)
+    .command(streams::SET_MUTE)
     .restart(Backoff::default())
 }
 
@@ -66,6 +73,7 @@ struct Published {
     sources: Option<AudioNodeList>,
     defaults: Option<AudioDefault>,
     sink_default: Option<AudioSinkDefault>,
+    streams: Option<AudioStreamList>,
 }
 
 impl Published {
@@ -76,6 +84,7 @@ impl Published {
         send(ctx, SOURCES, &mut self.sources, state.sources());
         send(ctx, DEFAULT, &mut self.defaults, state.defaults());
         send(ctx, SINK_DEFAULT, &mut self.sink_default, sink_default);
+        send(ctx, STREAMS, &mut self.streams, state.streams());
     }
 }
 
@@ -139,5 +148,29 @@ mod tests {
         assert_eq!(sink_default(&state, Some(half)), half);
         state.set_defaults(None, None);
         assert_eq!(sink_default(&state, Some(half)), NO_SINK);
+    }
+
+    #[test]
+    fn streams_target_devices_and_not_streams() {
+        use splinter_ipc::schema::audio::AudioStreamKind;
+
+        use super::streams::StreamProps;
+
+        let mut state = AudioState::new();
+        state.update(speakers());
+        state
+            .streams
+            .set_stream(5, AudioStreamKind::Playback, StreamProps::default());
+        state
+            .streams
+            .set_stream(6, AudioStreamKind::Capture, StreamProps::default());
+        state.streams.set_link(20, 5, 1);
+        state.streams.set_link(21, 5, 6);
+        assert_eq!(state.streams().streams[0].target_id, Some(1));
+        assert_eq!(state.streams().streams[1].target_id, None);
+
+        // The speakers going away leaves the stream unlinked as far as the lists go.
+        state.remove(1);
+        assert_eq!(state.streams().streams[0].target_id, None);
     }
 }
