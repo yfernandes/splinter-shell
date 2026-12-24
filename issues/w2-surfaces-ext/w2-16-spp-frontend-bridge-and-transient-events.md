@@ -1,11 +1,11 @@
 ---
 id: w2-16-spp-frontend-bridge-and-transient-events
 title: W2-16 SPP frontend bridge and transient events
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w2-surfaces-ext]
 created_at: 2026-12-21
 closed_at: null
@@ -62,5 +62,8 @@ Files: crates/splinter-ipc/src/, packages/sdk/, host wiring as needed and docs/s
 
 - 2026-12-21T18:17:01.442Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-21T18:17:01.442Z -->
+
+- 2026-12-24T11:52:01.599Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T11:52:01.599Z -->
 
 <!-- docket:task-log:end -->
