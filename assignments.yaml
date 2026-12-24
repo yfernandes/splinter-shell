@@ -1343,7 +1343,7 @@
   lease_until: 2026-12-24T16:24:45.158Z
   released_at: null
 - task_id: w2-15-spp-package-resolution-and-config-migration
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1353,4 +1353,4 @@
   base_commit: 726e4cc10f1a67ca203873bcbf910b7f60dc8b52
   claimed_at: 2026-12-24T11:24:45.283Z
   lease_until: 2026-12-24T16:24:45.277Z
-  released_at: null
+  released_at: 2026-12-24T11:46:11.099Z

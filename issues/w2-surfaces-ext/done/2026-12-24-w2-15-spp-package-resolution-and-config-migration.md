@@ -1,14 +1,14 @@
 ---
 id: w2-15-spp-package-resolution-and-config-migration
 title: W2-15 SPP package resolution and config migration
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w2-surfaces-ext]
 created_at: 2026-12-21
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -53,6 +53,9 @@ Files: crates/splinter/src/config/, reload.rs, plugin fixtures, docs/config.md a
 
 ### Commits
 
+- `3d803e7445fd` feat(w2-15): resolve SPP packages into a launch plan
+<!-- docket:commit hash=3d803e7445fde7bf834b7e796dc14dde41159a13 -->
+
 ### Implementation Notes
 
 #### 2026-12-24 11:46 UTC — comment — claude
@@ -74,5 +77,8 @@ Choices Yago may want to change: plugin data lives in $XDG_DATA_HOME/<app_id>/pl
 
 - 2026-12-24T11:24:45.283Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T11:24:45.283Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
