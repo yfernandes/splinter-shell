@@ -1198,3 +1198,15 @@
   claimed_at: 2026-12-24T01:45:22.674Z
   lease_until: 2026-12-24T06:45:22.666Z
   released_at: null
+- task_id: w1-18-bluetooth-state-service
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w1-18
+  branch: w1-18-bluetooth-state-service
+  claim_id: 6cc84553-7699-4b3e-9935-8072a6895e4c
+  base_commit: a841aa72c79fa3b454ef7b6eb284b4dcffc6dc2f
+  claimed_at: 2026-12-24T01:45:22.825Z
+  lease_until: 2026-12-24T06:45:22.817Z
+  released_at: null
