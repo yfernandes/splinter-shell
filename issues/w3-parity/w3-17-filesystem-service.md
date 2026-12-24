@@ -1,11 +1,11 @@
 ---
 id: w3-17-filesystem-service
 title: W3-17 Filesystem service
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c2, services]
 created_at: 2026-12-17
 closed_at: null
@@ -91,5 +91,8 @@ fs.changed and image.ready are ephemeral in the schema since 25da7e2: declare yo
 
 - 2026-12-17T02:54:05.165Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:05.165Z -->
+
+- 2026-12-24T18:11:04.830Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T18:11:04.830Z -->
 
 <!-- docket:task-log:end -->
