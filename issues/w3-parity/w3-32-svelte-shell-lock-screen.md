@@ -45,12 +45,35 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] `pam.svelte.ts` uses `auth.*` instead of the stub
-- [ ] Wrong password, retry and unlock work
-- [ ] Every monitor shows the lock surface
-- [ ] The browser showcase still works in mock mode
-- [ ] `cd ../svelte-shell && bun run check && bun run build` passes
+- [x] `pam.svelte.ts` uses `auth.*` instead of the stub
+- [x] Wrong password, retry and unlock work
+- [x] Every monitor shows the lock surface
+- [x] The browser showcase still works in mock mode
+- [x] `cd ../svelte-shell && bun run check && bun run build` passes
 - [ ] Yago has run it on a live session
+
+## Steps for Yago
+
+Merged on 2026-12-24 in svelte-shell. Do W3-10 first: this repeats its lock test with the real lock screen, so it uses the same preparation, the same helper commands and the same "If you are stuck" list.
+
+1. Do steps 1 and 2 of W3-10 (noctalia's idle actions off, both TTYs logged in). Use the release build: `cargo build --release` in `splinter/`, then `bun run build:splinter` in `svelte-shell/`.
+2. On tty3, after pasting W3-10's helper commands, point them at this shell:
+   ```sh
+   B=~/Projects/personal/incubating/caelestia-zig/splinter/target/release/splinter-shell
+   V=~/Projects/personal/incubating/caelestia-zig/svelte-shell
+   D=$(mktemp -d); cp -r $V/dist $V/shell.toml $D/
+   sed -i 's/^app_id = .*/app_id = "splinter-lock-test"/' $D/shell.toml
+   ```
+   Its bar shows up beside noctalia's while it runs.
+3. Start it and lock it the way W3-10 does. Then, on the lock screen:
+   - Type a few letters and press Escape: the dots go away.
+   - One wrong password: "Incorrect password", the dots go away. Keys typed before that message are ignored.
+   - The right password unlocks.
+   - Look at the clock, battery, gauges and media title. No notification contents may show.
+4. With a second monitor, if you have one at hand: both show the lock screen, and typing goes to one of them.
+5. Finish as in W3-10: stop the shell and turn noctalia's idle actions on again.
+
+Never more than two wrong passwords in total. Then tick the last box and run `./task close w3-32-svelte-shell-lock-screen --commit 35b4c54`.
 
 ## References
 
@@ -78,6 +101,12 @@ From the W3-09 security review: never send an empty answer (PAM counts it as a f
 <!-- docket:note id=note-2026-12-24T20:40:22.933Z kind=comment -->
 
 From the W3-10 security review, for the lock page: (1) ignore keys between submitting and auth.result (PAM waits 2 to 3 s after a wrong password; typing ahead would send a truncated second attempt, and three failures lock the account); (2) an auth.result ok:true doesn't always unlock (a conversation begun before the lock was confirmed is refused by design): reset the page instead of waiting forever; (3) accept input only after session.state locked:true; (4) Escape cancels and resets; (5) a page that calls close counts as crashed while locked; (6) nothing on the page should show notification contents or other private data. briefings/lock-manual/ has a small tested page with this flow, and briefings/hyprland-sandbox/ the private compositor for tests: never lock the real session.
+
+#### 2026-12-24 22:50 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T22:50:25.858Z kind=comment -->
+
+Merged in svelte-shell. Sandbox only, never the real session or a real password: wrong, retry, right, Escape, typing ahead, empty Enter, two outputs, an output added while locked, throwing widgets. Release build at 1280x720: 10 of 10 fast passwords unlocked at the first try, about 1% of a core while locked. The debug build redraws slowly and can lose keys: use the release build. Changed from the design: no wallpaper blur, no intro animation, no fingerprint; media title and controls show while locked; no notification contents or count; weather is still a fixture. Nothing in the UI locks yet except session.lock and shellIpc.setLocked(true); the launcher's Lock Screen action still calls loginctl.
 
 ### History
 
