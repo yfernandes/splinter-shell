@@ -1,11 +1,11 @@
 ---
 id: w3-09-pam-authentication-service
 title: W3-09 PAM authentication service
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c3, live-session, services]
 created_at: 2026-12-17
 closed_at: null
@@ -87,5 +87,8 @@ Owns: `auth.prompt`, `auth.result`, `auth.begin`, `auth.respond`, `auth.cancel`
 
 - 2026-12-17T02:54:04.329Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:04.329Z -->
+
+- 2026-12-24T19:11:08.527Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T19:11:08.527Z -->
 
 <!-- docket:task-log:end -->
