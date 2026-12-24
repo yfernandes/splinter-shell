@@ -198,6 +198,10 @@ impl App {
             display_ptr,
             conn: conn.clone(),
         };
+        // The seats SCTK found at startup never reach `new_seat`.
+        for seat in app.seat_state.seats() {
+            app.wayland.idle.seat_added(&seat, &app.qh);
+        }
         // Two roundtrips: wl_output, then xdg_output, so the outputs have names before the
         // first `set_surfaces`.
         let mut event_queue = event_queue;
@@ -918,7 +922,9 @@ impl SeatHandler for App {
         &mut self.seat_state
     }
 
-    fn new_seat(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat) {}
+    fn new_seat(&mut self, _: &Connection, qh: &QueueHandle<Self>, seat: wl_seat::WlSeat) {
+        self.wayland.idle.seat_added(&seat, qh);
+    }
 
     fn new_capability(
         &mut self,
@@ -980,6 +986,7 @@ impl SeatHandler for App {
     fn remove_seat(&mut self, _: &Connection, _: &QueueHandle<Self>, seat: wl_seat::WlSeat) {
         self.drop_keyboard(&seat);
         self.drop_pointer(&seat);
+        self.wayland.idle.seat_removed(&seat);
     }
 }
 
