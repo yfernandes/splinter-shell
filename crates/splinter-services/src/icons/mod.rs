@@ -109,7 +109,9 @@ impl IconResolver {
     /// a name from an app can't point outside the icon directories.
     pub fn resolve(&self, name: &str, size: u16, extra_dir: Option<&Path>) -> Option<PathBuf> {
         let name = name.trim();
-        let name = name.strip_prefix("file://").unwrap_or(name);
+        if let Some(uri) = name.strip_prefix("file://") {
+            return absolute(Path::new(&file_uri_path(uri)?));
+        }
         if name.is_empty() {
             return None;
         }
@@ -151,6 +153,43 @@ impl IconResolver {
     fn cache(&self) -> std::sync::MutexGuard<'_, Cache> {
         self.inner.cache.lock().unwrap_or_else(|e| e.into_inner())
     }
+}
+
+/// The path of a `file://` URI, without the scheme: `/a%20b.png` becomes `/a b.png`.
+///
+/// Strict: the host must be empty or `localhost`, every `%` must be followed by two hex digits,
+/// and the result must be an absolute path without NUL. Anything else is `None`, not a guess.
+/// Senders write `%20` in `image-path`, so this is needed; a plain path is never decoded, because
+/// `%` is a legal file name character there.
+fn file_uri_path(rest: &str) -> Option<PathBuf> {
+    let path = match rest.strip_prefix("localhost") {
+        Some(path) => path,
+        None => rest,
+    };
+    if !path.starts_with('/') {
+        return None;
+    }
+    let bytes = path.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' {
+            let hex = bytes.get(i + 1..i + 3)?;
+            let hex = std::str::from_utf8(hex).ok()?;
+            if !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+                return None;
+            }
+            out.push(u8::from_str_radix(hex, 16).ok()?);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    if out.contains(&0) {
+        return None;
+    }
+    String::from_utf8(out).ok().map(PathBuf::from)
 }
 
 /// An absolute path passes through when the file exists and isn't XPM.
@@ -379,6 +418,36 @@ mod tests {
         );
         assert_eq!(r.resolve(xpm.to_str().unwrap(), 48, None), None);
         assert_eq!(r.resolve("/nonexistent/zzz.png", 48, None), None);
+    }
+
+    #[test]
+    fn file_uris_are_percent_decoded_strictly() {
+        let dir = TempDir::new("uri");
+        let spaced = dir.touch("my icon%1.png");
+        let r = resolver();
+        let uri = format!(
+            "file://{}",
+            spaced
+                .display()
+                .to_string()
+                .replace('%', "%25")
+                .replace(' ', "%20")
+        );
+        assert_eq!(r.resolve(&uri, 48, None), Some(spaced.clone()));
+        let local = format!("file://localhost{}", uri.trim_start_matches("file://"));
+        assert_eq!(r.resolve(&local, 48, None), Some(spaced.clone()));
+        // A plain path keeps its `%`.
+        assert_eq!(r.resolve(spaced.to_str().unwrap(), 48, None), Some(spaced));
+
+        assert_eq!(file_uri_path("/a%20b"), Some(PathBuf::from("/a b")));
+        assert_eq!(file_uri_path("/caf%C3%A9"), Some(PathBuf::from("/café")));
+        for bad in [
+            "/a%2", "/a%zz", "/a%", "/a%00b", "/a%ff", "rel/x", "", "host/x", "other/a",
+        ] {
+            assert_eq!(file_uri_path(bad), None, "{bad:?}");
+        }
+        assert_eq!(r.resolve("file://relative.png", 48, None), None);
+        assert_eq!(r.resolve("file://", 48, None), None);
     }
 
     #[test]
