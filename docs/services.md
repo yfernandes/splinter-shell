@@ -47,7 +47,11 @@ stop     → on shutdown or last unsubscriber (polling services only)
 - `hyprland.focus` was in the zig schema but never had a handler. Dropped (Yago, 2026-12-24):
   `hyprland.dispatch` covers it.
 - New, from Caelestia's `HyprExtras`/`HyprDevices`: `hyprland.keyboards` (layout, caps/num lock)
-  and `hyprland.options`. Wave 3.
+  and `hyprland.options`. Wave 3. Hyprland has no lock-key event, so the service
+  reads `caps_lock` and `num_lock` again when it learns a lock key was used (how is W3-29's call),
+  on a layout change and on config reload; a change made another way can be missed until the next
+  refresh. `hyprland.options` is every option Hyprland reports (one `j/descriptions` request, read
+  on connect and on config reload); vectors and `general:gaps_in` are space-separated text.
 - niri later, through `niri-ipc`, behind the same `wm.*`-shaped data. Not designed yet.
 
 ## Shell runtime (main thread, owned by `splinter-ui`)
@@ -123,6 +127,8 @@ dismisses it. A dev reload rebuilds both pages and leaves it open.
 | mpris               | `media.players`, `.active`                             | `media.play_pause`, `.next`, `.previous`, `.seek`, `.set_active` | S      | hand (zbus) | 1    |
 
 - Per-app streams are new: Caelestia's `Audio.qml` exposes them, zig-shell never did.
+- `audio.streams` lists playback and capture streams with a `kind`, keyed by PipeWire node id;
+  `target_id` points at the node in `audio.sinks` or `audio.sources`.
 - `audio.sink.default` duplicates data in `audio.sinks` + `audio.default`. Keep for v1; candidate
   to drop.
 
@@ -138,6 +144,11 @@ dismisses it. A dev reload rebuilds both pages and leaves it open.
 | idle           | `idle.state`                                     |                                                                    | M      | wayland-protocols (ext-idle-notify)           | 3    |
 | idle_inhibitor | `idle_inhibitor.state`                           | `idle_inhibitor.enable`, `.disable`, `.toggle`                     | M      | wayland-protocols (idle-inhibit)              | 3    |
 
+- `system.gpu` lists every GPU with a `primary` flag; figures a driver lacks are null. `system.temps`
+  lists hwmon sensors (chip, label, index, celsius, critical_celsius); both carry the parent
+  `device` name to link a GPU to its sensors. `system.net_usage` carries rates (averaged since the
+  previous sample) plus kernel counters as totals (no persistence); loopback and virtual interfaces
+  are left out.
 - `brightness.set` gains an optional `device` and per-monitor DDC later (Caelestia
   `Brightness.qml`); not in the first port.
 - `idle_inhibitor.*` and `isEnabled` were registered in zig but missing from its schema. Port with a
