@@ -58,12 +58,12 @@ Owns: `image.ready`, `image.cache`, `image.cache_path_for`
 
 ## Acceptance Criteria
 
-- [ ] The 4 tests (cache key, fill mode) are ported
-- [ ] Each fill mode gives the right size, tested on generated images
-- [ ] A hit answers without decoding
-- [ ] A bounded worker count; broken images do not stop the queue
-- [ ] A source changed on disk gets a new key
-- [ ] `cargo build && cargo test -p splinter-services image::` passes
+- [x] The 4 tests (cache key, fill mode) are ported
+- [x] Each fill mode gives the right size, tested on generated images
+- [x] A hit answers without decoding
+- [x] A bounded worker count; broken images do not stop the queue
+- [x] A source changed on disk gets a new key
+- [x] `cargo build && cargo test -p splinter-services image::` passes
 
 ## References
 
@@ -86,6 +86,12 @@ Owns: `image.ready`, `image.cache`, `image.cache_path_for`
 <!-- docket:note id=note-2026-12-21T20:03:35.990Z kind=comment -->
 
 fs.changed and image.ready are ephemeral in the schema since 25da7e2: declare yours with Service::ephemeral. Not replayed to late subscribers, and nothing is published on them after a crash.
+
+#### 2026-12-24 18:53 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T18:53:42.785Z kind=comment -->
+
+Beyond the file list: run.rs (registration). Live, Claude ran it on Yago's live session with Yago's go-ahead, 2026-12-24 (hidden surface, temporary cache, generated images): two identical requests give one image.ready, a hit answers at once, touching the source gives a new key, a truncated PNG is logged and doesn't stop the queue, a missing file is queued:false. 7680x4320 to 1920x1080 peaks at 139 MB (PNG RGB) to 175 MB (RGBA) for the whole test process, debug build; two workers can run at once. Different from zig: PNG output instead of WebP, EXIF orientation is applied, the key includes the source's mtime. Gaps: nothing is ever deleted from the cache (zig didn't either), so it grows with every edited source, size and mode; a source that can't be decoded only logs, because the schema has no failure event.
 
 ### History
 
