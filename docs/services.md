@@ -44,8 +44,8 @@ stop     → on shutdown or last unsubscriber (polling services only)
 
 - Hyprland 0.55+ dispatch uses the Lua socket syntax (`hl.dsp.*`); see zig-shell
   `docs/hyprland-compat.md`. Keep `hyprland.dispatch` a raw string pass-through.
-- `hyprland.focus` exists in the zig schema but has no handler. Drop it, or implement it as a
-  dispatch helper.
+- `hyprland.focus` was in the zig schema but never had a handler. Dropped (Yago, 2026-12-24):
+  `hyprland.dispatch` covers it.
 - New, from Caelestia's `HyprExtras`/`HyprDevices`: `hyprland.keyboards` (layout, caps/num lock)
   and `hyprland.options`. Wave 3.
 - niri later, through `niri-ipc`, behind the same `wm.*`-shaped data. Not designed yet.
