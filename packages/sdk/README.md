@@ -80,3 +80,15 @@ and `blitz-spike/docs/results.md`. The entries below were found porting the svel
 | No `ResizeObserver` or `IntersectionObserver` | `typeof ResizeObserver === "undefined"`; `new ResizeObserver(…)` throws `ReferenceError`. | The throw happens inside a Svelte effect: the flush stops (`microtask threw: ResizeObserver is not defined` in the log) and later effects in that flush don't run, so the component may be half set up. | Guard with `typeof ResizeObserver === "undefined"` and use the size read once at mount (or `getBoundingClientRect()`). |
 | No `scrollIntoView` | `el.scrollIntoView` is `undefined`; calling it throws `TypeError`. | A lyric list or any "keep the active row in view" effect throws on the first change. | Guard it, or scroll by setting the container's `scrollTop` (not needed for the dashboard: it has no lyrics yet). |
 | `toLocale*String` ignores its options | Without `Intl`, `new Date(2026, 11, 23).toLocaleDateString("en-US", { month: "long", year: "numeric" })` returns `12/23/2026`, and `toLocaleTimeString([], { hour: "2-digit", hour12: false })` returns `09:05:00 AM`. | Wrong text, no error. Part of the `Intl` gap, but it fails silently. | Format dates by hand (`src/lib/modules/dashboard/format.ts`, month and weekday name tables). |
+
+Found porting the bar popouts (W2-01), on a live surface (release build, Vello CPU, scale 1). A page
+of clipping and stacking cases drew like a browser: `overflow: hidden` with and without
+`border-radius`, nested, inside a transformed and translucent box, over absolute and transformed
+children, an absolute child whose containing block is outside the clip, `position: fixed`, `z-index`
+order between siblings and nested stacking contexts. These didn't:
+
+| Gap | What fails | How it shows | Workaround used |
+| --- | ---------- | ------------ | --------------- |
+| Negative `z-index` covers text | A `z-index: -1` child paints above the inline text of its stacking context's root. A browser paints it below that text, above the background. | The text disappears. | Not needed by the popouts. Put the text in a positioned element, or the backdrop first in document order without a negative `z-index`. |
+| `backdrop-filter` | `backdrop-filter: blur(…)` does nothing, as `filter` does. | A translucent panel shows what is behind it sharp. | Keep the panel nearly opaque (the popouts use 95%). |
+| A surface clips its page | Not a Blitz bug, but new to web authors: `box-shadow` and overflow end at the surface's edge. | A panel as large as its surface shows a cut, square shadow behind its round corners. | No shadow on the popouts. Otherwise make the surface larger than the panel. |

@@ -15,6 +15,7 @@ mod js;
 mod merged_shape;
 mod outline;
 mod outputs;
+mod popup;
 mod reload;
 mod scale;
 mod seat;
