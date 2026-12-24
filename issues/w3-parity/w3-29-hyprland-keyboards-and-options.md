@@ -1,7 +1,7 @@
 ---
 id: w3-29-hyprland-keyboards-and-options
 title: W3-29 Hyprland keyboards and options
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -122,5 +122,8 @@ Runtime binds on Caps_Lock and Num_Lock per instance, removed only through their
 
 - 2026-12-24T22:08:09.866Z — claude released task
 <!-- docket:event id=release-2026-12-24T22:08:09.866Z -->
+
+- 2026-12-24T22:08:09.932Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-24T22:08:09.932Z -->
 
 <!-- docket:task-log:end -->
