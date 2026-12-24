@@ -43,13 +43,13 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] `command` is started relative to the shell directory, registered from its config entry, and exchanges one envelope per line over stdin and stdout (D-09)
-- [ ] A stdout line that is not a valid envelope is logged and ignored; a very long line cannot exhaust memory
-- [ ] A plugin that stops reading stdin does not block the daemon
-- [ ] Backoff of 1 s doubling to 30 s when `restart_on_exit`, tested with paused time
-- [ ] stderr goes to the log with the plugin name
-- [ ] Shutdown and reload stop removed plugins, with a kill after a timeout
-- [ ] `cargo test -p splinter plugins::` passes
+- [x] `command` is started relative to the shell directory, registered from its config entry, and exchanges one envelope per line over stdin and stdout (D-09). Replaced by the spp-scope note: a package `entry` runs in its own directory and speaks SPP
+- [x] A stdout line that is not a valid envelope is logged and ignored; a very long line cannot exhaust memory
+- [x] A plugin that stops reading stdin does not block the daemon
+- [x] Backoff of 1 s doubling to 30 s when `restart_on_exit`, tested with paused time
+- [x] stderr goes to the log with the plugin name
+- [x] Shutdown and reload stop removed plugins, with a kill after a timeout
+- [x] `cargo test -p splinter plugins::` passes
 
 ## References
 
@@ -72,6 +72,14 @@ Files:
 <!-- docket:note id=note-2026-12-21T18:17:25.112Z kind=spp-scope -->
 
 SPP planning update (docs/plugins.md). After W0-18, W2-09 and W2-15. Replace config command registration and raw envelope logging with the SPP exec lifecycle. Include plugins.rs, services-thread and reload wiring, and tests. Launch the package entry in its own directory with SPP_PLUGIN, bind identity, enforce hello/welcome/reject and ready deadlines, deliver context, private config and logging. Bound UTF-8 lines and queues, omit malformed payloads from logs. Test startup rejection without retry, unexpected exits with configured 1–30 s backoff, suspend/resume, reasoned stop with cleanup and 3 s TERM / 2 s KILL escalation. Preserve existing nonblocking, shutdown, reload and test requirements. No system.exec capability required.
+
+#### 2026-12-24 12:39 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T12:39:38.566Z kind=comment -->
+
+Done as the spp-scope note amends it. The module is a directory, crates/splinter/src/plugins/. Real-process tests: crates/splinter/tests/plugins.rs. Checked: full cargo test with master merged, plugin tests 5 more times. Claude ran it on Yago's live session on a headless output, 2026-12-24: restart after a kill in 1 s, clean exit with a plugin that ignores stop, same wakeups with and without an idle plugin (main 9, services 30 in 60 s).
+Choices Yago may want to change: a broken package is skipped at startup with an error, but then every reload fails until it is fixed or disabled; system.log is granted only if the package asks for it.
+Limits: after SIGKILL of the daemon the plugin dies but its own helper processes survive; a plugin that ignores stop delays exit by up to 5 s; retained state has no size limit; a live reload was not tried and the run.rs wiring has no automated test.
 
 ### History
 
