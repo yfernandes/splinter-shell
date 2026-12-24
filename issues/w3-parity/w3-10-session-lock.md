@@ -84,6 +84,12 @@ Owns: `session.state`, `session.lock`, `session.unlock`
 
 Yago, 2026-12-24: nested Hyprland is approved for lock tests, on these terms: only the inner WAYLAND_DISPLAY in the test shell's environment; a wrapper checks it before every session.lock and refuses wayland-1; private XDG_RUNTIME_DIR and D-Bus; own minimal config; opens unfocused on a headless output; PAM only through pam_permit/pam_deny in a private service directory. Check the isolation first without locking; if any check fails, stop and write the steps here. Never lock the real session.
 
+#### 2026-12-24 19:44 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T19:44:29.468Z kind=comment -->
+
+From the W3-09 security review, binding for this task. (1) Test setup: a real build always uses the PAM service 'login' and the private directory exists only in splinter-services' own unit tests. So the nested test shell must run in a mount namespace with a private /etc/pam.d (pam_permit/pam_deny only) bound over the real one, for example bwrap --dev-bind / / --ro-bind DIR /etc/pam.d ... The wrapper must check, from inside, that /etc/pam.d/login is the private file before it sends any auth.begin, as well as the WAYLAND_DISPLAY check before session.lock. No switch in the binary. (2) Unlock only on an Authenticated value from auth::service_reporting (private channel), never on the auth.result event; began() must be after the lock engaged; use it once and act at once: never keep it waiting for a later session.unlock. (3) crates/splinter/src/run.rs registers auth::service() today: switch it to service_reporting; the file is outside this issue's list but allowed.
+
 ### History
 
 - 2026-12-17T02:54:04.383Z — task created by human
