@@ -4,7 +4,7 @@
 //
 // Add/update entries here as new channels are defined in crates/splinter-ipc.
 
-import type { EventPayloads } from '../ipc-types.ts';
+import type { EventPayloads } from '../ipc-types.js';
 
 export const fixtures: Partial<EventPayloads> = {
   'hyprland.workspaces': {

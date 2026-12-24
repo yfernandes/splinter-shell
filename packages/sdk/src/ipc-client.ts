@@ -10,7 +10,7 @@ import {
   type ReplyEnvelope,
   type ErrorEnvelope,
   type ErrorCode,
-} from './ipc-types.ts';
+} from './ipc-types.js';
 
 // --- Prefix subscription types ---
 
@@ -304,7 +304,7 @@ export class IpcClient {
 
   private _dispatchMockFixtures(entry: SubEntry): void {
     const { channel, cb } = entry;
-    import('./fixtures/index.ts')
+    import('./fixtures/index.js')
       .then(({ fixtures }) => {
         for (const [ch, payload] of Object.entries(fixtures)) {
           if (channelMatches(channel, ch)) {
