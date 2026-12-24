@@ -9,6 +9,7 @@ pub mod brightness;
 pub mod ctx;
 pub mod dev;
 pub mod hyprland;
+pub mod icons;
 pub mod mpris;
 pub mod network;
 pub mod notifications;
