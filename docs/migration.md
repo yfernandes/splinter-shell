@@ -38,7 +38,7 @@ from the plugin plan. The native socket and ctl keep Envelope v1.
 - `shell-ctl` → `splinter-shell ctl`.
 - Polling services start and stop with their subscribers.
 - Schema drift fixed: `idle_inhibitor.*`, `polkit.*`, `screen.*` get schema entries;
-  `hyprland.focus` is dropped or implemented.
+  `hyprland.focus` is dropped.
 
 ## Kept unless there is a better option
 
