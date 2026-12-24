@@ -8,7 +8,7 @@
 // `start`, `dispatch`, `runTimers`, `runFrame` and `busReceive`; the build fails otherwise.
 import { fileURLToPath } from "node:url";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
-import type { Plugin } from "vite";
+import { defaultClientConditions, type Plugin } from "vite";
 
 /** The exports the host requires of every bundle (docs/sdk.md, "Shell entry contract"). */
 export const REQUIRED_EXPORTS = ["start", "dispatch", "runTimers", "runFrame", "busReceive"] as const;
@@ -24,8 +24,13 @@ export interface SplinterOptions {
 	runes?: boolean;
 }
 
+// This file runs as TypeScript inside the Splinter workspace and as built JavaScript once installed.
+// In the workspace the packages' exports point at src/ under the `splinter-source` condition, so
+// the build follows them without anyone running `bun run build` first.
+const fromSource = import.meta.url.endsWith(".ts");
+
 // Components import the renderer by this path, so it must not be relative.
-const renderer = fileURLToPath(new URL("./renderer.ts", import.meta.url));
+const renderer = fileURLToPath(new URL(fromSource ? "./renderer.ts" : "./renderer.js", import.meta.url));
 
 export function splinter({ entry, outDir = "dist", fileName = "app", runes = true }: SplinterOptions): Plugin[] {
 	const build: Plugin = {
@@ -34,6 +39,8 @@ export function splinter({ entry, outDir = "dist", fileName = "app", runes = tru
 			resolve: {
 				// A second copy of Svelte would have its own state and break reactivity.
 				dedupe: ["svelte"],
+				// Setting any conditions replaces Vite's defaults, so they are listed again.
+				conditions: fromSource ? [...defaultClientConditions, "splinter-source"] : undefined,
 			},
 			build: {
 				// `vite build --outDir` wins over the option.

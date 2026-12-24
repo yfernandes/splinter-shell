@@ -32,6 +32,43 @@ fn check_versions<P: AsRef<Path>, S: AsRef<str>>(
     problems
 }
 
+/// A package asks for another `@splinter-shell` package as a peer with `^<workspace version>`.
+/// `npm pack` copies `workspace:*` into the tarball unchanged and npm can't install it, so the
+/// manifest holds the real range; this keeps that range moving with the version.
+fn check_peer_ranges<P: AsRef<Path>, S: AsRef<str>>(
+    expected: &str,
+    manifests: &[(P, S)],
+) -> Vec<String> {
+    let want = format!("^{expected}");
+    let mut problems = Vec::new();
+
+    for (path, raw) in manifests {
+        let Ok(value) = serde_json::from_str::<serde_json::Value>(raw.as_ref()) else {
+            continue; // `check_versions` reports invalid JSON.
+        };
+        let Some(peers) = value
+            .get("peerDependencies")
+            .and_then(serde_json::Value::as_object)
+        else {
+            continue;
+        };
+        for (name, range) in peers {
+            if !name.starts_with("@splinter-shell/") {
+                continue;
+            }
+            let actual = range.as_str().unwrap_or("");
+            if actual != want {
+                problems.push(format!(
+                    "{}: peerDependencies {name} is {actual:?}, expected {want:?}",
+                    path.as_ref().display()
+                ));
+            }
+        }
+    }
+
+    problems
+}
+
 #[test]
 fn workspace_package_versions_match_crate() {
     let packages_dir = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../packages"));
@@ -63,7 +100,8 @@ fn workspace_package_versions_match_crate() {
         packages_dir.display()
     );
 
-    let problems = check_versions(env!("CARGO_PKG_VERSION"), &manifests);
+    let mut problems = check_versions(env!("CARGO_PKG_VERSION"), &manifests);
+    problems.extend(check_peer_ranges(env!("CARGO_PKG_VERSION"), &manifests));
     assert!(
         problems.is_empty(),
         "package version mismatch:\n{}",
@@ -110,4 +148,27 @@ fn check_versions_reports_invalid_json() {
     let problems = check_versions("0.1.0", &[("packages/sdk/package.json", "{not json")]);
     assert_eq!(problems.len(), 1);
     assert!(problems[0].contains("packages/sdk/package.json"));
+}
+
+#[test]
+fn check_peer_ranges_accepts_caret_of_the_version() {
+    let problems = check_peer_ranges(
+        "0.1.0",
+        &[(
+            "packages/svelte/package.json",
+            r#"{"peerDependencies": {"@splinter-shell/sdk": "^0.1.0", "svelte": "^5.0.0"}}"#,
+        )],
+    );
+    assert!(problems.is_empty(), "unexpected problems: {problems:?}");
+}
+
+#[test]
+fn check_peer_ranges_reports_workspace_and_stale_ranges() {
+    for range in ["workspace:*", "^0.0.9"] {
+        let manifest = format!(r#"{{"peerDependencies": {{"@splinter-shell/sdk": "{range}"}}}}"#);
+        let problems = check_peer_ranges("0.1.0", &[("packages/svelte/package.json", manifest)]);
+        assert_eq!(problems.len(), 1, "{range}: {problems:?}");
+        assert!(problems[0].contains("packages/svelte/package.json"));
+        assert!(problems[0].contains(range));
+    }
 }

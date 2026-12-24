@@ -11,11 +11,11 @@
 import { runFrame, runTimers } from "@splinter-shell/sdk/dom";
 import { busReceive } from "@splinter-shell/sdk";
 import { mount } from "svelte";
-import renderer, { dispatch, node } from "./renderer.ts";
+import renderer, { dispatch, node } from "./renderer.js";
 
 export { busReceive, dispatch, node, renderer, runFrame, runTimers };
-export { HostEvent, HostNode, HostStyle } from "./renderer.ts";
-export type { HostRect } from "./renderer.ts";
+export { HostEvent, HostNode, HostStyle } from "./renderer.js";
+export type { HostRect } from "./renderer.js";
 
 type Component = Parameters<typeof mount>[0];
 

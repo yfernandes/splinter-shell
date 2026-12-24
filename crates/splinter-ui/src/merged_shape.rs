@@ -1,5 +1,5 @@
 //! `<merged-shape>`: an element that fills the merged outline of other elements of its page, and
-//! follows them as they move (D-12). What authors see is in `packages/sdk/README.md`.
+//! follows them as they move (D-12). What authors see is in `docs/dom-elements-and-gaps.md`.
 //!
 //! [`MergedShapes::follow`] runs after layout, before each paint. It reads where the members are,
 //! with CSS transforms, and only if that changed works out a new [`outline`]. The path is filled

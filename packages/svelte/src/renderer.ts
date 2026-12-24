@@ -5,6 +5,11 @@
 import { dispatchToWindow, errorText } from "@splinter-shell/sdk/dom";
 import { createRenderer } from "svelte/renderer";
 
+// The same names as in `dom/host.d.ts`, whose globals only exist for code that reads the SDK's
+// sources. Declared here so the built declarations of this package stand alone.
+type NodeId = number;
+type HostNodeType = "element" | "text" | "comment" | "fragment";
+
 type Listener = (event: HostEvent) => unknown;
 
 /** The part of DOMRect that components read. */
