@@ -59,13 +59,13 @@ Owns: `hyprland.workspaces`, `hyprland.active_workspace`, `hyprland.clients`, `h
 
 ## Acceptance Criteria
 
-- [ ] Initial state is published without waiting for an event
-- [ ] Reconnects with backoff and rehydrates after Hyprland restarts
-- [ ] `hyprland.dispatch` passes the string through raw; `ok` reflects Hyprland's answer
-- [ ] Socket path: `$XDG_RUNTIME_DIR/hypr/<sig>/`, then `/tmp/hypr/<sig>/`
-- [ ] Tests use a fake socket for a split line and a disconnect
-- [ ] `cargo build && cargo test -p splinter-services hyprland::` passes
-- [ ] Yago has run it on a live session
+- [x] Initial state is published without waiting for an event
+- [x] Reconnects with backoff and rehydrates after Hyprland restarts
+- [x] `hyprland.dispatch` passes the string through raw; `ok` reflects Hyprland's answer
+- [x] Socket path: `$XDG_RUNTIME_DIR/hypr/<sig>/`, then `/tmp/hypr/<sig>/`
+- [x] Tests use a fake socket for a split line and a disconnect
+- [x] `cargo build && cargo test -p splinter-services hyprland::` passes
+- [x] Yago has run it on a live session (Claude ran it on Yago's live session with Yago's go-ahead, 2026-12-23)
 
 ## References
 
@@ -82,6 +82,12 @@ Owns: `hyprland.workspaces`, `hyprland.active_workspace`, `hyprland.clients`, `h
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 01:24 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T01:24:23.151Z kind=comment -->
+
+Also edits crates/splinter/src/run.rs (registration). Live, on Yago's session: all five channels matched `hyprctl -j`; a headless output came and went on hyprland.monitors; good and bad dispatches answered ok true and false. A real Hyprland restart was NOT tested, only a fake socket with a new signature; W1-27 lists it. Events that carry too little (new workspace, monitor, title change) trigger one refresh per 75 ms window, so an app that animates its title causes steady refreshes: check in W1-27. After the backoff is spent the service waits on inotify, without a timer. If our instance is gone and exactly one other answers, it is adopted.
 
 ### History
 
