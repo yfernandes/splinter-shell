@@ -71,7 +71,8 @@
 //! the helper and everything in the helper, whose memory also goes with the process. Not wiped,
 //! because out of reach: strings in QuickJS and in the page's DOM, the JSON text `__busSend` gets,
 //! serde's scratch space for text with escapes, buffers that a line longer than the read buffer
-//! outgrows, and the kernel's socket buffers. All of these are in the daemon's own memory, which a program of the
+//! outgrows, the payload of an envelope that serde rejects after reading it (an unknown extra field),
+//! and the kernel's socket buffers. All of these are in the daemon's own memory, which a program of the
 //! same user could only read as a debugger. Nothing logs a payload; `auth.respond` is a command, and
 //! commands are never sent to subscribers.
 
