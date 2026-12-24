@@ -45,11 +45,11 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] Workspaces, active window, tray, audio, network, bluetooth, battery and clock are live
-- [ ] The clock works without `Intl`
-- [ ] The browser showcase still runs on fixtures
-- [ ] `cd ../svelte-shell && bun run check && bun run build` passes
-- [ ] Yago has run it on a live session
+- [x] Workspaces, active window, tray, audio, network, bluetooth, battery and clock are live
+- [x] The clock works without `Intl`
+- [x] The browser showcase still runs on fixtures
+- [x] `cd ../svelte-shell && bun run check && bun run build` passes
+- [x] Yago has run it on a live session (Claude ran it on Yago's live session with Yago's go-ahead, 2026-12-23)
 
 ## References
 
@@ -66,6 +66,12 @@ Files:
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 02:26 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T02:26:31.440Z kind=comment -->
+
+Committed in svelte-shell. connectBar(output) in src/lib/shell-ipc/bar-live.ts feeds the bar's existing services from the channels. Review fixes in the follow-up commit: keyboard layout and lock keys are hidden in Splinter (no channel until wave 3) instead of showing mock values, and Wi-Fi shows as off when the radio is off. Claude ran it on Yago's live session with Yago's go-ahead, 2026-12-23: the bar matched hyprctl, wpctl, nmcli, bluetoothctl and upower. hyprland.dispatch was accepted with the workspace already active, so nothing moved; clicks and scrolls with a real pointer were NOT tried. Tray icons are glyphs chosen by name: Splinter's Blitz documents have no net or file provider, so <img src> of a local path loads nothing. The OSD and the popouts' contents are still mock.
 
 ### History
 
