@@ -1,7 +1,7 @@
 ---
 id: w3-10-session-lock
 title: W3-10 Session lock
-status: needs-info
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
@@ -85,5 +85,8 @@ Owns: `session.state`, `session.lock`, `session.unlock`
 
 - 2026-12-17T02:54:04.436Z — task triaged needs-triage -> needs-info
 <!-- docket:event id=triage-2026-12-17T02:54:04.436Z -->
+
+- 2026-12-24T18:17:50.484Z — task triaged needs-info -> ready-for-agent
+<!-- docket:event id=triage-2026-12-24T18:17:50.484Z -->
 
 <!-- docket:task-log:end -->
