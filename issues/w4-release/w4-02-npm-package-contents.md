@@ -44,11 +44,11 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] Every export of both packages ships built JS and type declarations
-- [ ] Installing only `@splinter-shell/sdk` does not pull in Svelte
-- [ ] No tests or fixtures sources beyond `./fixtures`
-- [ ] `examples/minimal` builds against the packed tarballs
-- [ ] `bun run build && npm pack --dry-run --workspaces` passes
+- [x] Every export of both packages ships built JS and type declarations
+- [x] Installing only `@splinter-shell/sdk` does not pull in Svelte
+- [x] No tests or fixtures sources beyond `./fixtures`
+- [x] `examples/minimal` builds against the packed tarballs
+- [x] `bun run build && npm pack --dry-run --workspaces` passes
 
 ## References
 
@@ -70,6 +70,12 @@ Files:
 <!-- docket:note id=note-2026-12-24T22:34:56.431Z kind=comment -->
 
 Built on branch w4-02-npm-package-contents (06994b6), not merged yet: merged together with W4-04 once W3-32 is done, because svelte-shell then needs splinter's packages built (bun run build). Exports point at dist/; the repo itself reads src/ through the splinter-source condition. bun run test:pack proves it against packed tarballs. Open: Yago's licence decision (MIT recommended).
+
+#### 2026-12-24 23:00 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T23:00:35.520Z kind=comment -->
+
+Merged with W4-04. test:pack installs the packed tarballs in fresh projects: SDK alone brings no Svelte, plain Node imports every export, examples/minimal builds the same. svelte-shell now builds these packages before check and build. Open: the LICENSE files, which need Yago's decision (MIT proposed). Everything else is done. Full workspace tests green on the merged tree. Commits 06994b6, 6d5c748.
 
 ### History
 
