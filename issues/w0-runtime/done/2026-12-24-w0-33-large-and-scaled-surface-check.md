@@ -1,14 +1,14 @@
 ---
 id: w0-33-large-and-scaled-surface-check
 title: W0-33 Large and scaled surface check
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w0-runtime, human, live-session, ui]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -69,6 +69,9 @@ Files:
 
 ### Commits
 
+- `0c14f11cedd8` chore(w0-33): measure vello_cpu multithreading
+<!-- docket:commit hash=0c14f11cedd8f0bd7f6d7ea5f7db7ee2ddc4f914 -->
+
 ### Implementation Notes
 
 ### History
@@ -87,5 +90,8 @@ Files:
 
 - 2026-12-24T00:23:22.058Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T00:23:22.058Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
