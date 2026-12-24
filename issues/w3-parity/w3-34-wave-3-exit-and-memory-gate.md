@@ -101,4 +101,7 @@ Memory gate passed: 114 MiB with 2 monitors (limit 230), 0.83 wakeups/s. The run
 - 2026-12-17T02:54:06.925Z — task triaged needs-triage -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T02:54:06.925Z -->
 
+- 2026-12-24T23:19:07.580Z — task triaged ready-for-human -> ready-for-human
+<!-- docket:event id=triage-2026-12-24T23:19:07.580Z -->
+
 <!-- docket:task-log:end -->
