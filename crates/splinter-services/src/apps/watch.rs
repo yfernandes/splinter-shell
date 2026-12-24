@@ -12,7 +12,7 @@
 //! that goes away drops out. The kernel wakes the service only when something happens: there is
 //! no timer here. Debouncing is the caller's.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::ffi::OsString;
 use std::io;
 use std::path::PathBuf;
@@ -37,8 +37,8 @@ const MASK: WatchMask = WatchMask::CREATE
 pub enum Filter {
     /// A `.desktop` file or a subdirectory.
     Apps,
-    /// Only this name appearing: the next component on the way to a missing directory.
-    Child(OsString),
+    /// Only these names appearing: each is the next component on the way to a missing directory.
+    Children(Vec<OsString>),
 }
 
 /// One directory to watch.
@@ -51,19 +51,23 @@ pub struct Target {
 /// Decides what to watch, given the application directories and the directories a scan read.
 pub fn plan(app_dirs: &[PathBuf], walked: &[PathBuf]) -> Vec<Target> {
     let mut targets: Vec<Target> = Vec::new();
-    let mut seen = HashSet::new();
-    let mut add = |target: Target| {
-        if seen.insert(target.dir.clone()) {
-            targets.push(target);
+    // Two application directories can need the same one: both missing below it, or one of them.
+    let mut add = |dir: PathBuf, filter: Filter| {
+        let Some(known) = targets.iter_mut().find(|target| target.dir == dir) else {
+            targets.push(Target { dir, filter });
+            return;
+        };
+        match (&mut known.filter, filter) {
+            // Already reports every subdirectory.
+            (Filter::Apps, _) => {}
+            (known, Filter::Apps) => *known = Filter::Apps,
+            (Filter::Children(known), Filter::Children(more)) => known.extend(more),
         }
     };
     for root in app_dirs {
         if walked.contains(root) {
             for dir in walked.iter().filter(|dir| dir.starts_with(root)) {
-                add(Target {
-                    dir: dir.clone(),
-                    filter: Filter::Apps,
-                });
+                add(dir.clone(), Filter::Apps);
             }
         } else if !root.exists() {
             // `ancestors` starts with the path itself.
@@ -71,10 +75,7 @@ pub fn plan(app_dirs: &[PathBuf], walked: &[PathBuf]) -> Vec<Target> {
             for above in root.ancestors().skip(1) {
                 if above.is_dir() {
                     if let Some(name) = child.file_name() {
-                        add(Target {
-                            dir: above.to_owned(),
-                            filter: Filter::Child(name.to_owned()),
-                        });
+                        add(above.to_owned(), Filter::Children(vec![name.to_owned()]));
                     }
                     break;
                 }
@@ -97,7 +98,7 @@ pub fn relevant(filter: &Filter, mask: EventMask, name: Option<&std::ffi::OsStr>
         (Filter::Apps, Some(name)) => {
             mask.contains(EventMask::ISDIR) || name.as_encoded_bytes().ends_with(b".desktop")
         }
-        (Filter::Child(child), Some(name)) => name == child.as_os_str(),
+        (Filter::Children(children), Some(name)) => children.iter().any(|child| child == name),
         _ => false,
     }
 }
@@ -122,18 +123,21 @@ impl Watcher {
     }
 
     /// Makes the watched set equal to `targets`. Returns whether another scan is due: a missing
-    /// directory appeared, or one that was scanned is already gone, between the scan and now.
+    /// directory appeared or a scanned one is already gone, or a directory is watched for the
+    /// first time, so nothing would have told us of a change between its scan and now. That
+    /// settles: the next scan finds the same directories, already watched.
     pub fn apply(&mut self, targets: &[Target]) -> bool {
         let mut again = false;
         let mut active = HashMap::new();
         for target in targets {
             match self.watches.add(&target.dir, MASK) {
                 Ok(wd) => {
-                    if let Filter::Child(name) = &target.filter
-                        && target.dir.join(name).exists()
-                    {
-                        again = true;
-                    }
+                    again |= match &target.filter {
+                        Filter::Apps => self.active.get(&wd) != Some(&Filter::Apps),
+                        Filter::Children(names) => {
+                            names.iter().any(|name| target.dir.join(name).exists())
+                        }
+                    };
                     active.insert(wd, target.filter.clone());
                 }
                 Err(err) if err.kind() == io::ErrorKind::NotFound => again = true,
@@ -202,9 +206,29 @@ mod tests {
         assert_eq!(
             plan,
             [
-                target(share, Filter::Child("applications".into())),
-                target(dir.path().to_owned(), Filter::Child("a".into())),
+                target(share, Filter::Children(vec!["applications".into()])),
+                target(dir.path().to_owned(), Filter::Children(vec!["a".into()])),
             ]
+        );
+    }
+
+    #[test]
+    fn missing_directories_with_the_same_parent_are_all_waited_for() {
+        let dir = TempDir::new("watch-siblings");
+        let base = dir.path().to_owned();
+        let roots = ["one", "two"].map(|name| base.join(name).join("applications"));
+        assert_eq!(
+            plan(&roots, &[]),
+            [target(
+                base.clone(),
+                Filter::Children(vec!["one".into(), "two".into()])
+            )]
+        );
+        // A directory that is itself read keeps the wider filter, whichever comes first.
+        let roots = [base.join("missing/applications"), base.clone()];
+        assert_eq!(
+            plan(&roots, std::slice::from_ref(&base)),
+            [target(base, Filter::Apps)]
         );
     }
 
@@ -227,7 +251,7 @@ mod tests {
             EventMask::CREATE | EventMask::ISDIR,
             other
         ));
-        let child = Filter::Child("applications".into());
+        let child = Filter::Children(vec!["applications".into()]);
         assert!(relevant(
             &child,
             EventMask::CREATE | EventMask::ISDIR,
@@ -282,10 +306,21 @@ mod tests {
         let root = dir.path().join("applications");
         let missing = [target(
             dir.path().to_owned(),
-            Filter::Child("applications".into()),
+            Filter::Children(vec!["applications".into()]),
         )];
         std::fs::create_dir(&root).unwrap();
         let mut watcher = Watcher::new().unwrap();
         assert!(watcher.apply(&missing));
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn a_newly_watched_directory_asks_for_one_more_scan() {
+        // Whatever was installed between its scan and the watch raised no event.
+        let dir = TempDir::new("watch-first");
+        let root = dir.path().to_owned();
+        let targets = plan(std::slice::from_ref(&root), std::slice::from_ref(&root));
+        let mut watcher = Watcher::new().unwrap();
+        assert!(watcher.apply(&targets), "first time");
+        assert!(!watcher.apply(&targets), "settled");
     }
 }
