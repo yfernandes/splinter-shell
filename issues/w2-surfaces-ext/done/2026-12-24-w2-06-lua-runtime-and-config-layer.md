@@ -1,14 +1,14 @@
 ---
 id: w2-06-lua-runtime-and-config-layer
 title: W2-06 Lua runtime and config layer
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w2-surfaces-ext, c2, config]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -72,6 +72,9 @@ From W0-17 (2026-12-18, roadmap #14): the user's `config.toml` may not set `lua`
 
 ### Commits
 
+- `2ea13c8311d8` fix(w2-06): a reload without Lua files ends their thread
+<!-- docket:commit hash=2ea13c8311d8f6e25e453aedf28d60ad6c2e20a4 -->
+
 ### Implementation Notes
 
 #### 2026-12-24 23:43 UTC — comment — claude
@@ -90,5 +93,8 @@ Merged. Both Lua files run, the shell's first and the user's last (settles roadm
 
 - 2026-12-24T22:31:33.199Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T22:31:33.199Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->

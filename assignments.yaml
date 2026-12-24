@@ -1763,7 +1763,7 @@
   lease_until: 2026-12-25T03:16:42.229Z
   released_at: 2026-12-24T22:31:29.619Z
 - task_id: w2-06-lua-runtime-and-config-layer
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1773,7 +1773,7 @@
   base_commit: 028fd14c821566d216ec6b80a9d18c242baa3105
   claimed_at: 2026-12-24T22:31:33.199Z
   lease_until: 2026-12-25T03:31:33.192Z
-  released_at: null
+  released_at: 2026-12-24T23:43:39.412Z
 - task_id: w4-04-shell-template
   status: released
   owner: claude
