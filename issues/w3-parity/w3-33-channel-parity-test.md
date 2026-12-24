@@ -1,11 +1,11 @@
 ---
 id: w3-33-channel-parity-test
 title: W3-33 Channel parity test
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c2, ipc, docs]
 created_at: 2026-12-17
 closed_at: null
@@ -75,5 +75,8 @@ SPP planning update (docs/plugins.md). For possible-plugin rows identify an exec
 
 - 2026-12-17T02:54:06.822Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:06.822Z -->
+
+- 2026-12-24T22:16:42.236Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T22:16:42.236Z -->
 
 <!-- docket:task-log:end -->

@@ -1750,3 +1750,15 @@
   claimed_at: 2026-12-24T22:14:37.733Z
   lease_until: 2026-12-25T03:14:37.722Z
   released_at: null
+- task_id: w3-33-channel-parity-test
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w3-33
+  branch: w3-33-channel-parity-test
+  claim_id: c644268c-ae74-420d-bc70-800e73b1b8cc
+  base_commit: 27adc7ee1ce10d50f263aab21943ceba30780c01
+  claimed_at: 2026-12-24T22:16:42.236Z
+  lease_until: 2026-12-25T03:16:42.229Z
+  released_at: null
