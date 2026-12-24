@@ -12,6 +12,8 @@ Canonical tracker for planning and execution state.
 ### Deferred
 
 ## Agent Queue
+- [-] [W2-01 PORT-02 Bar popouts](issues/w2-surfaces-ext/w2-01-port-02-bar-popouts.md) (id:w2-01-port-02-bar-popouts) — claude since 2026-12-24
+
 ## Issue Scratchpad
 
 ## Meeting Notes

@@ -1,11 +1,11 @@
 ---
 id: w2-01-port-02-bar-popouts
 title: W2-01 PORT-02 Bar popouts
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w2-surfaces-ext, c3, live-session, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -115,5 +115,8 @@ Criterion 'Port-log totals updated' dropped by Yago, 2026-12-24: blitz-spike is 
 
 - 2026-12-24T12:37:22.968Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-24T12:37:22.968Z -->
+
+- 2026-12-24T18:06:38.803Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T18:06:38.803Z -->
 
 <!-- docket:task-log:end -->

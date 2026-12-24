@@ -1474,3 +1474,15 @@
   claimed_at: 2026-12-24T18:06:38.641Z
   lease_until: 2026-12-24T19:06:38.635Z
   released_at: 2026-12-24T18:06:38.730Z
+- task_id: w2-01-port-02-bar-popouts
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/svelte-shell
+  branch: master
+  claim_id: 4361f18d-0fcb-40bc-a204-337216db6173
+  base_commit: 3ffe3c8730ffb867415b3e44055b0606f8cbd58f
+  claimed_at: 2026-12-24T18:06:38.803Z
+  lease_until: 2026-12-24T19:06:38.797Z
+  released_at: null
