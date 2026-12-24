@@ -44,6 +44,34 @@ Files:
 - [ ] The daily desktop runs on Splinter for a few days without zig-shell
 - [ ] ≤ 230 MB PSS with 2 monitors on Vello CPU
 
+## Steps for Yago
+
+Do the steps in W3-09, W3-12, W3-10 and W3-32 first: they cover lock, unlock, killing the process while locked, and `pkexec`. Two things remain.
+
+### greetd login (about 5 minutes)
+
+This runs a **second** greetd on tty8, so your real login manager and its config stay as they are. The page is a bare test page; svelte-shell has no greeter. After the login it only shows who you are for 20 seconds, no second desktop. Claude tried all of it in a sandbox with a fake greetd, not with the real one. One wrong password at most: it counts for your account.
+
+1. Save your work. Note your desktop's TTY: `echo $XDG_VTNR`. Ctrl+Alt+F<that number> brings you back at any time.
+2. ```sh
+   ~/Projects/personal/incubating/caelestia-zig/briefings/greeter-manual/prepare.sh
+   sudo systemd-run --unit=splinter-greeter-test -p RuntimeMaxSec=300 greetd --config /var/tmp/splinter-greeter/greetd.toml
+   ```
+   The screen switches to tty8 and shows "User name, then Enter". The test ends by itself after 5 minutes.
+3. Type your user name, Enter, a wrong password, Enter: "Failed", and the user name question again.
+4. User name and the right password: "Logged in through Splinter as: ..." with your user. After 20 seconds the greeter is back.
+5. Return to your desktop with Ctrl+Alt+F<number>, then:
+   ```sh
+   sudo systemctl stop splinter-greeter-test
+   sudo rm -r /var/tmp/splinter-greeter /tmp/splinter-greeter-*.log
+   faillock --user "$USER"
+   ```
+   If the page never appeared, look at `/tmp/splinter-greeter-*.log` and `journalctl -u splinter-greeter-test` before deleting.
+
+### A few days of daily use
+
+Run svelte-shell on Splinter instead of zig-shell with the release build: `~/Projects/personal/incubating/caelestia-zig/splinter/target/release/splinter-shell ~/Projects/personal/incubating/caelestia-zig/svelte-shell`. Not ported yet: the launcher, the notification popups and centre, the greeter, and the Bluetooth confirmation (W3-36); the volume and brightness overlay (OSD) shows made-up values. So this step may have to wait: no task covers porting those parts. The lock screen exists, but no button or key opens it yet.
+
 ## References
 
 - `docs/roadmap.md` → Wave 3
