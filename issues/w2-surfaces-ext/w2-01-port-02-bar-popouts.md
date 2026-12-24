@@ -53,7 +53,7 @@ Files:
 - [ ] Port-log totals updated
 - [x] Both protocols tried, with a short comparison written into D-10
 - [x] `cd ../svelte-shell && bun run check && bun run build` passes
-- [ ] Yago has run it on a live session
+- [x] Yago has run it on a live session (2026-12-24)
 
 ## References
 
@@ -87,6 +87,12 @@ Not reliable: idle wakeups (0 to 5 per second in every mode, machine busy). Not 
 
 Superseded: ignore the SPLINTER_POPUP steps in the previous note. D-10 is decided and W2-02 replaced the prototype.
 Left for Yago: (1) `cargo build --release` here, `bun run build` in ../svelte-shell, then from there `../splinter/target/release/splinter-shell .`. Click the speaker, then the battery, then the battery again; click a window with one open; press Escape; drag the volume slider and try a power profile. (2) Copy the port-log entry from the previous note into blitz-spike's port log, or drop that criterion.
+
+#### 2026-12-24 18:02 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T18:02:46.484Z kind=comment -->
+
+Yago ran it on the live session, 2026-12-24: popouts open, switching between icons, volume slider and power profile work. Left: the port-log entry only (copy it to blitz-spike or drop the criterion).
 
 ### History
 
