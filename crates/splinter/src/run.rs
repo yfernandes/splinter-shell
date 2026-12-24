@@ -330,6 +330,7 @@ fn declared_services(config: &Config) -> Vec<Service> {
     let mut services = vec![
         splinter_services::sysstat::service(),
         splinter_services::hyprland::service(),
+        splinter_services::audio::service(),
     ];
     if splinter_services::dev::enabled(std::env::var_os("SPLINTER_DEV").as_deref()) {
         let files = std::iter::once(&config.ui)
