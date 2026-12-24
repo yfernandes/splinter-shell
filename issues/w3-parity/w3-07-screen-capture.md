@@ -1,11 +1,11 @@
 ---
 id: w3-07-screen-capture
 title: W3-07 Screen capture
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c2, live-session, ui, services]
 created_at: 2026-12-17
 closed_at: null
@@ -86,5 +86,8 @@ Owns: `screen.captured`, `screen.capture_failed`, `screen.capture`
 
 - 2026-12-17T02:54:04.129Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:04.129Z -->
+
+- 2026-12-24T22:00:09.304Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T22:00:09.304Z -->
 
 <!-- docket:task-log:end -->

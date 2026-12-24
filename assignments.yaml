@@ -1702,3 +1702,15 @@
   claimed_at: 2026-12-24T20:36:21.663Z
   lease_until: 2026-12-25T01:36:21.656Z
   released_at: null
+- task_id: w3-07-screen-capture
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w3-07
+  branch: w3-07-screen-capture
+  claim_id: 6deda040-6e33-48ed-98b2-c454457effc3
+  base_commit: 222b66e84167b5331fe322b783bcd264b6e5c6ee
+  claimed_at: 2026-12-24T22:00:09.304Z
+  lease_until: 2026-12-25T03:00:09.293Z
+  released_at: null
