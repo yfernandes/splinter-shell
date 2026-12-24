@@ -50,7 +50,6 @@ Files:
 
 - [x] At least one popout opens from the bar and positions correctly
 - [x] Clipping and stacking (`overflow`, `z-index`) work, or the gaps are recorded
-- [ ] Port-log totals updated
 - [x] Both protocols tried, with a short comparison written into D-10
 - [x] `cd ../svelte-shell && bun run check && bun run build` passes
 - [x] Yago has run it on a live session (2026-12-24)
@@ -93,6 +92,12 @@ Left for Yago: (1) `cargo build --release` here, `bun run build` in ../svelte-sh
 <!-- docket:note id=note-2026-12-24T18:02:46.484Z kind=comment -->
 
 Yago ran it on the live session, 2026-12-24: popouts open, switching between icons, volume slider and power profile work. Left: the port-log entry only (copy it to blitz-spike or drop the criterion).
+
+#### 2026-12-24 18:06 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T18:06:38.492Z kind=comment -->
+
+Criterion 'Port-log totals updated' dropped by Yago, 2026-12-24: blitz-spike is due to be archived (W3-35) and the entry is in the first note here. Yago also confirmed the tray: left click activates, right click opens the menu.
 
 ### History
 
