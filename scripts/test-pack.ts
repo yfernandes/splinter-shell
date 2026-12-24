@@ -4,12 +4,15 @@
 // installs them with npm into projects outside the workspace: one SDK-only (no Svelte may come
 // along), and one built from the README examples plus examples/minimal's component. That project
 // must typecheck and build to the same bundle as the workspace build of examples/minimal. Last, the
-// template in templates/shell is copied out like an author would and built against the tarballs.
+// template in templates/shell and the guide's finished bar in docs/guide/first-bar are copied out
+// like an author would and built against the tarballs, and the guide's snippets are checked against
+// that code.
 // Needs registry access for svelte, vite and typescript. Nothing is published.
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkGuide } from "./check-guide.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const tmp = mkdtempSync("/var/tmp/splinter-pack-");
@@ -147,43 +150,51 @@ try {
 		}
 	}
 
-	// 5. templates/shell: a consumer project, outside the workspace. Its dependencies are real
-	// version ranges, which the registry will serve once the packages are published; until then
-	// the tarballs stand in for them, in the copy only.
+	// 5. templates/shell and docs/guide/first-bar: consumer projects, outside the workspace. Their
+	// dependencies are real version ranges, which the registry will serve once the packages are
+	// published; until then the tarballs stand in for them, in the copy only.
 	const workspaces = JSON.parse(run(["npm", "pack", "--workspaces", "--dry-run", "--json"], root)) as { name: string }[];
-	check(
-		workspaces.every((pkg) => pkg.name !== JSON.parse(readFileSync(join(root, "templates/shell/package.json"), "utf8")).name),
-		`\`npm pack --workspaces\` leaves templates/shell out (${workspaces.map((pkg) => pkg.name).join(", ")})`,
-	);
-	const template = join(tmp, "shell");
-	cpSync(join(root, "templates/shell"), template, {
-		recursive: true,
-		filter: (path) => !/\/(node_modules|dist|dist-web)$/.test(path),
-	});
-	const shellManifest = JSON.parse(readFileSync(join(template, "package.json"), "utf8"));
 	const versions = Object.fromEntries(packed.map((pkg) => [pkg.name, JSON.parse(run(["tar", "-xzOf", join(tarballs, pkg.filename), "package/package.json"], tmp)).version]));
-	for (const name of ["@splinter-shell/sdk", "@splinter-shell/svelte"]) {
-		check(shellManifest.dependencies?.[name] === `^${versions[name]}`, `the template asks for ${name} ^${versions[name]} (${shellManifest.dependencies?.[name]})`);
+	const sdkAndSvelte = { "@splinter-shell/sdk": `file:${sdkTarball}`, "@splinter-shell/svelte": `file:${svelteTarball}` };
+
+	/** Copies a consumer project out of the repository like an author would, and builds it against the tarballs. */
+	function buildConsumer(source: string, label: string): string {
+		const dir = join(tmp, label);
+		cpSync(join(root, source), dir, { recursive: true, filter: (path) => !/\/(node_modules|dist|dist-web)$/.test(path) });
+		const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+		check(
+			workspaces.every((pkg) => pkg.name !== manifest.name),
+			`\`npm pack --workspaces\` leaves ${source} out (${workspaces.map((pkg) => pkg.name).join(", ")})`,
+		);
+		for (const name of ["@splinter-shell/sdk", "@splinter-shell/svelte"]) {
+			check(manifest.dependencies?.[name] === `^${versions[name]}`, `${label} asks for ${name} ^${versions[name]} (${manifest.dependencies?.[name]})`);
+		}
+		check(
+			!existsSync(join(dir, "node_modules")) && !existsSync(join(dir, "package-lock.json")) && !existsSync(join(dir, "bun.lock")),
+			`${label} has no lockfile and no installed packages`,
+		);
+		const outside = (readdirSync(dir, { recursive: true }) as string[])
+			.filter((name) => /\.(ts|svelte|mjs)$/.test(name))
+			.filter((name) => /(from|import)\s*\(?\s*["']\.\.\//.test(readFileSync(join(dir, name), "utf8")));
+		check(outside.length === 0, `no file of ${label} imports from outside its folder (${outside.join(", ") || "none"})`);
+		writeFileSync(join(dir, "package.json"), JSON.stringify({ ...manifest, dependencies: sdkAndSvelte }));
+		run(["npm", "install", "--no-audit", "--no-fund"], dir);
+		run(["npm", "run", "typecheck"], dir);
+		check(true, `${label} typechecks, .svelte files included (svelte-check)`);
+		run(["npm", "run", "build"], dir);
+		check(existsSync(join(dir, "dist/app.js")) && existsSync(join(dir, "dist/app.css")), `${label}'s \`build\` writes dist/app.js and dist/app.css, which its shell.toml names`);
+		return dir;
 	}
-	check(
-		!existsSync(join(template, "node_modules")) && !existsSync(join(template, "package-lock.json")) && !existsSync(join(template, "bun.lock")),
-		"the template has no lockfile and no installed packages",
-	);
-	const outside = (readdirSync(template, { recursive: true }) as string[])
-		.filter((name) => /\.(ts|svelte|mjs)$/.test(name))
-		.filter((name) => /(from|import)\s*\(?\s*["']\.\.\//.test(readFileSync(join(template, name), "utf8")));
-	check(outside.length === 0, `no file of the template imports from outside its folder (${outside.join(", ") || "none"})`);
-	writeFileSync(
-		join(template, "package.json"),
-		JSON.stringify({ ...shellManifest, dependencies: { "@splinter-shell/sdk": `file:${sdkTarball}`, "@splinter-shell/svelte": `file:${svelteTarball}` } }),
-	);
-	run(["npm", "install", "--no-audit", "--no-fund"], template);
-	run(["npm", "run", "typecheck"], template);
-	check(true, "the template typechecks, .svelte files included (svelte-check)");
-	run(["npm", "run", "build"], template);
-	check(existsSync(join(template, "dist/app.js")) && existsSync(join(template, "dist/app.css")), "the template's `build` writes dist/app.js and dist/app.css, which shell.toml names");
+
+	const template = buildConsumer("templates/shell", "the template");
 	run(["npx", "vite", "build"], template);
 	check(existsSync(join(template, "dist-web/index.html")), "the template builds for the browser too (the `dev` configuration)");
+
+	// The guide's code builds, and the guide shows that code (scripts/check-guide.ts).
+	buildConsumer("docs/guide/first-bar", "the first-bar guide");
+	const guideProblems = checkGuide();
+	for (const problem of guideProblems) console.log(`FAIL ${problem}`);
+	check(guideProblems.length === 0, "every snippet of docs/guide/first-bar.md comes from docs/guide/first-bar");
 } catch (error) {
 	console.error(error instanceof Error ? error.message : error);
 	failures.push("script error");
