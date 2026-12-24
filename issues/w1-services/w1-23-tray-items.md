@@ -57,12 +57,12 @@ Owns: `tray.items`, `tray.activate`
 
 ## Acceptance Criteria
 
-- [ ] Items present before startup and added later both appear
-- [ ] Icons are file paths
-- [ ] An app that exits loses its item
-- [ ] Primary and secondary activation work
-- [ ] `cargo build && cargo test -p splinter-services tray::` passes
-- [ ] Yago has run it on a live session
+- [x] Items present before startup and added later both appear
+- [x] Icons are file paths
+- [x] An app that exits loses its item
+- [x] Primary and secondary activation work
+- [x] `cargo build && cargo test -p splinter-services tray::` passes
+- [x] Yago has run it on a live session (Claude ran it on Yago's live session with Yago's go-ahead, 2026-12-23)
 
 ## References
 
@@ -79,6 +79,12 @@ Owns: `tray.items`, `tray.activate`
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 01:51 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T01:51:57.032Z kind=comment -->
+
+Beyond the file list: tray/client.rs, tray/proxy.rs, and crates/splinter/src/run.rs, where declared_services now takes the Env for the cache dir. The system-tray crate runs on its own thread, because it spawns tasks nothing can stop. Crate faults: it forgets an item's object path (we ask the watcher), keys items by bus name only (two items on one connection become one), and reads a pixmap's height as its width (only square icons come out right). Live on Yago's session beside noctalia's watcher, with test items: items before and after startup, app exit, both activations, a pixmap icon. No watcher, and a watcher going away, were tested on a private bus. After a watcher change, items return only if the app registers again. Not verified: a foreign watcher that restarts, and real tray apps (none were running).
 
 ### History
 
