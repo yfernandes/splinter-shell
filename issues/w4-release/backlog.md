@@ -25,9 +25,9 @@ A new author installs the daemon and SDK, starts from the template and gets a ba
 In delivery order. `needs-info` tasks name what they wait for. `./task next` does not check dependencies: an agent has to check "After" in the issue before claiming.
 
 - [x] [W4-01](done/2026-12-18-w4-01-version-policy-check.md) Version policy check — `c1`, done
-- [ ] [W4-02](w4-02-npm-package-contents.md) NPM package contents — `c1`, ready-for-agent
+- [ ] [W4-02](w4-02-npm-package-contents.md) NPM package contents — `c1`, merged, needs the licence decision
 - [ ] [W4-03](w4-03-aur-package.md) AUR package — `c2`, ready-for-agent
-- [ ] [W4-04](w4-04-shell-template.md) Shell template — `c1`, `live-session`, ready-for-agent
+- [ ] [W4-04](w4-04-shell-template.md) Shell template — `c1`, `live-session`, merged, ready-for-human (after W4-07)
 - [ ] [W4-05](w4-05-first-bar-guide.md) First bar guide — `c2`, `live-session`, ready-for-agent
 - [ ] [W4-06](w4-06-extension-recipes-and-plugin-protocol.md) Extension recipes and plugin protocol — `c2`, `live-session`, ready-for-agent
 - [ ] [W4-07](w4-07-first-release.md) First release — `human`, `live-session`, ready-for-human
