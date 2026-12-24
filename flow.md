@@ -14,6 +14,7 @@ Canonical tracker for planning and execution state.
 ## Agent Queue
 - [-] [W1-09 MPRIS service](issues/w1-services/w1-09-mpris-service.md) (id:w1-09-mpris-service) — claude since 2026-12-24
 - [-] [W1-23 Tray items](issues/w1-services/w1-23-tray-items.md) (id:w1-23-tray-items) — claude since 2026-12-24
+- [-] [W1-16 Network service](issues/w1-services/w1-16-network-service.md) (id:w1-16-network-service) — claude since 2026-12-24
 
 ## Issue Scratchpad
 
