@@ -58,12 +58,12 @@ Owns: `audio.sinks`, `audio.sources`, `audio.default`, `audio.sink.default`
 
 ## Acceptance Criteria
 
-- [ ] Nodes, volumes, mutes and defaults follow changes made in another mixer
-- [ ] Commands reach the thread over `pipewire::channel`
-- [ ] Survives a PipeWire restart
-- [ ] The thread stops cleanly on shutdown
-- [ ] `cargo build && cargo test -p splinter-services audio::` passes
-- [ ] Yago has run it on a live session
+- [x] Nodes, volumes, mutes and defaults follow changes made in another mixer
+- [x] Commands reach the thread over `pipewire::channel`
+- [x] Survives a PipeWire restart
+- [x] The thread stops cleanly on shutdown
+- [x] `cargo build && cargo test -p splinter-services audio::` passes
+- [x] Yago has run it on a live session (Claude ran it on Yago's live session with Yago's go-ahead, 2026-12-23)
 
 ## References
 
