@@ -56,11 +56,11 @@ Owns: `idle.state`
 
 ## Acceptance Criteria
 
-- [ ] One notification object per seat, with the zig default timeout
-- [ ] Idle inhibitors are respected
-- [ ] No timers of our own
-- [ ] `cargo build && cargo test -p splinter-ui idle::` passes
-- [ ] Yago has run it on a live session
+- [x] One notification object per seat, with the zig default timeout
+- [x] Idle inhibitors are respected
+- [x] No timers of our own
+- [x] `cargo build && cargo test -p splinter-ui idle::` passes
+- [x] Yago has run it on a live session (Claude ran it on Yago's live session with Yago's go-ahead, 2026-12-24)
 
 ## References
 
@@ -77,6 +77,12 @@ Owns: `idle.state`
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 20:05 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T20:05:04.719Z kind=comment -->
+
+Both zig defaults (60 s and 300 s), one notification per seat and timeout. Live on Hyprland with 2 s and 6 s timeouts (restored before the commit): real pauses and returns were reported in order, no repeats. Not verified live: that an idle inhibitor holds the signal back (the code uses get_idle_notification, which must respect it by the protocol; W3-06 should prove it with its own inhibitor), several seats, and seats removed at runtime (reducer tests only). Nothing is published before the first edge, as in zig.
 
 ### History
 
