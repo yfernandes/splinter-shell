@@ -1,11 +1,11 @@
 ---
 id: w1-13-brightness-service
 title: W1-13 Brightness service
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w1-services, c2, live-session, services]
 created_at: 2026-12-17
 closed_at: null
@@ -87,5 +87,8 @@ Owns: `brightness.screen`, `brightness.keyboard`, `brightness.set`
 
 - 2026-12-17T02:53:59.559Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:53:59.559Z -->
+
+- 2026-12-24T01:28:01.348Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T01:28:01.348Z -->
 
 <!-- docket:task-log:end -->

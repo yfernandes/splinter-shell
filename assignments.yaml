@@ -1162,3 +1162,15 @@
   claimed_at: 2026-12-24T01:28:01.136Z
   lease_until: 2026-12-24T06:28:01.127Z
   released_at: null
+- task_id: w1-13-brightness-service
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w1-13
+  branch: w1-13-brightness-service
+  claim_id: 8cae757e-5d29-4e41-ac8e-25cff13abaf0
+  base_commit: 08294dd171db1dc355e9352bab76ed585377f153
+  claimed_at: 2026-12-24T01:28:01.348Z
+  lease_until: 2026-12-24T06:28:01.338Z
+  released_at: null
