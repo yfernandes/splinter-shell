@@ -704,12 +704,19 @@ pub(super) mod fake {
                     "j/activewindow",
                     r#"{"address":"0xaa","class":"kitty","title":"shell"}"#,
                 ),
+                ("j/devices", r#"{"keyboards":[]}"#),
+                ("j/descriptions", "[]"),
             ] {
                 shared
                     .replies
                     .borrow_mut()
                     .insert(request.to_owned(), reply.to_owned());
             }
+            // No binds registered yet.
+            shared.replies.borrow_mut().insert(
+                format!("repl {}", super::super::extras::LIST_LUA),
+                "registry:".to_owned(),
+            );
 
             let requests = UnixListener::bind(dir.join(super::REQUEST_SOCKET)).unwrap();
             let events = UnixListener::bind(dir.join(super::EVENT_SOCKET)).unwrap();
@@ -732,7 +739,7 @@ pub(super) mod fake {
             }
         }
 
-        /// Sets the reply to an exact request. Unknown `dispatch` requests get `ok`.
+        /// Sets the reply to an exact request. Unknown `dispatch` and `eval` requests get `ok`.
         pub(in crate::hyprland) fn reply(&self, request: &str, reply: &str) {
             self.shared
                 .replies
@@ -821,7 +828,7 @@ pub(super) mod fake {
             .get(&request)
             .cloned()
             .unwrap_or_else(|| {
-                if request.starts_with("dispatch ") {
+                if request.starts_with("dispatch ") || request.starts_with("eval ") {
                     "ok".to_owned()
                 } else {
                     "unknown request".to_owned()
