@@ -1570,3 +1570,15 @@
   claimed_at: 2026-12-24T18:47:55.209Z
   lease_until: 2026-12-24T23:47:55.202Z
   released_at: null
+- task_id: w3-11-polkit-request-reducer
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w3-11
+  branch: w3-11-polkit-request-reducer
+  claim_id: bbfb7ae6-1b51-494d-862c-6f1cfe7f58b2
+  base_commit: fb22be1c6ec2a0c30dea5eeb9c9723cf9d6f3c6b
+  claimed_at: 2026-12-24T18:49:10.535Z
+  lease_until: 2026-12-24T23:49:10.511Z
+  released_at: null
