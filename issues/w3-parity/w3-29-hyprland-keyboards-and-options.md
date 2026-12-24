@@ -50,12 +50,30 @@ Owns: `hyprland.keyboards`, `hyprland.options`
 
 ## Acceptance Criteria
 
-- [ ] Layout changes come from events
-- [ ] Caps and num lock are correct after a change
-- [ ] Parsing of `j/devices` is tested on recorded JSON
-- [ ] Options refresh after a Hyprland config reload
-- [ ] `cargo build && cargo test -p splinter-services hyprland::` passes
+- [x] Layout changes come from events
+- [x] Caps and num lock are correct after a change
+- [x] Parsing of `j/devices` is tested on recorded JSON
+- [x] Options refresh after a Hyprland config reload
+- [x] `cargo build && cargo test -p splinter-services hyprland::` passes
 - [ ] Yago has run it on a live session
+
+## Steps for Yago
+
+Merged on 2026-12-24. Claude already ran it hidden on this session: two binds added, all 118 binds identical after the stop. Only real key presses are left. About 3 minutes, after `cargo build`.
+
+```sh
+B=~/Projects/personal/incubating/caelestia-zig/splinter/target/debug/splinter-shell
+D=$(mktemp -d); echo 'export function start() {} export function dispatch() {}' > $D/app.js
+printf 'app_id = "splinter-keys"\nui = "app.js"\nrenderer = "cpu"\n[surfaces.bar]\nlayer = "top"\nanchor = ["left", "right", "top"]\nheight = 24\nvisible = false\n' > $D/shell.toml
+hyprctl binds > $D/before
+$B $D > $D/log 2>&1 &
+sleep 2; $B ctl --app-id splinter-keys sub hyprland.keyboards
+```
+
+1. Press Caps Lock twice and Num Lock twice. Each press prints a new line, and `caps_lock` or `num_lock` of the keyboard with `main: true` follows it. The LEDs and typing behave as always.
+2. Ctrl+C ends the `sub`. Then `kill %1; sleep 1; hyprctl binds | diff $D/before - && echo same` must print `same`.
+
+Then tick the last box and run `./task close w3-29-hyprland-keyboards-and-options --commit c7092d5`.
 
 ## References
 
@@ -84,6 +102,12 @@ From the W3-03 review (opus), 2026-12-24. Lock keys: Hyprland has no event for t
 <!-- docket:note id=note-2026-12-24T20:36:21.541Z kind=decision -->
 
 Yago, 2026-12-24: Splinter may add the runtime keybinds for Caps_Lock and Num_Lock to the running Hyprland session, on condition that they are removed again later. So: remove them on every orderly stop, never leave duplicates after a crash or restart (find and replace our own leftovers at start), never touch a bind that isn't ours, and add them again after a config reload. Tests run in the private sandbox Hyprland, not in Yago's session.
+
+#### 2026-12-24 22:08 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T22:08:09.805Z kind=comment -->
+
+Runtime binds on Caps_Lock and Num_Lock per instance, removed only through their own handles, never by key; dropped again on stop, reaped at the next start after SIGKILL, re-added after a config reload. Claude ran it hidden on Yago's live session with Yago's go-ahead, 2026-12-24: two binds added, 118 binds identical afterwards. Not verified: physical key presses (Yago), the binds on a lock screen, unplugging a keyboard (Hyprland has no event for it, so it shows at the next read). Beyond the file list: hyprland/{mod,socket}.rs, fixtures/. Evidence: full workspace tests green, hyprland tests 10/10.
 
 ### History
 
