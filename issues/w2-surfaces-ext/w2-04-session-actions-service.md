@@ -1,11 +1,11 @@
 ---
 id: w2-04-session-actions-service
 title: W2-04 Session actions service
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w2-surfaces-ext, c2, live-session, services]
 created_at: 2026-12-17
 closed_at: null
@@ -88,5 +88,8 @@ Owns: `session.sleep`, `session.poweroff`, `session.reboot`, `session.suspend`, 
 
 - 2026-12-17T02:54:02.137Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:02.137Z -->
+
+- 2026-12-24T03:02:31.499Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T03:02:31.499Z -->
 
 <!-- docket:task-log:end -->
