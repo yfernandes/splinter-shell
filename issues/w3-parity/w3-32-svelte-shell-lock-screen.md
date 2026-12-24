@@ -73,6 +73,12 @@ Files:
 
 From the W3-09 security review: never send an empty answer (PAM counts it as a failed attempt; the service refuses it too); begin the conversation when the user starts typing, not when the screen appears (it ends after 5 idle minutes); treat 'timed out', 'replaced by a newer conversation' and an 'unknown conversation' reply as the end and begin again.
 
+#### 2026-12-24 20:40 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T20:40:22.933Z kind=comment -->
+
+From the W3-10 security review, for the lock page: (1) ignore keys between submitting and auth.result (PAM waits 2 to 3 s after a wrong password; typing ahead would send a truncated second attempt, and three failures lock the account); (2) an auth.result ok:true doesn't always unlock (a conversation begun before the lock was confirmed is refused by design): reset the page instead of waiting forever; (3) accept input only after session.state locked:true; (4) Escape cancels and resets; (5) a page that calls close counts as crashed while locked; (6) nothing on the page should show notification contents or other private data. briefings/lock-manual/ has a small tested page with this flow, and briefings/hyprland-sandbox/ the private compositor for tests: never lock the real session.
+
 ### History
 
 - 2026-12-17T02:54:06.669Z — task created by human
