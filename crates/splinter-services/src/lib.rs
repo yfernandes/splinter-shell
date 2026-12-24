@@ -15,6 +15,7 @@ pub mod network;
 pub mod notifications;
 pub mod power;
 pub mod runtime;
+pub mod session;
 pub mod socket;
 pub mod sysstat;
 pub mod tray;

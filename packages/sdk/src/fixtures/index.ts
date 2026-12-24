@@ -204,6 +204,7 @@ export const fixtures: Partial<EventPayloads> = {
     reason: 'expired',
   },
   'notifications.dnd': { enabled: false },
+  'session.sleep': { sleeping: false, sleeps: 0 },
   'tray.items': {
     items: [
       {

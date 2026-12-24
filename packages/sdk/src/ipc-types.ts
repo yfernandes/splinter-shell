@@ -1226,6 +1226,43 @@ plugins: Array<string>,
 restart: Array<string>, };
 
 /**
+ * Arguments for `session.poweroff`, `.reboot`, `.suspend`, `.hibernate` and `.logout`: none.
+ */
+export type SessionActionArgs = Record<symbol, never>;
+
+/**
+ * Reply for `session.poweroff`, `.reboot`, `.suspend`, `.hibernate` and `.logout`.
+ */
+export type SessionActionReply = { 
+/**
+ * Whether logind accepted the request. The action itself may still take a moment.
+ */
+ok: boolean, 
+/**
+ * logind's error (name and message) when `ok` is `false`: denied, not supported, no session.
+ */
+error?: string | null, };
+
+/**
+ * Sleep state published on `session.sleep`.
+ */
+export type SessionSleep = { 
+/**
+ * `true` from the moment the system is about to sleep until it has resumed.
+ *
+ * The shell has a short, bounded time after this turns `true` to react (lock the screen, stop
+ * a stream) before the system goes down.
+ */
+sleeping: boolean, 
+/**
+ * How many times the system has started to sleep since the service started.
+ *
+ * Compare it with the last value seen to learn that a sleep happened while the shell was not
+ * looking. It starts over at 0 if the service restarts.
+ */
+sleeps: number, };
+
+/**
  * Arguments for `shell.surface.set_exclusive_zone`.
  */
 export type SetExclusiveZoneArgs = { 
@@ -1568,6 +1605,7 @@ export type EventPayloads = {
   'notifications.posted': NotificationPosted;
   'power.battery': PowerBattery;
   'power.profile': PowerProfile;
+  'session.sleep': SessionSleep;
   'shell.monitors': MonitorList;
   'system.cpu': SystemCpu;
   'system.disk': SystemDisk;
@@ -1606,6 +1644,11 @@ export type CommandArgs = {
   'notifications.invoke': NotificationInvokeArgs;
   'notifications.set_dnd': NotificationSetDndArgs;
   'power.profile.set': PowerProfileSetArgs;
+  'session.hibernate': SessionActionArgs;
+  'session.logout': SessionActionArgs;
+  'session.poweroff': SessionActionArgs;
+  'session.reboot': SessionActionArgs;
+  'session.suspend': SessionActionArgs;
   'shell.reload': ReloadArgs;
   'shell.surface.claim_edge': ClaimEdgeArgs;
   'shell.surface.set_exclusive_zone': SetExclusiveZoneArgs;
@@ -1648,6 +1691,11 @@ export type CommandReplies = {
   'notifications.invoke': NotificationCommandReply;
   'notifications.set_dnd': NotificationCommandReply;
   'power.profile.set': PowerProfileSetReply;
+  'session.hibernate': SessionActionReply;
+  'session.logout': SessionActionReply;
+  'session.poweroff': SessionActionReply;
+  'session.reboot': SessionActionReply;
+  'session.suspend': SessionActionReply;
   'shell.reload': ReloadReply;
   'shell.surface.claim_edge': OkReply;
   'shell.surface.set_exclusive_zone': OkReply;
