@@ -1138,3 +1138,15 @@
   claimed_at: 2026-12-24T00:57:51.303Z
   lease_until: 2026-12-24T05:57:51.294Z
   released_at: 2026-12-24T01:24:23.441Z
+- task_id: w1-07-audio-commands
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w1-07
+  branch: w1-07-audio-commands
+  claim_id: e189d12e-e887-4b0e-a9fc-c213dd1272f3
+  base_commit: 08294dd171db1dc355e9352bab76ed585377f153
+  claimed_at: 2026-12-24T01:28:00.962Z
+  lease_until: 2026-12-24T06:28:00.952Z
+  released_at: null

@@ -1,11 +1,11 @@
 ---
 id: w1-07-audio-commands
 title: W1-07 Audio commands
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w1-services, c3, live-session, services]
 created_at: 2026-12-17
 closed_at: null
@@ -87,5 +87,8 @@ Owns: `audio.set_volume`, `audio.set_mute`, `audio.set_default`
 
 - 2026-12-17T02:53:58.701Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:53:58.701Z -->
+
+- 2026-12-24T01:28:00.962Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T01:28:00.962Z -->
 
 <!-- docket:task-log:end -->
