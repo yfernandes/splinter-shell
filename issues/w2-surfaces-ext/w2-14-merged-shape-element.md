@@ -50,12 +50,12 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] A shell sets members, blend radius, colour and an optional inverted frame; panel positions are read in Rust, with transforms, and no JS runs per frame
-- [ ] Panels merge with each other and the frame, with per-corner radii, exclusion masks, and squash and stretch
-- [ ] The outline is tested against the per-pixel formula on fixed scenes
-- [ ] Nothing is computed while the members don't move, or when no shell uses the element
+- [x] A shell sets members, blend radius, colour and an optional inverted frame; panel positions are read in Rust, with transforms, and no JS runs per frame
+- [x] Panels merge with each other and the frame, with per-corner radii, exclusion masks, and squash and stretch
+- [x] The outline is tested against the per-pixel formula on fixed scenes
+- [x] Nothing is computed while the members don't move, or when no shell uses the element
 - [ ] Frame times recorded with real panel content in a full-screen surface
-- [ ] `cargo test -p splinter-ui outline::` passes
+- [x] `cargo test -p splinter-ui outline::` passes
 - [ ] Yago has run it on a live session
 
 ## References
@@ -71,6 +71,16 @@ Files:
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 12:34 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T12:34:29.691Z kind=comment -->
+
+Merged to master (cfffa93), issue still open: the live frame times were taken while other agents compiled (load about 12) and have to be repeated on a quiet machine.
+Numbers so far, 1920x1200, Vello CPU, release: headless 6.4 ms p50, 8.6 p95 with the element, 3.5 and 5.4 for the same content on plain CSS. Live 8.0 to 11.8 p50 with it, 6.7 to 13.2 plain. The element adds about 3 ms; the rest is repainting the whole surface, which passes 10 ms without it too on that busy machine. No renderer switch, as the issue says. Details: metrics/runs/laptop/w2-14-merged-shape/summary.md.
+Seen live by the agent on a headless output: panels join each other and the frame, content stays in front, no JS per frame.
+Edits beyond the list: blitz-paint's custom-widget feature, peniko and stylo as direct dependencies at the versions already locked, hookups and default CSS in splinter-ui/src/js, docs. transformed_rect now combines all transforms before taking the box, so nested rotations give a tighter one.
+Limits: gaps under 4 px can stay filled, 64 members, radii up to half the shorter side, squash and stretch is up to the shell. Not checked: inside a real Svelte component, live at scale 1.5 or 2.
 
 ### History
 
