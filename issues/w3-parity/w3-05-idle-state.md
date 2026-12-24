@@ -1,11 +1,11 @@
 ---
 id: w3-05-idle-state
 title: W3-05 Idle state
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c2, live-session, ui, services]
 created_at: 2026-12-17
 closed_at: null
@@ -85,5 +85,8 @@ Owns: `idle.state`
 
 - 2026-12-17T02:54:03.923Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:03.923Z -->
+
+- 2026-12-24T19:37:58.386Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T19:37:58.386Z -->
 
 <!-- docket:task-log:end -->
