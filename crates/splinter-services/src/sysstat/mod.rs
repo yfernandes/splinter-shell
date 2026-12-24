@@ -18,9 +18,11 @@
 //! A subscriber that arrives after a pause first gets the last cached snapshots, which can be old.
 //! Memory and disk are refreshed at once, CPU after [`WARMUP`].
 //!
-//! `system.gpu` and `system.temps` are services of their own ([`gpu`], [`temps`]): a service
-//! watches all its channels together, and a shell that only wants temperatures must not pay for
-//! CPU sampling. They share [`Probe`], [`Metric`] and [`run_polled`] with this one.
+//! `system.gpu`, `system.temps` and `system.net_usage` are services of their own ([`gpu`],
+//! [`temps`], [`net`]): a service watches all its channels together, and a shell that only wants
+//! temperatures must not pay for CPU sampling. They share [`Probe`] and [`Metric`] with this one,
+//! and the first two [`run_polled`]. `net` has its own loop because its first read is only a
+//! baseline, which `run_polled` can't express.
 //!
 //! Only the mountpoint `/` is reported. The payload carries one disk, so more mountpoints need a
 //! schema change first.
@@ -43,6 +45,7 @@ use crate::runtime::Service;
 pub mod cpu;
 pub mod gpu;
 mod hwmon;
+pub mod net;
 pub mod temps;
 
 use cpu::CpuSample;

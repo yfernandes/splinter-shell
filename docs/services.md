@@ -39,7 +39,7 @@ stop     → on shutdown or last unsubscriber (polling services only)
 
 | Module    | Events                                                                                | Commands                                         | Thread | Crate                          | Wave |
 | --------- | ------------------------------------------------------------------------------------- | ------------------------------------------------ | ------ | ------------------------------ | ---- |
-| hyprland  | `hyprland.workspaces`, `.active_workspace`, `.clients`, `.monitors`, `.active_window` | `hyprland.dispatch`                              | S      | hand (UnixStream + serde_json) | 1    |
+| hyprland  | `hyprland.workspaces`, `.active_workspace`, `.clients`, `.monitors`, `.active_window`, `.keyboards`, `.options` | `hyprland.dispatch`                              | S      | hand (UnixStream + serde_json) | 1, 3 |
 | toplevels | `toplevels.list`                                                                      | `toplevels.activate`, `.close`, `.set_maximized` | M      | wayland-protocols-wlr          | 3    |
 
 - Hyprland 0.55+ dispatch uses the Lua socket syntax (`hl.dsp.*`); see zig-shell
@@ -139,16 +139,23 @@ dismisses it. A dev reload rebuilds both pages and leaves it open.
 | brightness     | `brightness.screen`, `.keyboard`                 | `brightness.set`                                                   | S      | sysfs + zbus_systemd (login1 `SetBrightness`) | 1    |
 | power          | `power.battery`, `.profile`                      | `power.profile.set`                                                | S      | hand (UPower, power-profiles-daemon)          | 1    |
 | sysstat        | `system.cpu`, `.memory`, `.disk`                 |                                                                    | S      | procfs                                        | 1    |
-| sysstat, new   | `system.gpu`, `system.temps`, `system.net_usage` |                                                                    | S      | procfs, sysfs hwmon/drm                       | 3    |
+| sysstat-gpu, -temps, -net (new) | `system.gpu`, `system.temps`, `system.net_usage` |                                                                    | S      | procfs, sysfs hwmon/drm/class/net             | 3    |
 | session (new)  | `session.sleep` (about to sleep / resumed)       | `session.poweroff`, `.reboot`, `.suspend`, `.hibernate`, `.logout` | S      | zbus_systemd login1                           | 2    |
 | idle           | `idle.state`                                     |                                                                    | M      | wayland-protocols (ext-idle-notify)           | 3    |
 | idle_inhibitor | `idle_inhibitor.state`                           | `idle_inhibitor.enable`, `.disable`, `.toggle`                     | M      | wayland-protocols (idle-inhibit)              | 3    |
 
+- `sysstat` (CPU, memory, disk) and the three new channels are four services. A service watches
+  all its channels together, so one service for all would sample GPUs and sensors for a shell that
+  only draws a CPU graph (and the reverse), and a read that stalls on a sleeping GPU or drive
+  would hold up the rest. Each of `sysstat-gpu`, `sysstat-temps` and `sysstat-net` samples only
+  while its own channel is watched.
 - `system.gpu` lists every GPU with a `primary` flag; figures a driver lacks are null. `system.temps`
   lists hwmon sensors (chip, label, index, celsius, critical_celsius); both carry the parent
   `device` name to link a GPU to its sensors. `system.net_usage` carries rates (averaged since the
-  previous sample) plus kernel counters as totals (no persistence); loopback and virtual interfaces
-  are left out.
+  previous sample) plus kernel counters as totals (no persistence). Only interfaces with a sysfs
+  `device` link are listed, which leaves out loopback and every software interface (bridges,
+  veth, tun/tap, WireGuard, bonds), so VPN traffic isn't counted twice; USB tethering is
+  included. The first snapshot comes after the second sample.
 - `brightness.set` gains an optional `device` and per-monitor DDC later (Caelestia
   `Brightness.qml`); not in the first port.
 - `idle_inhibitor.*` and `isEnabled` were registered in zig but missing from its schema. Port with a
@@ -182,6 +189,13 @@ dismisses it. A dev reload rebuilds both pages and leaves it open.
 
 - `screen.*` was registered in zig but missing from its schema. Added, with two things zig didn't
   have: an optional `region` for `screen.capture`, and a `reason` on `screen.capture_failed`.
+- `screen.capture` details. Without `path` the file goes to
+  `$XDG_RUNTIME_DIR/splinter/captures/capture-<ms>-<id>.png`, which is RAM: the caller deletes it.
+  A given `path` is absolute or starts with `~/`. An existing file is never overwritten (the capture
+  fails). Files are 0600, written whole or not at all. At most two captures run at once; a third
+  gets `ok: false`. A capture that gets no frame within 15 s (output off, compositor stuck)
+  ends with `screen.capture_failed`; its thread is left to end by itself and, with two such stuck,
+  new captures are refused until they do.
 - Notifications: image hints arrive as raw pixmaps; hand them to the image cache and publish a
   file path, so payloads stay small.
 - `apps.list` sort order: favourites (patterns from the shell), then launch frequency, then name.
@@ -198,6 +212,28 @@ dismisses it. A dev reload rebuilds both pages and leaves it open.
 | greetd       | `greetd.state`                                               | `greetd.authenticate`, `.respond`, `.start`, `.cancel` | S                | greetd_ipc                            | 3    |
 
 - `polkit.*` was published in zig but missing from its schema. Add it.
+- The shell is the session's polkit agent only while `polkit.request` and `polkit.prompt` both have a
+  subscriber, so a shell without a dialog leaves the place to another agent. If another agent is
+  registered, it tries again when polkitd reports a change. Not every agent does: noctalia, once
+  refused, registers again only when its config reloads or it restarts. If it was refused while the
+  shell was the agent, the session has **no agent** after the shell has left.
+- `identities[0]` of `polkit.request` is whose password is asked: the current user if they may
+  approve, otherwise the first user polkit names (often root). A dialog should show it.
+- **Ending an open prompt counts as a wrong password** where polkit starts its helper through the
+  socket (as polkit 128 does if the distribution enables it) and PAM uses `pam_faillock`. That goes
+  for `polkit.cancel`, for polkitd's own cancellation (Ctrl+C on `pkexec`), for ten seconds without a
+  subscriber, and for stopping the shell. **Three within 15 minutes lock the account by default,
+  `sudo` and the login included.** Every agent built on libpolkit-agent has the same problem. A dialog should
+  therefore send `polkit.cancel` only when the user asks for it, never on its own, on a timer or when
+  it unloads, and may warn that cancelling counts as an attempt.
+- An open prompt has no time limit. polkitd cancels it when the program that asked goes away. Only a
+  helper that isn't waiting for the user, before its first question or after an answer, is
+  given up after five minutes, and all open requests with it.
+- After a page reload the service publishes open `polkit.request`s and the open `polkit.prompt` again:
+  a page must treat a `request_id` it knows as the same request. It does so only if the channels had
+  no subscriber for a moment, so only one page should subscribe to them. Without a subscriber for ten
+  seconds, requests are cancelled; those that wait behind another one cost no attempt.
+- `polkit.completed { ok }` is for showing. polkitd decides by what its own helper reports.
 - The session unlocks by itself when PAM accepts the user. The UI can't unlock on its own; see
   [Session lock](#session-lock).
 - `auth.*` always asks about the user the shell runs as, with the PAM service `login`; `auth.begin`
