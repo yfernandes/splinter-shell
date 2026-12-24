@@ -1,17 +1,43 @@
 {
   "name": "@splinter-shell/svelte",
   "version": "0.1.0",
+  "description": "Svelte renderer and Vite preset that build a Splinter shell into the bundle the host evaluates.",
+  "keywords": ["splinter", "wayland", "shell", "svelte", "vite", "vite-plugin"],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yfernandes/splinter-shell.git",
+    "directory": "packages/svelte"
+  },
+  "homepage": "https://github.com/yfernandes/splinter-shell/tree/master/packages/svelte#readme",
+  "bugs": "https://github.com/yfernandes/splinter-shell/issues",
   "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
   "exports": {
-    ".": "./src/index.ts",
-    "./vite": "./src/vite.ts"
+    ".": {
+      "splinter-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./vite": {
+      "splinter-source": "./src/vite.ts",
+      "types": "./dist/vite.d.ts",
+      "default": "./dist/vite.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "README.md"],
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "test": "bun test --pass-with-no-tests"
+    "test": "bun test --conditions splinter-source --pass-with-no-tests"
   },
   "peerDependencies": {
-    "@splinter-shell/sdk": "workspace:*",
+    "@splinter-shell/sdk": "^0.1.0",
     "svelte": "^5.56.1",
     "vite": "^8.0.16"
   },

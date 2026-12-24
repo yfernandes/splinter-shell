@@ -189,6 +189,13 @@ dismisses it. A dev reload rebuilds both pages and leaves it open.
 
 - `screen.*` was registered in zig but missing from its schema. Added, with two things zig didn't
   have: an optional `region` for `screen.capture`, and a `reason` on `screen.capture_failed`.
+- `screen.capture` details. Without `path` the file goes to
+  `$XDG_RUNTIME_DIR/splinter/captures/capture-<ms>-<id>.png`, which is RAM: the caller deletes it.
+  A given `path` is absolute or starts with `~/`. An existing file is never overwritten (the capture
+  fails). Files are 0600, written whole or not at all. At most two captures run at once; a third
+  gets `ok: false`. A capture that gets no frame within 15 s (output off, compositor stuck)
+  ends with `screen.capture_failed`; its thread is left to end by itself and, with two such stuck,
+  new captures are refused until they do.
 - Notifications: image hints arrive as raw pixmaps; hand them to the image cache and publish a
   file path, so payloads stay small.
 - `apps.list` sort order: favourites (patterns from the shell), then launch frequency, then name.

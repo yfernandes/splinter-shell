@@ -109,7 +109,7 @@ Caelestia uses these in `modules/`, or zig-shell had them. The registry is the s
 | Bluetooth pairing agent (PIN and confirmation) | services.md | later | `bluetoothctl` | Roadmap Later. A plugin can register a BlueZ agent itself today, but it would have no way to ask the user (no `shell.*` capability), so it is not a workaround. |
 | Windows list and control | zig `toplevels.list`, `toplevels.activate`, `toplevels.close`, `toplevels.setMaximized` | core | `toplevels.list`, `toplevels.activate`, `toplevels.close`, `toplevels.set_maximized` | |
 | Idle state | zig `idle.state` | core | `idle.state` | |
-| Screen capture | zig `screen.capture`, `screen.captured`, `screen.captureFailed` | core | `screen.capture`, `screen.captured`, `screen.capture_failed` | In zig source but missing from its reference. W3-07 is not merged yet. |
+| Screen capture | zig `screen.capture`, `screen.captured`, `screen.captureFailed` | core | `screen.capture`, `screen.captured`, `screen.capture_failed` | In zig source but missing from its reference. |
 | Session lock | zig `session.state`, `session.lock`, `session.unlock` | core | `session.state`, `session.lock`, `session.unlock` | |
 | PAM authentication | zig `auth.prompt`, `auth.result`, `auth.begin`, `auth.respond`, `auth.cancel` | core | `auth.prompt`, `auth.result`, `auth.begin`, `auth.respond`, `auth.cancel` | |
 | Polkit agent | zig `polkit.request`, `polkit.prompt`, `polkit.info`, `polkit.error`, `polkit.completed`, `polkit.respond`, `polkit.cancel` | core | `polkit.request`, `polkit.prompt`, `polkit.info`, `polkit.error`, `polkit.completed`, `polkit.respond`, `polkit.cancel` | In zig source but missing from its reference. |

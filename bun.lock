@@ -37,7 +37,7 @@
         "vite": "^8.0.16",
       },
       "peerDependencies": {
-        "@splinter-shell/sdk": "workspace:*",
+        "@splinter-shell/sdk": "^0.1.0",
         "svelte": "^5.56.1",
         "vite": "^8.0.16",
       },

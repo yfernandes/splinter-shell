@@ -1,14 +1,44 @@
 {
   "name": "@splinter-shell/sdk",
   "version": "0.1.0",
+  "description": "TypeScript SDK for Splinter shells: the bus client, generated channel types, plugin client and the DOM host environment.",
+  "keywords": ["splinter", "wayland", "shell", "sdk", "ipc"],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yfernandes/splinter-shell.git",
+    "directory": "packages/sdk"
+  },
+  "homepage": "https://github.com/yfernandes/splinter-shell/tree/master/packages/sdk#readme",
+  "bugs": "https://github.com/yfernandes/splinter-shell/issues",
   "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
   "exports": {
-    ".": "./src/index.ts",
-    "./fixtures": "./src/fixtures/index.ts",
-    "./dom": "./src/dom/index.ts"
+    ".": {
+      "splinter-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./fixtures": {
+      "splinter-source": "./src/fixtures/index.ts",
+      "types": "./dist/fixtures/index.d.ts",
+      "default": "./dist/fixtures/index.js"
+    },
+    "./dom": {
+      "splinter-source": "./src/dom/index.ts",
+      "types": "./dist/dom/index.d.ts",
+      "default": "./dist/dom/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "README.md"],
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && sed -i '/^\\/\\/\\/ <reference/d' dist/dom/host-env.js",
     "typecheck": "tsc --noEmit",
-    "test": "bun test --pass-with-no-tests"
+    "test": "bun test --conditions splinter-source --pass-with-no-tests"
   }
 }

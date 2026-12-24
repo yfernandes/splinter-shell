@@ -1,4 +1,4 @@
-import { IpcError, type CommandOptions, type IpcClient } from './ipc-client.ts';
+import { IpcError, type CommandOptions, type IpcClient } from './ipc-client.js';
 import type {
   PluginErrorCode,
   PluginKeyKind,
@@ -6,7 +6,7 @@ import type {
   PluginsResolveArgs,
   PluginsResolveReply,
   PluginState,
-} from './ipc-types.ts';
+} from './ipc-types.js';
 
 // Plugin channels are declared at run time, so the generated channel maps don't list them.
 type UntypedClient = {

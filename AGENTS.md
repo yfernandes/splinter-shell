@@ -46,6 +46,7 @@ crates/splinter-ipc/       envelope, schema, broker (pure)
 crates/splinter-ui/        SCTK, Blitz, rquickjs host, renderers
 crates/splinter-services/  one module per subsystem
 packages/                  npm packages for shell authors: sdk, svelte
+templates/shell/           starter shell for authors to copy
 docs/                      specs
 tasks/                     Docket worktree
 ```

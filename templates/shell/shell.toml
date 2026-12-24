@@ -1,0 +1,23 @@
+# The manifest Splinter reads: `splinter-shell .` in this folder runs it.
+# Change app_id before you share the shell. It names the folder users put their config in
+# (~/.config/<app_id>/config.toml), the shell's socket and the layer-shell namespace.
+app_id = "my-shell"        # lowercase letters, digits and dashes
+name = "My shell"
+version = "0.1.0"
+
+# What `bun run build` writes. Each surface below runs the same bundle; src/main.ts decides
+# what to draw on it.
+ui = "dist/app.js"
+css = ["dist/app.css"]
+
+# One surface is created for every monitor, unless `monitors` lists some.
+[surfaces.bar]
+layer = "top"
+anchor = ["left", "right", "top"]
+height = 32
+exclusive_zone = 32        # windows keep out of this many pixels
+
+# Free-form values for your own code, published to it as `config.settings`. A user overrides them
+# in ~/.config/my-shell/config.toml, in a table of the same name, without touching this file.
+[settings]
+clock_format = "24h"       # "24h" or "12h"

@@ -1,1 +1,1 @@
-export { runTimers, runFrame, dispatchToWindow, errorText } from "./host-env.ts";
+export { runTimers, runFrame, dispatchToWindow, errorText } from "./host-env.js";

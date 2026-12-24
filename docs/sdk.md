@@ -18,6 +18,16 @@ version. Don't split further without a reason like that.
 | `@splinter-shell/sdk/dom`      | host env: timers, `requestAnimationFrame`, `performance.now`, `window` listeners, element facade | blitz-spike `js/src/host-env.ts`, `host.d.ts`      |
 | `@splinter-shell/svelte`       | Svelte custom renderer; the Vite preset is at `/vite`                                            | blitz-spike `js/src/renderer.ts`, `vite.config.ts` |
 
+### Sources in the workspace, built output when installed
+
+Each package's `exports` list a `splinter-source` condition first (the TypeScript under `src/`),
+then `types` and `default` pointing at `dist/`, which `bun run build` writes and `npm pack` ships.
+The workspace's own tools take the sources: `tsconfig.json` sets `customConditions`, `bun test`
+gets `--conditions splinter-source`, and the Vite preset adds the condition when it runs from
+`src/`. Anything else, such as `../svelte-shell` linking the packages by path, gets `dist/`, so run
+`bun run build` after changing a package. `bun run test:pack` packs both packages, installs them
+into projects outside the workspace and checks the result.
+
 ### Bus client (unchanged API)
 
 Keep zig-shell's public API so svelte-shell's `ShellIpcState` ports with import changes only:
@@ -126,7 +136,7 @@ per frame only if profiling asks for it.
 ### Elements Splinter adds
 
 `<merged-shape>` fills the merged outline of a set of panels and follows them (D-12). Attributes and
-rules: [`packages/sdk/README.md`](../packages/sdk/README.md#merged-shape).
+rules: [`docs/dom-elements-and-gaps.md`](dom-elements-and-gaps.md#merged-shape).
 
 ### What authors give up (Blitz + custom renderer)
 
@@ -141,7 +151,7 @@ Blitz gaps found so far (workarounds in `blitz-spike/docs/results.md`): `writing
 `filter`, CSS variables in SVG fills, hover media queries, `transitionend`/`animationend`,
 `preventDefault()` on default actions, capture phase, `Intl`. No `fetch`, no WebGL, no canvas.
 
-Keep a list of these in `packages/sdk/README.md` and update it as Blitz moves. Text input and IME
+Keep a list of these in `docs/dom-elements-and-gaps.md` and update it as Blitz moves. Text input and IME
 work, with the gaps listed in `blitz-spike/docs/results.md` → Text input.
 
 ## Lua (`shell.lua`)
