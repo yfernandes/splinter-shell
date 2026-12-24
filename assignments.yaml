@@ -1175,7 +1175,7 @@
   lease_until: 2026-12-24T06:28:01.338Z
   released_at: 2026-12-24T01:45:22.294Z
 - task_id: w1-23-tray-items
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1185,7 +1185,7 @@
   base_commit: 08294dd171db1dc355e9352bab76ed585377f153
   claimed_at: 2026-12-24T01:28:01.538Z
   lease_until: 2026-12-24T06:28:01.527Z
-  released_at: null
+  released_at: 2026-12-24T01:52:04.526Z
 - task_id: w1-16-network-service
   status: active
   owner: claude
