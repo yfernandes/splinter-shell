@@ -1102,3 +1102,15 @@
   claimed_at: 2026-12-24T00:57:50.801Z
   lease_until: 2026-12-24T05:57:50.787Z
   released_at: null
+- task_id: w1-06-pipewire-thread-and-audio-state
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w1-06
+  branch: w1-06-pipewire-thread-and-audio-state
+  claim_id: 26d1670e-6e5a-4060-8f28-91a0058ace3b
+  base_commit: f5c6dfcea79b0e3781cb1e1745a26f462d16940d
+  claimed_at: 2026-12-24T00:57:50.966Z
+  lease_until: 2026-12-24T05:57:50.957Z
+  released_at: null
