@@ -14,6 +14,7 @@ splinter-ui = { path = "../splinter-ui" }
 splinter-services = { path = "../splinter-services" }
 calloop = { workspace = true, features = ["signals"] }
 libc.workspace = true
+mlua.workspace = true
 rustix = { workspace = true, features = ["process"] }
 serde.workspace = true
 serde_json.workspace = true

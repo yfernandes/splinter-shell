@@ -138,7 +138,8 @@ setting and what was expected, not the value.
 1. framework defaults (Rust `Default`)
 2. `shell.toml`
 3. user `$XDG_CONFIG_HOME/<app_id>/config.toml` (same schema minus identity fields, `ui` and `lua`)
-4. Lua: manifest `lua`, else `$XDG_CONFIG_HOME/<app_id>/shell.lua`
+4. the shell's Lua: manifest `lua`, if that file exists
+5. the user's Lua: `$XDG_CONFIG_HOME/<app_id>/shell.lua`, if it exists (same rules as step 3)
 
 Merge rules: tables merge by key, scalars by presence, arrays replace wholesale.
 
@@ -158,10 +159,51 @@ enabled = false
   touching user changes.
 - A name the manifest doesn't have adds a surface or plugin. Log it, since it may be a typo.
 - `enabled = false` removes one. `visible = false` only starts a surface hidden.
-- Lua uses the same shape: `surfaces = { bar = { width = 60 } }`.
+- Lua uses the same shape: `surfaces = { bar = { width = 60 } }`. Its layers go through the same
+  checks as TOML: unknown fields and wrong types are errors that name the key, the file and, for
+  `config()`, the line of the call. Details are under [Lua layers](#lua-layers).
 - Tables have no order, in Lua especially. Surfaces are created by `order`, then by name. It
   matters when two surfaces reserve space on adjacent edges.
 - Surface and plugin names are a public contract: renaming one breaks user overrides.
+
+## Lua layers
+
+Both Lua files run when both exist (decided with W2-06; it settles roadmap #14). The shell's own
+runs first and the user's after it, each in a VM of its own, so neither can redefine the other's
+globals. Each file's config is merged on top of the layers below it, the user's last, so a user
+can always change what the shell's Lua set. A shell without either file has no Lua thread and no
+VM. API and sandbox: [sdk.md](sdk.md#lua-shelllua).
+
+- **Rules.** The user's Lua may not set identity fields, `ui` or `lua`, like their `config.toml`.
+  The shell's may set what the manifest sets except `app_id` and `lua`.
+- **What a file gives.** `return { ... }` or `config({ ... })`, the last call winning. A file
+  that does both is an error, since one would be dropped silently. A file that does neither gives
+  an empty layer: it may exist only for hooks (`subscribe`).
+- **Lua values.** A key that is `nil` is absent, so the layer below keeps its value, while `false`
+  and `0` are values. A float with a whole value is an integer (`120 / 2` is `60`), since Lua's `/`
+  always gives a float. `nan`, `inf`, functions, coroutines, tables with a metatable, tables that
+  contain themselves, lists with holes and strings that aren't UTF-8 are errors naming the key.
+  An empty table is an empty list where the schema has a list (`css`, `fonts`, `anchor`,
+  `monitors`) and a table everywhere else, `settings` included.
+- **Paths** in a Lua layer (`css`, `fonts`, `package`, `ui`) are relative to the Lua file, whatever
+  file `toml()` read them from.
+- **`toml(path)`** reads a TOML file relative to the Lua file with the loader of `config.toml`, so
+  the errors name the same file, line and column. It reads any regular file the user can read, up
+  to 4 MiB.
+- **Failure.** At startup a Lua file that fails is logged with its file and line and left out;
+  the shell starts with the rest. If the layers don't fit together after the merge, the shell
+  starts with the TOML layers alone. On reload any such error keeps the running config and publishes
+  `config.error`, like a bad `config.toml`.
+- **Time and memory.** All Lua files of one startup or reload may run for 2 s together, and each VM
+  may use 64 MiB. A script past its time is stopped, wherever it is, including inside `pcall`, a
+  coroutine or a metamethod (finalizers can't be set). A reload doesn't wait for Lua on the main
+  thread: the loop goes on and the reload ends when the Lua thread answers. Only at startup, with
+  nothing on screen yet, does the shell wait, for at most 2 s. A long native function (a
+  pathological `string.find` pattern) can't be interrupted: after 3 s the reload fails or the
+  startup goes on without Lua, and that thread is abandoned, burning one core until the call
+  returns. The next reload starts a new thread.
+- **Dev reload** (`SPLINTER_DEV=1`) watches only the bundle, CSS and fonts. It never re-reads any
+  config file, `shell.lua` included. Use `ctl reload` for that.
 
 ## Popups
 

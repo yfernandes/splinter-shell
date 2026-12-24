@@ -74,7 +74,7 @@ fast_image_resize = "6.2"
 inotify = "0.11"
 procfs = "0.18"
 serde_json = "1"
-mlua = { version = "0.12", features = ["lua54", "vendored", "async", "serialize"] }
+mlua = { version = "0.12", features = ["lua54", "vendored"] }
 toml = "1.2"
 tracing = "0.1"
 tracing-subscriber = "0.3"
