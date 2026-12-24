@@ -1,11 +1,11 @@
 ---
 id: w2-07-lua-state-and-subscribe
 title: W2-07 Lua state and subscribe
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w2-surfaces-ext, c2, config, ipc]
 created_at: 2026-12-17
 closed_at: null
@@ -73,5 +73,8 @@ Files:
 
 - 2026-12-17T02:54:02.559Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:02.559Z -->
+
+- 2026-12-24T23:43:39.608Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T23:43:39.608Z -->
 
 <!-- docket:task-log:end -->

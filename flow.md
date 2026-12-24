@@ -13,6 +13,7 @@ Canonical tracker for planning and execution state.
 
 ## Agent Queue
 - [-] [W4-03 AUR package](issues/w4-release/w4-03-aur-package.md) (id:w4-03-aur-package) — claude since 2026-12-24
+- [-] [W2-07 Lua state and subscribe](issues/w2-surfaces-ext/w2-07-lua-state-and-subscribe.md) (id:w2-07-lua-state-and-subscribe) — claude since 2026-12-24
 
 ## Issue Scratchpad
 
