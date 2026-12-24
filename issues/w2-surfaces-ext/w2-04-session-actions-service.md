@@ -1,7 +1,7 @@
 ---
 id: w2-04-session-actions-service
 title: W2-04 Session actions service
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -102,5 +102,8 @@ Done against a mock logind on a private bus: all five commands, a denied and an 
 
 - 2026-12-24T03:21:30.078Z — claude released task
 <!-- docket:event id=release-2026-12-24T03:21:30.078Z -->
+
+- 2026-12-24T03:21:30.140Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-24T03:21:30.140Z -->
 
 <!-- docket:task-log:end -->
