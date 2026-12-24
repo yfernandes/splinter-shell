@@ -396,15 +396,13 @@ async fn serve(shared: &mut Shared, env: Env, config: Config) -> Result<(), Stop
                     backoff.reset();
                 }
             }
-            Some(Err(reason)) => {
-                if !reported {
-                    tracing::warn!("Hyprland is not reachable: {reason}; will keep trying");
-                    published.sync(&shared.ctx, &State::new());
-                    reported = true;
-                }
+            Some(Err(reason)) if !reported => {
+                tracing::warn!("Hyprland is not reachable: {reason}; will keep trying");
+                published.sync(&shared.ctx, &State::new());
+                reported = true;
             }
-            // Only when asked to wake on a command, which this call isn't.
-            None => {}
+            // `None` only when asked to wake on a command, which this call isn't.
+            Some(Err(_)) | None => {}
         }
 
         // Wait for the next attempt: the backoff, then, when it is spent, a signal.
