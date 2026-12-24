@@ -10,6 +10,7 @@ use crate::envelope::{
     Envelope, Error as EnvelopeError, ErrorCode, ErrorPayload, MessageType, VERSION,
 };
 use crate::interest::{Interest, Transition};
+use crate::schema::plugins::{DROPPED, RESOLVE};
 use crate::schema::{self, SchemaError};
 
 /// Opaque identifier for a connected bus client.
@@ -27,6 +28,34 @@ pub struct Outbound {
     pub client: ClientId,
     /// Validated wire envelope to deliver.
     pub envelope: Envelope,
+    /// What a transport that can't keep up may do with it.
+    pub delivery: Delivery,
+}
+
+/// How an [`Outbound`] behaves when its client falls behind.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Delivery {
+    /// Must arrive. A client that can't take it is disconnected, never left without it.
+    Reliable,
+    /// A plugin's transient event. The oldest may be dropped if the client gets a
+    /// [`dropped_notice`] in its place.
+    Transient,
+    /// A [`dropped_notice`] for this many events. A transport may add its own drops to it.
+    Dropped(u64),
+}
+
+/// Most transient plugin events that wait for one client. Draft 1.2 asks for at least 256.
+pub const TRANSIENT_QUEUE: usize = 1024;
+
+/// The `bus.dropped` event that tells a client how many transient events it missed.
+pub fn dropped_notice(count: u64) -> Envelope {
+    Envelope {
+        v: VERSION,
+        kind: MessageType::Event,
+        id: None,
+        channel: Some(DROPPED.to_owned()),
+        payload: serde_json::json!({ "count": count }),
+    }
 }
 
 /// Immediate result returned by a command handler.
@@ -43,10 +72,37 @@ pub enum Outcome {
 /// Callback invoked when a registered command channel receives a valid request.
 pub type CommandHandler = Box<dyn FnMut(RequestId, &Value) -> Outcome>;
 
+/// A command on a remote-owned channel (see [`Broker::register_remote_command`]) waiting to be
+/// forwarded to its owner. The owner answers through [`Broker::complete`].
+#[derive(Clone, PartialEq, Eq)]
+pub struct RemoteCall {
+    /// Request to complete.
+    pub request: RequestId,
+    /// Exact command channel.
+    pub channel: String,
+    /// Command arguments as sent by the caller.
+    pub payload: Value,
+}
+
+impl fmt::Debug for RemoteCall {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("RemoteCall")
+            .field("request", &self.request)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Whether channels like this one may be declared at run time.
+fn is_dynamic(channel: &str) -> bool {
+    channel::is_plugin_channel(channel) || channel.starts_with("bus.service.")
+}
+
 struct PendingRequest {
     client: ClientId,
     envelope_id: String,
     channel: String,
+    /// Answered by a remote owner: the reply has no static schema to check against.
+    remote: bool,
 }
 
 /// Single-threaded message broker managing clients, event cache, subscriptions, and commands.
@@ -58,8 +114,14 @@ pub struct Broker {
     commands: BTreeMap<String, CommandHandler>,
     pending: BTreeMap<RequestId, PendingRequest>,
     outbound: VecDeque<Outbound>,
+    /// How many [`Delivery::Transient`] envelopes `outbound` holds per client.
+    transient_queued: BTreeMap<ClientId, usize>,
     interest: Interest,
     transitions: VecDeque<Transition>,
+    /// Run-time event channels (plugin exports, `bus.service.*`) mapped to whether they are transient.
+    dynamic: BTreeMap<String, bool>,
+    remote_commands: BTreeSet<String>,
+    remote_calls: VecDeque<RemoteCall>,
 }
 
 impl Default for Broker {
@@ -70,9 +132,10 @@ impl Default for Broker {
 
 impl fmt::Debug for Broker {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // Counts only: patterns and values can come from plugins and be sensitive.
         f.debug_struct("Broker")
-            .field("clients", &self.clients)
-            .field("last_values", &self.last_values)
+            .field("clients", &self.clients.len())
+            .field("last_values", &self.last_values.len())
             .field("commands", &self.commands.keys().collect::<Vec<_>>())
             .field("pending_count", &self.pending.len())
             .field("outbound_len", &self.outbound.len())
@@ -91,8 +154,12 @@ impl Broker {
             commands: BTreeMap::new(),
             pending: BTreeMap::new(),
             outbound: VecDeque::new(),
+            transient_queued: BTreeMap::new(),
             interest: Interest::new(),
             transitions: VecDeque::new(),
+            dynamic: BTreeMap::new(),
+            remote_commands: BTreeSet::new(),
+            remote_calls: VecDeque::new(),
         }
     }
 
@@ -109,15 +176,111 @@ impl Broker {
         let Some(patterns) = self.clients.remove(&client) else {
             return;
         };
-        let covered = Interest::covered(&patterns);
+        let covered = Interest::covered_with(&patterns, self.dynamic.keys());
         self.record_interest(&covered, &BTreeSet::new());
         self.outbound.retain(|item| item.client != client);
+        self.transient_queued.remove(&client);
         self.pending.retain(|_, req| req.client != client);
+        let pending = &self.pending;
+        self.remote_calls
+            .retain(|call| pending.contains_key(&call.request));
+    }
+
+    /// Declares a run-time event channel under a [plugin root](channel::PLUGIN_ROOTS) or
+    /// `bus.service.`.
+    ///
+    /// Declared channels accept any JSON payload and can be subscribed to. A `transient` channel
+    /// delivers to current subscribers only and never enters the last-value cache. At most
+    /// [`TRANSIENT_QUEUE`] such events wait per client: past that the oldest is dropped and a
+    /// [`dropped_notice`] takes its place. Clients whose
+    /// patterns already cover the new channel count as its watchers from now on.
+    pub fn declare_channel(&mut self, channel: &str, transient: bool) -> Result<(), SchemaError> {
+        if !channel::is_valid_channel(channel)
+            || !is_dynamic(channel)
+            || schema::is_known_channel(channel)
+        {
+            return Err(SchemaError {
+                code: ErrorCode::BadRequest,
+                message: format!(
+                    "channel '{}' cannot be declared at run time",
+                    channel::for_diagnostics(channel)
+                ),
+            });
+        }
+        let before = self.coverage();
+        self.dynamic.insert(channel.to_owned(), transient);
+        self.shift_coverage(before);
+        Ok(())
+    }
+
+    /// Removes a declared channel, its cached value and its watcher counts.
+    pub fn undeclare_channel(&mut self, channel: &str) {
+        if !self.dynamic.contains_key(channel) {
+            return;
+        }
+        let before = self.coverage();
+        self.dynamic.remove(channel);
+        self.last_values.remove(channel);
+        self.shift_coverage(before);
+    }
+
+    /// Marks command `channel` as answered by a remote owner instead of an in-process handler.
+    ///
+    /// Valid commands queue a [`RemoteCall`] for [`drain_remote_call`](Self::drain_remote_call)
+    /// and stay pending until the owner calls [`complete`](Self::complete). Only plugin channels
+    /// and `plugins.resolve` can be remote.
+    pub fn register_remote_command(&mut self, channel: &str) -> Result<(), SchemaError> {
+        let allowed = channel::is_valid_channel(channel) && channel::is_plugin_channel(channel);
+        if !allowed && channel != RESOLVE {
+            return Err(SchemaError {
+                code: ErrorCode::UnknownCommand,
+                message: format!(
+                    "channel '{}' cannot be a remote command",
+                    channel::for_diagnostics(channel)
+                ),
+            });
+        }
+        self.remote_commands.insert(channel.to_owned());
+        Ok(())
+    }
+
+    /// Stops routing `channel` to a remote owner. Later commands fail as unregistered.
+    pub fn unregister_remote_command(&mut self, channel: &str) {
+        self.remote_commands.remove(channel);
+    }
+
+    /// Pops the oldest command waiting to be forwarded to a remote owner.
+    pub fn drain_remote_call(&mut self) -> Option<RemoteCall> {
+        self.remote_calls.pop_front()
+    }
+
+    fn coverage(&self) -> Vec<(ClientId, BTreeSet<String>)> {
+        self.clients
+            .iter()
+            .map(|(&c, p)| (c, Interest::covered_with(p, self.dynamic.keys())))
+            .collect()
+    }
+
+    fn shift_coverage(&mut self, before: Vec<(ClientId, BTreeSet<String>)>) {
+        for (client, old) in before {
+            let new = self
+                .clients
+                .get(&client)
+                .map(|p| Interest::covered_with(p, self.dynamic.keys()))
+                .unwrap_or_default();
+            self.record_interest(&old, &new);
+        }
     }
 
     /// Pops the oldest queued outbound message in FIFO order.
     pub fn drain_one(&mut self) -> Option<Outbound> {
-        self.outbound.pop_front()
+        let item = self.outbound.pop_front()?;
+        if item.delivery == Delivery::Transient
+            && let Some(queued) = self.transient_queued.get_mut(&item.client)
+        {
+            *queued -= 1;
+        }
+        Some(item)
     }
 
     /// Pops the oldest queued watched-state change in FIFO order.
@@ -144,7 +307,15 @@ impl Broker {
                 message: format!("invalid channel name '{channel}'"),
             });
         }
-        schema::validate_event(channel, &payload)?;
+        // Only plugins' transient events may be dropped. Built-in ephemeral ones always arrive.
+        let (transient, delivery) = match self.dynamic.get(channel) {
+            Some(true) => (true, Delivery::Transient),
+            Some(false) => (false, Delivery::Reliable),
+            None => {
+                schema::validate_event(channel, &payload)?;
+                (schema::is_ephemeral(channel), Delivery::Reliable)
+            }
+        };
 
         let recipients: Vec<ClientId> = self
             .clients
@@ -158,10 +329,10 @@ impl Broker {
             .collect();
 
         for client in recipients {
-            self.enqueue_event(client, channel, payload.clone());
+            self.enqueue_event(client, channel, payload.clone(), delivery);
         }
 
-        if !schema::is_ephemeral(channel) {
+        if !transient {
             self.last_values.insert(channel.to_owned(), payload);
         }
         Ok(())
@@ -183,17 +354,20 @@ impl Broker {
                 "invalid subscription pattern '{pattern}'"
             )));
         }
-        if !schema::is_known_subscription(pattern) {
+        if !schema::is_known_subscription(pattern) && !self.is_declared_subscription(pattern) {
             return Err(ErrorPayload {
                 code: ErrorCode::UnknownChannel,
-                message: format!("unknown subscription channel '{pattern}'"),
+                message: format!(
+                    "unknown subscription channel '{}'",
+                    channel::for_diagnostics(pattern)
+                ),
             });
         }
 
         if let Some(patterns) = self.clients.get_mut(&client) {
-            let before = Interest::covered(patterns);
+            let before = Interest::covered_with(patterns, self.dynamic.keys());
             patterns.insert(pattern.to_owned());
-            let after = Interest::covered(patterns);
+            let after = Interest::covered_with(patterns, self.dynamic.keys());
             self.record_interest(&before, &after);
         }
 
@@ -205,7 +379,7 @@ impl Broker {
             .collect();
 
         for (ch, val) in cached {
-            self.enqueue_event(client, &ch, val);
+            self.enqueue_event(client, &ch, val, Delivery::Reliable);
         }
 
         Ok(())
@@ -221,11 +395,15 @@ impl Broker {
                 "invalid subscription pattern '{pattern}'"
             )));
         }
-        let before = Interest::covered(patterns);
+        let before = Interest::covered_with(patterns, self.dynamic.keys());
         patterns.remove(pattern);
-        let after = Interest::covered(patterns);
+        let after = Interest::covered_with(patterns, self.dynamic.keys());
         self.record_interest(&before, &after);
         Ok(())
+    }
+
+    fn is_declared_subscription(&self, pattern: &str) -> bool {
+        self.dynamic.keys().any(|channel| matches(pattern, channel))
     }
 
     /// Registers or replaces the handler for a built-in command channel.
@@ -265,6 +443,16 @@ impl Broker {
         }
 
         match result {
+            Ok(reply) if pending.remote => self.enqueue(
+                pending.client,
+                Envelope {
+                    v: VERSION,
+                    kind: MessageType::Reply,
+                    id: Some(pending.envelope_id),
+                    channel: Some(pending.channel),
+                    payload: reply,
+                },
+            ),
             Ok(reply) => {
                 self.enqueue_reply(pending.client, pending.envelope_id, pending.channel, reply);
             }
@@ -357,6 +545,30 @@ impl Broker {
             );
         };
 
+        if self.remote_commands.contains(&channel) {
+            let typed = schema::is_command_channel(&channel);
+            if typed && let Err(err) = schema::validate_command(&channel, &msg.payload) {
+                return self.finish_error(client, Some(envelope_id), Some(channel), err.into());
+            }
+            let request = RequestId(self.next_request_id);
+            self.next_request_id += 1;
+            self.remote_calls.push_back(RemoteCall {
+                request,
+                channel: channel.clone(),
+                payload: msg.payload,
+            });
+            self.pending.insert(
+                request,
+                PendingRequest {
+                    client,
+                    envelope_id,
+                    channel,
+                    remote: !typed,
+                },
+            );
+            return Ok(());
+        }
+
         if let Err(err) = schema::validate_command(&channel, &msg.payload) {
             return self.finish_error(client, Some(envelope_id), Some(channel), err.into());
         }
@@ -392,6 +604,7 @@ impl Broker {
                         client,
                         envelope_id,
                         channel,
+                        remote: false,
                     },
                 );
             }
@@ -421,17 +634,59 @@ impl Broker {
         self.transitions.extend(changes);
     }
 
-    fn enqueue_event(&mut self, client: ClientId, channel: &str, payload: Value) {
-        self.enqueue(
+    fn enqueue_event(
+        &mut self,
+        client: ClientId,
+        channel: &str,
+        payload: Value,
+        delivery: Delivery,
+    ) {
+        if delivery == Delivery::Transient {
+            let queued = self.transient_queued.entry(client).or_insert(0);
+            if *queued < TRANSIENT_QUEUE {
+                *queued += 1;
+            } else {
+                self.drop_oldest_transient(client);
+            }
+        }
+        self.outbound.push_back(Outbound {
             client,
-            Envelope {
+            envelope: Envelope {
                 v: VERSION,
                 kind: MessageType::Event,
                 id: None,
                 channel: Some(channel.to_owned()),
                 payload,
             },
-        );
+            delivery,
+        });
+    }
+
+    /// Drops `client`'s oldest queued transient event and counts it in the notice that stands
+    /// where the gap starts.
+    fn drop_oldest_transient(&mut self, client: ClientId) {
+        let mut notice = None;
+        for (at, item) in self.outbound.iter_mut().enumerate() {
+            if item.client != client {
+                continue;
+            }
+            match item.delivery {
+                Delivery::Dropped(count) => notice = Some((at, count)),
+                Delivery::Transient => {
+                    let (count, slot) = match notice {
+                        Some((slot, count)) => (count + 1, slot),
+                        None => (1, at),
+                    };
+                    self.outbound[slot].envelope = dropped_notice(count);
+                    self.outbound[slot].delivery = Delivery::Dropped(count);
+                    if slot != at {
+                        self.outbound.remove(at);
+                    }
+                    return;
+                }
+                Delivery::Reliable => {}
+            }
+        }
     }
 
     fn enqueue_reply(&mut self, client: ClientId, id: String, channel: String, reply: Value) {
@@ -479,7 +734,11 @@ impl Broker {
     }
 
     fn enqueue(&mut self, client: ClientId, envelope: Envelope) {
-        self.outbound.push_back(Outbound { client, envelope });
+        self.outbound.push_back(Outbound {
+            client,
+            envelope,
+            delivery: Delivery::Reliable,
+        });
     }
 }
 

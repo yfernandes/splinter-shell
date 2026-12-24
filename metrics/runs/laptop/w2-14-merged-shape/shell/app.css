@@ -1,0 +1,17 @@
+.screen { position: absolute; inset: 0; overflow: hidden; font-size: 14px; }
+merged-shape { color: #1e2030; }
+.panel { position: absolute; box-sizing: border-box; padding: 20px; transition: transform 1s cubic-bezier(0.2, 0, 0, 1); }
+.plain .panel { background: #1e2030; }
+.bar { left: 0; top: 0; bottom: 0; width: 52px; padding: 16px 8px; }
+.ws { height: 36px; margin-bottom: 8px; border-radius: 18px; background: #363a4f; text-align: center; line-height: 36px; }
+.dash { left: 510px; top: 0; width: 900px; height: 400px; border-radius: 0 0 28px 28px; display: flex; gap: 16px; transform: translateY(-420px); }
+.card { flex: 1; padding: 16px; border-radius: 20px; background: #24273a; }
+.title { font-size: 18px; margin-bottom: 8px; }
+.row { display: flex; gap: 8px; height: 24px; align-items: center; }
+.dot { width: 12px; height: 12px; border-radius: 6px; background: #8aadf4; }
+.side { right: 0; bottom: 0; width: 420px; height: 560px; border-radius: 28px 0 0 0; transform: translateX(440px); }
+.note { height: 68px; margin-bottom: 14px; padding: 8px 14px; box-sizing: border-box; border-radius: 16px; background: #24273a; overflow: hidden; }
+.osd { right: 10px; top: 200px; width: 70px; height: 260px; border-radius: 28px; transform: translateX(100px); }
+.track { height: 220px; border-radius: 15px; background: #363a4f; }
+.fill { height: 60%; border-radius: 15px; background: #8aadf4; }
+.open .panel { transform: none; }

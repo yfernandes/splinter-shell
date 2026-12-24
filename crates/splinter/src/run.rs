@@ -29,6 +29,7 @@ use splinter_ui::{
     SurfaceSpec,
 };
 
+use crate::config::load::{Loaded, load_shell};
 use crate::config::{self, Config, paths::Env};
 use crate::reload;
 
@@ -53,18 +54,17 @@ fn fail(context: &str) -> impl FnOnce(String) -> RunError + '_ {
 
 /// Everything read from disk before connecting to Wayland.
 struct Prepared {
-    config: Config,
+    loaded: Loaded,
     app: AppConfig,
-    /// Warnings found while loading, logged once the subscriber exists.
-    warnings: Vec<String>,
 }
 
 /// Resolves `shell`, loads and merges its config layers and reads its bundle.
 fn prepare(env: &Env, shell: &OsStr) -> Result<Prepared, RunError> {
-    let (config, warnings) = load_config(env, shell)?;
+    let loaded = load_shell(env, shell).map_err(RunError)?;
+    let config = &loaded.config;
     let app = AppConfig {
-        bundle: read_bundle(&config)?,
-        fonts: read_fonts(&config)?,
+        bundle: read_bundle(config)?,
+        fonts: read_fonts(config)?,
         renderer: match config.renderer {
             config::Renderer::Cpu => splinter_ui::Renderer::Cpu,
             config::Renderer::Gpu => splinter_ui::Renderer::Gpu,
@@ -73,51 +73,7 @@ fn prepare(env: &Env, shell: &OsStr) -> Result<Prepared, RunError> {
         frame_stats: std::env::var_os("SPLINTER_FRAME_STATS").as_deref()
             == Some(std::ffi::OsStr::new("1")),
     };
-    Ok(Prepared {
-        config,
-        app,
-        warnings,
-    })
-}
-
-/// Resolves `shell` and loads, merges and validates its config layers, with the warnings found.
-/// Startup and reload both read the config this way.
-fn load_config(env: &Env, shell: &OsStr) -> Result<(Config, Vec<String>), RunError> {
-    let manifest_path =
-        config::paths::resolve_shell(env, shell).map_err(|e| RunError(e.to_string()))?;
-    let manifest =
-        config::load::load_manifest(&manifest_path).map_err(|e| RunError(e.to_string()))?;
-
-    let mut warnings = Vec::new();
-    let mut merged = manifest.clone();
-    if let Some(app_id) = manifest
-        .app_id
-        .as_deref()
-        .filter(|id| config::is_valid_app_id(id))
-        && let Some(user_path) = config::paths::user_config_path(env, app_id)
-    {
-        let user =
-            config::load::load_user_config(&user_path).map_err(|e| RunError(e.to_string()))?;
-        let result = config::merge::merge_user(manifest, user);
-        for name in &result.unknown_surfaces {
-            warnings.push(format!(
-                "{}: ignoring unknown surface `{name}`",
-                user_path.display()
-            ));
-        }
-        for name in &result.unknown_plugins {
-            warnings.push(format!(
-                "{}: ignoring unknown plugin `{name}`",
-                user_path.display()
-            ));
-        }
-        merged = result.config;
-    }
-    // The Lua layer (docs/config.md → Layering, step 4) arrives with W2-06.
-    let config = merged
-        .resolve()
-        .map_err(|e| RunError(format!("{}: {e}", manifest_path.display())))?;
-    Ok((config, warnings))
+    Ok(Prepared { loaded, app })
 }
 
 /// `shell.reload` and SIGHUP (`docs/config.md` → Reload): read every layer again and apply
@@ -126,7 +82,7 @@ struct ConfigReload {
     env: Env,
     shell: OsString,
     /// The running config.
-    config: Config,
+    running: Loaded,
     /// `shell.reload` requests waiting for an answer.
     requests: Rc<RefCell<VecDeque<RequestId>>>,
     /// SIGHUP arrived.
@@ -181,13 +137,13 @@ impl ConfigReload {
     }
 
     fn apply(&mut self, app: &mut App, broker: &mut Broker) -> Result<ReloadReply, String> {
-        let (new, warnings) = load_config(&self.env, &self.shell).map_err(|e| e.0)?;
-        for warning in &warnings {
+        let new = load_shell(&self.env, &self.shell)?;
+        for warning in &new.warnings {
             tracing::warn!("{warning}");
         }
-        let diff = reload::diff(&self.config, &new);
+        let diff = reload::diff(&self.running, &new);
         if !diff.surfaces.is_empty() {
-            let configs = surface_configs(&new);
+            let configs = surface_configs(&new.config);
             if !configs.iter().any(|surface| surface.enabled) {
                 return Err("the shell enables no surfaces".into());
             }
@@ -210,11 +166,13 @@ impl ConfigReload {
         if !diff.plugins.is_empty() {
             // The supervisor that applies this is Wave 2 (docs/plugins.md → Lifecycle).
             tracing::info!(
-                "config reload: plugins added {:?}, removed {:?}, changed {:?}; \
+                "config reload: plugins added {:?}, removed {:?}, replaced {:?}, \
+                 with new settings {:?}; \
                  not applied until the plugin supervisor exists",
                 diff.plugins.added,
                 diff.plugins.removed,
-                diff.plugins.changed
+                diff.plugins.replaced,
+                diff.plugins.settings
             );
         }
         if !diff.restart.is_empty() {
@@ -227,7 +185,7 @@ impl ConfigReload {
             tracing::info!("config reload: nothing changed");
         }
         let reply = diff.reply();
-        self.config = new;
+        self.running = new;
         Ok(reply)
     }
 }
@@ -355,13 +313,13 @@ fn declared_services(env: &Env, config: &Config) -> Vec<Service> {
 pub fn run(shell: &OsStr) -> Result<(), RunError> {
     let env = Env::from_process().map_err(|e| RunError(format!("reading the environment: {e}")))?;
     let Prepared {
-        config,
+        loaded,
         app: app_config,
-        warnings,
     } = prepare(&env, shell)?;
+    let config = loaded.config.clone();
     crate::log::init(config.log_level, &config.app_id);
     tracing::info!("starting");
-    for warning in &warnings {
+    for warning in &loaded.warnings {
         tracing::warn!("{warning}");
     }
 
@@ -394,7 +352,7 @@ pub fn run(shell: &OsStr) -> Result<(), RunError> {
     let mut config_reload = ConfigReload {
         env: env.clone(),
         shell: shell.to_owned(),
-        config: config.clone(),
+        running: loaded,
         requests: Rc::default(),
         signalled,
     };

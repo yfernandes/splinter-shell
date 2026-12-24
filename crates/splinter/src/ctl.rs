@@ -677,6 +677,7 @@ mod tests {
             xdg_runtime_dir: Some(dir.into()),
             xdg_cache_home: None,
             xdg_state_home: None,
+            xdg_data_home: None,
             home: None,
             cwd: PathBuf::from("/"),
         }

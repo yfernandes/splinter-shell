@@ -19,6 +19,7 @@ use super::events::{JsEvents, RecordedEvent, detail_object};
 use super::functions::install;
 use crate::crash::{Limits, OUT_OF_MEMORY, TIMED_OUT};
 use crate::input::Clock;
+use crate::merged_shape::MergedShapes;
 
 /// Stops a call into JS that runs past its deadline, through the runtime's interrupt handler.
 #[derive(Default)]
@@ -50,6 +51,7 @@ pub(super) struct HostState {
     pub bus: BusPort,
     /// A call ran past the time limit or out of memory: the context has to be rebuilt.
     pub fatal: RefCell<Option<String>>,
+    pub merged: RefCell<MergedShapes>,
 }
 
 impl HostState {
@@ -124,6 +126,7 @@ impl JsHost {
             closed: Cell::new(false),
             bus,
             fatal: RefCell::new(None),
+            merged: RefCell::default(),
         });
         ctx.with(|ctx| install(&ctx, &state))
             .map_err(|e| format!("installing host functions: {e}"))?;

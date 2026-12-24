@@ -1,0 +1,1 @@
+{"v":1,"type":"reject","payload":{"code":"unavailable","message":"required capabilities are not available","caps":["shell.outputs"]}}

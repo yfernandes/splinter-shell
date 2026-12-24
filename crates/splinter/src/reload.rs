@@ -1,18 +1,19 @@
 //! Config reload (`docs/config.md` → Reload): what changed between the running config and the
 //! one just read from disk.
 //!
-//! Pure: [`diff`] compares two resolved configs, and the run loop applies the result. `[settings]`
+//! Pure: [`diff`] compares two loaded configs, and the run loop applies the result. `[settings]`
 //! goes out on `config.settings`, changed surfaces are recreated while the others keep their
-//! pages, and the plugin diff waits for the supervisor (Wave 2). Keys read only at startup, such
+//! pages, and the plugin diff waits for the supervisor (W2-10). Keys read only at startup, such
 //! as `ui` or `renderer`, are listed so the caller can say a restart is needed.
 
 use std::collections::BTreeMap;
 
 use splinter_ipc::schema::shell::ReloadReply;
 
-use crate::config::Config;
+use crate::config::load::Loaded;
+use crate::config::packages::{PluginLaunch, PluginPlan};
 
-/// Names added, removed or changed in a `[surfaces.*]` or `[plugins.*]` map.
+/// Names added, removed or changed in a `[surfaces.*]` map.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct NameDiff {
     pub added: Vec<String>,
@@ -56,13 +57,66 @@ impl NameDiff {
     }
 }
 
+/// Aliases of the running plugins that differ in the new plan, each in one list and sorted.
+/// Plugins that aren't listed keep running.
+///
+/// Package ids are unique within a plan but can move between aliases, so stop everything in
+/// `removed` and `replaced` before starting `added` and `replaced`.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct PluginDiff {
+    /// Start: new or newly enabled.
+    pub added: Vec<String>,
+    /// Stop: gone or disabled.
+    pub removed: Vec<String>,
+    /// Stop, then start: something other than the settings changed.
+    pub replaced: Vec<String>,
+    /// Keep the instance and update its `plugin.<id>.config`.
+    pub settings: Vec<String>,
+}
+
+impl PluginDiff {
+    fn of(old: &PluginPlan, new: &PluginPlan) -> Self {
+        let names = NameDiff::of(old, new);
+        let (settings, replaced) = names.changed.into_iter().partition(|alias| {
+            let with_new_settings = PluginLaunch {
+                settings: new[alias].settings.clone(),
+                ..old[alias].clone()
+            };
+            with_new_settings == new[alias]
+        });
+        Self {
+            added: names.added,
+            removed: names.removed,
+            replaced,
+            settings,
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// Every alias that differs, sorted.
+    pub fn all(&self) -> Vec<String> {
+        let mut all = [
+            self.added.as_slice(),
+            &self.removed,
+            &self.replaced,
+            &self.settings,
+        ]
+        .concat();
+        all.sort();
+        all
+    }
+}
+
 /// What a reload has to apply.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct Diff {
     /// The new `[settings]`, if they changed.
     pub settings: Option<serde_json::Map<String, serde_json::Value>>,
     pub surfaces: NameDiff,
-    pub plugins: NameDiff,
+    pub plugins: PluginDiff,
     /// Top-level keys that changed but are only read at startup.
     pub restart: Vec<&'static str>,
 }
@@ -87,7 +141,9 @@ impl Diff {
 }
 
 /// What changed from `old` to `new`.
-pub fn diff(old: &Config, new: &Config) -> Diff {
+pub fn diff(old: &Loaded, new: &Loaded) -> Diff {
+    let plugins = PluginDiff::of(&old.plugins, &new.plugins);
+    let (old, new) = (&old.config, &new.config);
     let mut restart = Vec::new();
     let mut check = |key: &'static str, same: bool| {
         if !same {
@@ -104,7 +160,7 @@ pub fn diff(old: &Config, new: &Config) -> Diff {
     Diff {
         settings: (old.settings != new.settings).then(|| new.settings.clone()),
         surfaces: NameDiff::of(&old.surfaces, &new.surfaces),
-        plugins: NameDiff::of(&old.plugins, &new.plugins),
+        plugins,
         restart,
     }
 }
@@ -114,10 +170,11 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::config::{PartialConfig, Plugin};
+    use crate::config::PartialConfig;
+    use crate::config::packages::fixture::{HELLO, Shell};
 
     /// A resolved config from TOML.
-    fn config(toml: &str) -> Config {
+    fn config(toml: &str) -> Loaded {
         let base = r#"
             app_id = "test"
             ui = "ui.js"
@@ -132,7 +189,11 @@ mod tests {
         let mut partial: PartialConfig = toml::from_str(base).unwrap();
         let extra: PartialConfig = toml::from_str(toml).unwrap();
         partial = crate::config::merge::merge(partial, extra);
-        partial.resolve().unwrap()
+        Loaded {
+            config: partial.resolve().unwrap(),
+            plugins: PluginPlan::new(),
+            warnings: vec![],
+        }
     }
 
     #[test]
@@ -169,10 +230,10 @@ mod tests {
     fn surfaces_added_and_removed() {
         let old = config("");
         let mut new = old.clone();
-        new.surfaces.remove("bar");
-        let mut osd = old.surfaces["dock"].clone();
+        new.config.surfaces.remove("bar");
+        let mut osd = old.config.surfaces["dock"].clone();
         osd.layer = crate::config::Layer::Overlay;
-        new.surfaces.insert("osd".into(), osd);
+        new.config.surfaces.insert("osd".into(), osd);
         let d = diff(&old, &new);
         assert_eq!(d.surfaces.added, ["osd"]);
         assert_eq!(d.surfaces.removed, ["bar"]);
@@ -186,42 +247,125 @@ mod tests {
         assert_eq!(d.surfaces.changed, ["bar"]);
     }
 
+    /// `[plugins.<name>]` running `plugins/<name>`, then `extra` in the same table.
+    fn plugin(name: &str, extra: &str) -> String {
+        format!("[plugins.{name}]\npackage = \"plugins/{name}\"\n{extra}\n")
+    }
+
+    /// A shell with the packages `a`, `b` and `c`.
+    fn shell(name: &str) -> Shell {
+        let shell = Shell::new(name);
+        for name in ["a", "b", "c"] {
+            shell.package(
+                name,
+                &HELLO.replace("example/hello", &format!("test/{name}")),
+            );
+        }
+        shell
+    }
+
     #[test]
-    fn plugins_are_diffed() {
-        let plugin = |cmd: &str| Plugin {
-            enabled: true,
-            command: vec![cmd.into()],
-            events: vec![],
-            commands: vec![],
-            subscribe: vec![],
-            restart_on_exit: true,
+    fn plugins_added_removed_replaced_and_settings_only() {
+        let shell = shell("reload-diff");
+        shell.package("d", &HELLO.replace("example/hello", "test/d"));
+        let load = |parts: &[String]| {
+            shell.manifest(&parts.concat());
+            shell.load().unwrap()
         };
-        let mut old = config("");
-        old.plugins.insert("a".into(), plugin("a"));
-        old.plugins.insert("b".into(), plugin("b"));
-        let mut new = old.clone();
-        new.plugins.insert("b".into(), plugin("b2"));
-        new.plugins.remove("a");
-        new.plugins.insert("c".into(), plugin("c"));
+        let old = load(&[plugin("a", ""), plugin("b", ""), plugin("d", "")]);
+        assert!(diff(&old, &old.clone()).is_empty());
+
+        let new_b = HELLO.replace("example/hello", "test/b")
+            + "[[provides]]\n\
+             capability = \"test.b@1\"\nvisibility = \"public\"\nstate = [\"x\"]\n";
+        shell.package("b", &new_b);
+        let new = load(&[
+            plugin("b", "settings = { greeting = \"yo\" }"),
+            plugin("c", ""),
+            plugin("d", "settings = { greeting = \"yo\" }"),
+        ]);
         let d = diff(&old, &new);
         assert_eq!(
             d.plugins,
-            NameDiff {
+            PluginDiff {
                 added: vec!["c".into()],
                 removed: vec!["a".into()],
-                changed: vec!["b".into()],
+                // Its settings changed too, which the replacement covers.
+                replaced: vec!["b".into()],
+                settings: vec!["d".into()],
             }
         );
-        assert!(d.surfaces.is_empty());
+        assert_eq!(d.reply().plugins, ["a", "b", "c", "d"]);
+        assert!(d.surfaces.is_empty() && d.settings.is_none());
+    }
+
+    #[test]
+    fn enabling_and_disabling_start_and_stop() {
+        let shell = shell("reload-enable");
+        shell.manifest(&plugin("a", ""));
+        let on = shell.load().unwrap();
+        shell.manifest(&plugin("a", "enabled = false"));
+        let off = shell.load().unwrap();
+        assert_eq!(diff(&on, &off).plugins.removed, ["a"]);
+        assert_eq!(diff(&off, &on).plugins.added, ["a"]);
+    }
+
+    #[test]
+    fn a_new_default_is_a_settings_change() {
+        let shell = shell("reload-default");
+        shell.manifest(&plugin("a", ""));
+        let old = shell.load().unwrap();
+        let manifest = HELLO.replace("example/hello", "test/a");
+        shell.package("a", &manifest.replace("\"hi\"", "\"hey\""));
+        let d = diff(&old, &shell.load().unwrap());
+        assert_eq!(d.plugins.settings, ["a"]);
+        assert!(d.plugins.replaced.is_empty());
+    }
+
+    #[test]
+    fn an_invalid_replacement_keeps_the_running_config() {
+        let shell = shell("reload-invalid");
+        shell.manifest(&plugin("a", ""));
+        let running = shell.load().unwrap();
+
+        // `[settings]` changes too, but one bad package fails the load, so there is no diff to
+        // apply and nothing half-applied.
+        let good = HELLO.replace("example/hello", "test/a");
+        shell.manifest(&(plugin("a", "") + "[settings]\ntheme = \"light\"\n"));
+        shell.package("a", &good.replace("\"exec\"", "\"luau@1\""));
+        let err = shell.load().unwrap_err();
+        assert!(err.contains("`luau@1` is not supported"), "{err}");
+
+        shell.package("a", &good);
+        let d = diff(&running, &shell.load().unwrap());
+        assert!(d.settings.is_some() && d.plugins.is_empty());
+    }
+
+    #[test]
+    fn plugin_settings_never_show_in_the_diff_or_reply() {
+        let marker = "s3cr3t-marker";
+        let shell = shell("reload-private");
+        shell.manifest(&plugin("a", ""));
+        let old = shell.load().unwrap();
+        shell.manifest(&plugin(
+            "a",
+            &format!("settings = {{ greeting = \"{marker}\" }}"),
+        ));
+        let d = diff(&old, &shell.load().unwrap());
+        assert_eq!(d.plugins.settings, ["a"]);
+        // `None`, so `config.settings` isn't published at all.
+        assert_eq!(d.settings, None);
+        let reply = serde_json::to_string(&d.reply()).unwrap();
+        assert!(!format!("{d:?} {reply}").contains(marker));
     }
 
     #[test]
     fn startup_keys_need_a_restart() {
         let old = config("");
         let mut new = old.clone();
-        new.ui = "other.js".into();
-        new.css = vec!["x.css".into()];
-        new.renderer = match old.renderer {
+        new.config.ui = "other.js".into();
+        new.config.css = vec!["x.css".into()];
+        new.config.renderer = match old.config.renderer {
             crate::config::Renderer::Cpu => crate::config::Renderer::Gpu,
             crate::config::Renderer::Gpu => crate::config::Renderer::Cpu,
         };

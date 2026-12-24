@@ -13,6 +13,7 @@ pub mod icons;
 pub mod mpris;
 pub mod network;
 pub mod notifications;
+mod outbox;
 pub mod power;
 pub mod runtime;
 pub mod session;

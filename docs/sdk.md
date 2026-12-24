@@ -13,7 +13,7 @@ version. Don't split further without a reason like that.
 
 | Import                         | Contents                                                                                         | Source today                                       |
 | ------------------------------ | ------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
-| `@splinter-shell/sdk`          | `IpcClient`, `Store`, `store()`, generated channel types                                         | zig-shell `sdk/lib/`                               |
+| `@splinter-shell/sdk`          | `IpcClient`, `Store`, `store()`, `plugin()`, generated channel types                             | zig-shell `sdk/lib/`                               |
 | `@splinter-shell/sdk/fixtures` | typed fixture payloads for mock mode                                                             | zig-shell `sdk/fixtures/`                          |
 | `@splinter-shell/sdk/dom`      | host env: timers, `requestAnimationFrame`, `performance.now`, `window` listeners, element facade | blitz-spike `js/src/host-env.ts`, `host.d.ts`      |
 | `@splinter-shell/svelte`       | Svelte custom renderer; the Vite preset is at `/vite`                                            | blitz-spike `js/src/renderer.ts`, `vite.config.ts` |
@@ -46,12 +46,44 @@ const ws = store(ipc, 'hyprland.workspaces'); ws.on(v => ...); ws.get(); ws.disp
   - Set the `ts-rs` large integer type to `number`: the default is `bigint`, but payloads arrive
     through `JSON.parse`.
 
-### Plugin clients (Wave 2)
+### Plugin clients
 
-Keep native subscriptions and generated channel types intact. The planned
-[frontend bridge](plugins.md#mapping-to-the-typed-bus) distinguishes retained state,
-transient listeners and command replies. Dispose watches with the surface. Fixtures
-must cover absence, restart and late subscription without replaying transient events.
+`plugin(ipc, alias)` reaches the public exports of the plugin configured under `alias`:
+
+```ts
+const hello = plugin(ipc, 'hello');
+hello.watch<string>('greeting', (v) => { /* undefined: no value; null: the value is null */ });
+const status = hello.state<Status>('status'); status.on(v => ...); status.get(); status.dispose();
+hello.on<{ path: string }>('saved', (e) => { /* only events from now on */ });
+hello.status((s) => { /* s?.state: 'running', 'crashed', ... */ });
+const reply = await hello.call<Reply>('greet', { name: 'Ana' }, { timeoutMs: 10_000 });
+hello.dispose();
+```
+
+- **State** is retained: a watch gets the current value at once and goes on across restarts of the
+  service. `undefined` means absent, so unknown: don't render it as off, zero or empty.
+- **Events** are never replayed. If a surface falls more than 1024 events behind, the oldest are
+  dropped and it gets `bus.dropped` with the `count`. Listen with
+  `ipc.subscribe('bus.dropped', ({ count }) => ...)`. State and commands are never dropped.
+- **Calls** reject with a `PluginError`. `code` is the plugin protocol's (`denied`, `conflict`,
+  `timeout`, ...). The plugin's own text is in `detail` and not in `message`, because it can be
+  sensitive and an uncaught error ends up in the log. `unavailable` covers a command that isn't
+  running, declared or public. The default timeout is 5 s; the host's own limit is 30 s.
+- **Access** is to public exports only. There is no API to write state, emit events or handle
+  commands, and the host refuses it too.
+- **Keys** in any case work. One that isn't a valid channel, such as `Timer.State`, costs one
+  request (`plugins.resolve`) the first time.
+- A refused subscription is a warning in the log, without the key. It isn't retried.
+- Everything stops with the surface, or earlier with `dispose()` or the returned function.
+- Payload types are what the author says they are (`watch<T>`): plugins don't describe them yet.
+- In mock mode state never arrives and calls fail as `unavailable`.
+
+`command()` rejects with an `IpcError`, whose `code` is the bus's error code, `timeout`, `disposed`
+or `mock`. Its message is the same as before.
+
+The channels underneath, for `ctl` and Lua, are in
+[Mapping to the typed bus](plugins.md#mapping-to-the-typed-bus). `ext.*` and `bus.service.*` payloads
+arrive there as `{"present":true,"value":...}` or `{"present":false}`.
 
 ### Shell entry contract
 
@@ -90,6 +122,11 @@ shipped. The full list is blitz-spike `js/src/host.d.ts`; in short:
 
 Rust owns the tree; JS holds node ids. Mutations call straight into Rust; batch into one call
 per frame only if profiling asks for it.
+
+### Elements Splinter adds
+
+`<merged-shape>` fills the merged outline of a set of panels and follows them (D-12). Attributes and
+rules: [`packages/sdk/README.md`](../packages/sdk/README.md#merged-shape).
 
 ### What authors give up (Blitz + custom renderer)
 
