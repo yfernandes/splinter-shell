@@ -943,6 +943,11 @@ key: string,
 label: string, };
 
 /**
+ * Arguments for `notifications.clear`: none.
+ */
+export type NotificationClearArgs = Record<symbol, never>;
+
+/**
  * Arguments for `notifications.close`.
  */
 export type NotificationCloseArgs = { 
@@ -965,7 +970,7 @@ id: number,
 reason: string, };
 
 /**
- * Reply for `notifications.invoke` and `notifications.close`.
+ * Reply for `notifications.invoke`, `.close`, `.set_dnd` and `.clear`.
  */
 export type NotificationCommandReply = { 
 /**
@@ -976,6 +981,18 @@ ok: boolean,
  * Error message when `ok` is `false`.
  */
 error?: string | null, };
+
+/**
+ * Do-not-disturb flag published on `notifications.dnd`.
+ *
+ * The service only keeps the flag. It does not hold back `notifications.posted`; the shell
+ * decides what to show while it is set.
+ */
+export type NotificationDnd = { 
+/**
+ * Whether do not disturb is on.
+ */
+enabled: boolean, };
 
 /**
  * Image attachment metadata for a desktop notification.
@@ -1055,6 +1072,15 @@ image?: NotificationImage | null,
  * Expiration timeout in milliseconds (`-1` for server default, `0` for never).
  */
 expire_timeout_ms: number, };
+
+/**
+ * Arguments for `notifications.set_dnd`.
+ */
+export type NotificationSetDndArgs = { 
+/**
+ * The new value of the flag.
+ */
+enabled: boolean, };
 
 /**
  * Standard `{ "ok": bool }` command reply for shell surface operations.
@@ -1538,6 +1564,7 @@ export type EventPayloads = {
   'network.state': NetworkState;
   'network.wifi.aps': NetworkWifiApList;
   'notifications.closed': NotificationClosed;
+  'notifications.dnd': NotificationDnd;
   'notifications.posted': NotificationPosted;
   'power.battery': PowerBattery;
   'power.profile': PowerProfile;
@@ -1574,8 +1601,10 @@ export type CommandArgs = {
   'media.seek': MediaSeekArgs;
   'media.set_active': MediaSetActiveArgs;
   'network.scan': NetworkScanArgs;
+  'notifications.clear': NotificationClearArgs;
   'notifications.close': NotificationCloseArgs;
   'notifications.invoke': NotificationInvokeArgs;
+  'notifications.set_dnd': NotificationSetDndArgs;
   'power.profile.set': PowerProfileSetArgs;
   'shell.reload': ReloadArgs;
   'shell.surface.claim_edge': ClaimEdgeArgs;
@@ -1614,8 +1643,10 @@ export type CommandReplies = {
   'media.seek': OkReply;
   'media.set_active': OkReply;
   'network.scan': NetworkCommandReply;
+  'notifications.clear': NotificationCommandReply;
   'notifications.close': NotificationCommandReply;
   'notifications.invoke': NotificationCommandReply;
+  'notifications.set_dnd': NotificationCommandReply;
   'power.profile.set': PowerProfileSetReply;
   'shell.reload': ReloadReply;
   'shell.surface.claim_edge': OkReply;

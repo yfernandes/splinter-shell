@@ -203,6 +203,7 @@ export const fixtures: Partial<EventPayloads> = {
     id: 41,
     reason: 'expired',
   },
+  'notifications.dnd': { enabled: false },
   'tray.items': {
     items: [
       {

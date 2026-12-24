@@ -1,8 +1,8 @@
 //! Desktop notifications: the `org.freedesktop.Notifications` server.
 //!
 //! Channels: `notifications.posted` and `.closed` (ephemeral: they say what happened and are not
-//! replayed, and a crash publishes nothing on them), and the commands `notifications.invoke` and
-//! `.close`.
+//! replayed, and a crash publishes nothing on them), the state `notifications.dnd`, and the
+//! commands `notifications.invoke`, `.close`, `.set_dnd` and `.clear`.
 //!
 //! - [`server`]: the zbus object. It decodes and caps what apps send, and forwards.
 //! - [`reducer`]: the store, ids, replacement and deadlines. Pure, and tested.
@@ -33,6 +33,25 @@
 //! name is lost later, open notifications are closed as `undefined` and the service stays alive,
 //! back in the queue.
 //!
+//! **Do not disturb** is a flag the shell sets with `notifications.set_dnd` and reads from the
+//! cached `notifications.dnd`. It is published when it changes, and the service does nothing else
+//! with it: `notifications.posted` is still published, and the notification is still stored, timed
+//! out and answered as usual. What to show while it is set is the shell's choice (it may want to
+//! keep a count, or let critical ones through). The flag is the shell's own, so it works whether
+//! or not this shell owns the bus name. It lives in [`reducer::DndFlag`], handed to the service
+//! when it is declared: a config reload does not touch services at all, and a run restarted after a
+//! lost bus finds the value as it was. A restart of the process starts with it off. While the run
+//! is down the channel carries the unavailable payload (`enabled: false`), and the real value is
+//! published again when the run has its bus connection back.
+//!
+//! **Clear** (`notifications.clear`) closes every open notification as `dismissed`, in id order:
+//! one `notifications.closed` each (behind any notification still waiting for its picture, so
+//! `posted` comes first), and one `NotificationClosed` signal each, to its sender only. The
+//! signals go out concurrently, one task per sender (a sender with several gets them in id
+//! order), all within one [`SIGNAL_TIMEOUT`]: a stuck client loses its own signals and delays
+//! nobody else, and the whole command takes at most that long. Like `.close`, it answers
+//! `ok: false` when another daemon owns the name (nothing is open then); clearing nothing is `ok`.
+//!
 //! **Signals** (`NotificationClosed`, `ActionInvoked`) go to the unique name of the app that sent
 //! the notification, never broadcast. A replacing `Notify` makes its sender the new recipient.
 //!
@@ -44,13 +63,15 @@ pub mod server;
 
 use std::collections::{HashMap, VecDeque};
 use std::future::pending;
+use std::hash::Hash;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use futures_lite::StreamExt;
 use splinter_ipc::schema::notifications::{
-    NotificationCloseArgs, NotificationClosed, NotificationCommandReply, NotificationImage,
-    NotificationInvokeArgs, NotificationPosted,
+    NotificationClearArgs, NotificationCloseArgs, NotificationClosed, NotificationCommandReply,
+    NotificationDnd, NotificationImage, NotificationInvokeArgs, NotificationPosted,
+    NotificationSetDndArgs,
 };
 use tokio::sync::mpsc;
 use tokio::task::JoinSet;
@@ -63,13 +84,16 @@ use crate::ctx::{Command, Commands, ServiceCtx, ServiceResult};
 use crate::icons::IconResolver;
 use crate::icons::pixmap::{self, ImageData};
 use crate::runtime::{Backoff, Service};
-use reducer::{CloseReason, NotificationStore};
+use reducer::{CloseReason, DndFlag, NotificationStore};
 use server::{Candidate, Parsed, Request, Server};
 
 const POSTED: &str = "notifications.posted";
 const CLOSED: &str = "notifications.closed";
 const INVOKE: &str = "notifications.invoke";
 const CLOSE: &str = "notifications.close";
+const DND: &str = "notifications.dnd";
+const SET_DND: &str = "notifications.set_dnd";
+const CLEAR: &str = "notifications.clear";
 
 /// Most notifications waiting for their picture at once.
 pub const MAX_PENDING: usize = 16;
@@ -83,18 +107,23 @@ const SIGNAL_TIMEOUT: Duration = Duration::from_secs(2);
 /// Size asked of the icon theme for an application icon or an `image-path` name.
 const ICON_SIZE: u16 = 64;
 
-/// Declares the service: two ephemeral channels and two commands.
+/// Declares the service: two ephemeral channels, the `dnd` state and four commands.
 ///
 /// `cache_dir` is where images are written, as `<cache_dir>/pixmaps/`. Without it, `image-data`
 /// hints are left out; icons and paths still work.
 pub fn service(cache_dir: Option<PathBuf>) -> Service {
+    // Outside the run, so that a restarted run keeps the value.
+    let dnd = DndFlag::default();
     Service::new("notifications", move |ctx, commands| {
-        run(ctx, commands, cache_dir.clone())
+        run(ctx, commands, cache_dir.clone(), dnd.clone())
     })
     .ephemeral(POSTED)
     .ephemeral(CLOSED)
+    .event(DND, &NotificationDnd { enabled: false })
     .command(INVOKE)
     .command(CLOSE)
+    .command(SET_DND)
+    .command(CLEAR)
     // Only a lost session bus ends the run; another daemon owning the name is handled inside.
     .restart(Backoff::default())
 }
@@ -237,7 +266,12 @@ struct Done {
     looked: Looked,
 }
 
-async fn run(ctx: ServiceCtx, mut commands: Commands, cache_dir: Option<PathBuf>) -> ServiceResult {
+async fn run(
+    ctx: ServiceCtx,
+    mut commands: Commands,
+    cache_dir: Option<PathBuf>,
+    dnd: DndFlag,
+) -> ServiceResult {
     // Reads the GTK settings files.
     let resolver = tokio::task::spawn_blocking(IconResolver::from_system).await?;
     let (tx, mut requests) = mpsc::channel(server::QUEUE);
@@ -247,6 +281,9 @@ async fn run(ctx: ServiceCtx, mut commands: Commands, cache_dir: Option<PathBuf>
         .build()
         .await?;
     let dbus = DBusProxy::new(&conn).await?;
+    // Only once the bus is there: a run that fails to connect would otherwise flash the flag on
+    // and off at every retry. Dropped if the value is unchanged.
+    ctx.publish(DND, &dnd.snapshot());
     // Before the request, so that neither signal can be missed.
     let mut acquired = dbus
         .receive_name_acquired_with_args(&[(0, server::NAME)])
@@ -266,6 +303,7 @@ async fn run(ctx: ServiceCtx, mut commands: Commands, cache_dir: Option<PathBuf>
         resolver,
         cache_dir,
         looks: JoinSet::new(),
+        dnd,
     };
 
     // Not REPLACE_EXISTING: whoever has the name keeps it. Queued, so that it comes to us when
@@ -363,6 +401,7 @@ struct Core {
     resolver: IconResolver,
     cache_dir: Option<PathBuf>,
     looks: JoinSet<Done>,
+    dnd: DndFlag,
 }
 
 impl Core {
@@ -548,6 +587,20 @@ impl Core {
                 };
                 self.ctx.reply(command, &reply);
             }
+            SET_DND => {
+                let reply = match command.args::<NotificationSetDndArgs>() {
+                    Ok(args) => self.set_dnd(args),
+                    Err(err) => return self.ctx.fail(command, err),
+                };
+                self.ctx.reply(command, &reply);
+            }
+            CLEAR => {
+                let reply = match command.args::<NotificationClearArgs>() {
+                    Ok(NotificationClearArgs {}) => self.clear().await,
+                    Err(err) => return self.ctx.fail(command, err),
+                };
+                self.ctx.reply(command, &reply);
+            }
             other => {
                 tracing::error!("notifications was given the command '{other}'");
                 // Dropping it answers with an error.
@@ -578,6 +631,52 @@ impl Core {
         }
     }
 
+    /// `notifications.set_dnd`: works without the bus name, as the flag is the shell's own.
+    fn set_dnd(&mut self, args: NotificationSetDndArgs) -> NotificationCommandReply {
+        if let Some(changed) = self.dnd.set(args.enabled) {
+            self.ctx.publish(DND, &changed);
+        }
+        ok()
+    }
+
+    /// `notifications.clear`: the user dismissed everything.
+    async fn clear(&mut self) -> NotificationCommandReply {
+        if !self.owned {
+            return not_serving();
+        }
+        let mut told = Vec::new();
+        for closed in self.store.clear(CloseReason::Dismissed) {
+            told.push((closed.id, self.senders.remove(&closed.id).flatten()));
+            self.outbox.push_closed(closed);
+        }
+        self.flush();
+        self.signal_all(by_sender(told), CloseReason::Dismissed)
+            .await;
+        ok()
+    }
+
+    /// Sends `NotificationClosed` to every sender at once, each in its own task and the whole
+    /// batch under one [`SIGNAL_TIMEOUT`], so that one stuck client doesn't delay the rest.
+    async fn signal_all(&self, batches: Vec<(OwnedUniqueName, Vec<u32>)>, reason: CloseReason) {
+        let mut sending = JoinSet::new();
+        for (to, ids) in batches {
+            let conn = self.conn.clone();
+            sending.spawn_local(async move {
+                for id in ids {
+                    if let Err(err) = server::emit_closed(&conn, &to, id, reason.code()).await {
+                        tracing::warn!("sending NotificationClosed to {to}: {err}");
+                        break;
+                    }
+                }
+            });
+        }
+        let all = async { while sending.join_next().await.is_some() {} };
+        if timeout(SIGNAL_TIMEOUT, all).await.is_err() {
+            tracing::warn!("sending NotificationClosed timed out for some clients");
+            // Dropping the set cancels what is left.
+        }
+    }
+
     /// `notifications.close`: the user dismissed it.
     async fn dismiss(&mut self, args: NotificationCloseArgs) -> NotificationCommandReply {
         if !self.owned {
@@ -589,6 +688,20 @@ impl Core {
         self.close(args.id, CloseReason::Dismissed).await;
         ok()
     }
+}
+
+/// Groups ids by who is to be told, senders in order of first appearance and ids in the order
+/// given. Ids without a known sender are left out.
+fn by_sender<K: Eq + Hash + Clone>(ids: Vec<(u32, Option<K>)>) -> Vec<(K, Vec<u32>)> {
+    let mut groups: Vec<(K, Vec<u32>)> = Vec::new();
+    for (id, sender) in ids {
+        let Some(sender) = sender else { continue };
+        match groups.iter_mut().find(|(key, _)| *key == sender) {
+            Some((_, list)) => list.push(id),
+            None => groups.push((sender, vec![id])),
+        }
+    }
+    groups
 }
 
 fn log_signal(name: &str, sent: Result<zbus::Result<()>, tokio::time::error::Elapsed>) {
@@ -681,6 +794,34 @@ mod tests {
         assert!(outbox.take_ready().is_empty());
         outbox.finish(ticket, |_| {});
         assert_eq!(ids(&outbox.take_ready()), [('p', 7), ('c', 7)]);
+    }
+
+    #[test]
+    fn a_batch_of_closings_waits_behind_a_notification_that_waits() {
+        let mut outbox = Outbox::default();
+        let ticket = outbox.push_posted(posted(1), false);
+        outbox.push_posted(posted(2), true);
+        for id in [1, 2] {
+            outbox.push_closed(closed(id));
+        }
+        assert!(outbox.take_ready().is_empty());
+        outbox.finish(ticket, |_| {});
+        assert_eq!(
+            ids(&outbox.take_ready()),
+            [('p', 1), ('p', 2), ('c', 1), ('c', 2)]
+        );
+    }
+
+    #[test]
+    fn signals_are_grouped_by_sender_in_id_order() {
+        let groups = by_sender(vec![
+            (1, Some(":1.5")),
+            (2, Some(":1.9")),
+            (3, None),
+            (4, Some(":1.5")),
+        ]);
+        assert_eq!(groups, [(":1.5", vec![1, 4]), (":1.9", vec![2])]);
+        assert!(by_sender::<&str>(Vec::new()).is_empty());
     }
 
     #[test]
