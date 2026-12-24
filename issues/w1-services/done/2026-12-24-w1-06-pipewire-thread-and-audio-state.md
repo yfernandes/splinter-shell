@@ -1,14 +1,14 @@
 ---
 id: w1-06-pipewire-thread-and-audio-state
 title: W1-06 PipeWire thread and audio state
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w1-services, c3, live-session, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -79,6 +79,9 @@ Owns: `audio.sinks`, `audio.sources`, `audio.default`, `audio.sink.default`
 
 ### Commits
 
+- `b011fb4e57a4` feat(w1-06): follow PipeWire sinks, sources and defaults
+<!-- docket:commit hash=b011fb4e57a4100d07a48a9583e385dc2ac40356 -->
+
 ### Implementation Notes
 
 #### 2026-12-21 19:26 UTC — comment — human
@@ -103,5 +106,8 @@ Also edits crates/splinter/src/run.rs (registration). Listeners only queue event
 
 - 2026-12-24T00:57:50.966Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T00:57:50.966Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->

@@ -12,7 +12,6 @@ Canonical tracker for planning and execution state.
 ### Deferred
 
 ## Agent Queue
-- [-] [W1-06 PipeWire thread and audio state](issues/w1-services/w1-06-pipewire-thread-and-audio-state.md) (id:w1-06-pipewire-thread-and-audio-state) — claude since 2026-12-24
 - [-] [W1-11 Power service](issues/w1-services/w1-11-power-service.md) (id:w1-11-power-service) — claude since 2026-12-24
 
 ## Issue Scratchpad
