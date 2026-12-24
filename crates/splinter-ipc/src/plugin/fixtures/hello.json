@@ -1,0 +1,1 @@
+{"v":1,"type":"hello","payload":{"plugin":"noctalia/screen_recorder","spec":1,"requires":["system.exec@1","shell.notify@1","shell.outputs@1"],"optional":["system.clipboard@1","system.open@1"]}}

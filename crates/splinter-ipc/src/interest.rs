@@ -8,8 +8,8 @@
 //!
 //! Patterns expand against the exact channel names in the static schema ([`schema::events`]).
 //! Shell-defined `ui.<key>` channels can be subscribed to but are not counted: the shell sets
-//! them, so no service has work to start or stop. `ext.*` is not in the schema yet, and the
-//! broker rejects it.
+//! them, so no service has work to start or stop. Plugin channels (`ext.<alias>.<key>`) are
+//! declared at run time (`Broker::declare_channel`) and counted like built-in ones.
 //!
 //! [`Interest`] is pure. The broker diffs a client's covered channels before and after each
 //! change and records [`Transition`]s in channel order; the caller drains them with
@@ -54,8 +54,18 @@ impl Interest {
 
     /// Returns the known event channels covered by any of `patterns`.
     pub fn covered(patterns: &BTreeSet<String>) -> BTreeSet<String> {
+        Self::covered_with(patterns, std::iter::empty())
+    }
+
+    /// Like [`covered`](Self::covered), also expanding against `declared`: the exact dynamic
+    /// channels (`ext.<alias>.<key>`) that plugins export, which are not in the static schema.
+    pub fn covered_with<'a>(
+        patterns: &BTreeSet<String>,
+        declared: impl Iterator<Item = &'a String>,
+    ) -> BTreeSet<String> {
         schema::events()
             .map(|spec| spec.channel)
+            .chain(declared.map(String::as_str))
             .filter(|channel| patterns.iter().any(|pattern| matches(pattern, channel)))
             .map(str::to_owned)
             .collect()
