@@ -286,6 +286,8 @@ async fn run(ctx: ServiceCtx, mut commands: Commands) -> ServiceResult {
             hub.appear(&name, owner);
         }
     }
+    // Without a player nothing has been published yet, and "none" is a state too.
+    hub.publish();
 
     let mut calls = JoinSet::new();
     let mut watched = false;
