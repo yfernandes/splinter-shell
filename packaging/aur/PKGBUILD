@@ -1,0 +1,74 @@
+# Maintainer: Yago F. <set the AUR maintainer line before the first upload>
+pkgname=splinter-shell
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Wayland shell daemon: Blitz-rendered HTML/CSS surfaces, TypeScript/Lua scripting and system services'
+arch=('x86_64')
+url='https://github.com/yfernandes/splinter-shell'
+# Waits for the owner's licence decision (open); no licence file is shipped until then.
+license=()
+depends=(
+  'fontconfig'   # linked (libfontconfig.so.1)
+  'gcc-libs'     # linked (libgcc_s.so.1)
+  'glibc'        # linked
+  'libpipewire'  # linked (libpipewire-0.3.so.0): audio service
+  'libxkbcommon' # linked (libxkbcommon.so.0)
+  'mesa'         # linked (libgbm.so.1)
+  'pam'          # linked (libpam.so.0): auth service and lock screen
+  'wayland'      # dlopen("libwayland-client.so.0") at start-up
+)
+makedepends=(
+  'cargo'
+  'clang'  # bindgen for pam-sys and pipewire-sys
+  'pkgconf'
+)
+optdepends=(
+  'bluez: Bluetooth state and control (bluetooth service, org.bluez D-Bus)'
+  'hyprland: workspace, window and keyboard events (hyprland service, Hyprland IPC socket)'
+  'libglvnd: libEGL for the GPU renderer (renderer = "gpu"; the default "cpu" needs neither this nor a Vulkan stack)'
+  'networkmanager: network state (network service, org.freedesktop.NetworkManager D-Bus)'
+  'polkit: polkit agent (polkit service runs /usr/lib/polkit-1/polkit-agent-helper-1)'
+  'power-profiles-daemon: power profiles (power service, org.freedesktop.UPower.PowerProfiles D-Bus)'
+  'systemd: logind for brightness writes and session control (brightness and session services, org.freedesktop.login1 D-Bus)'
+  'upower: battery and AC state (power service, org.freedesktop.UPower D-Bus)'
+  'vulkan-driver: Vulkan driver for the GPU renderer (renderer = "gpu")'
+  'vulkan-icd-loader: libvulkan.so.1 for the GPU renderer (renderer = "gpu")'
+)
+# makepkg's default -flto=auto turns the C objects of rquickjs (QuickJS) and the bundled SQLite and
+# Lua into LTO bitcode that rust-lld can't link (undefined JS_* symbols). Cargo does its own LTO.
+options=('!lto')
+# The tag does not exist yet. At release: push tag v$pkgver, then run `updpkgsums` here.
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+# SKIP only because the tag (and so the tarball) does not exist yet; replace with the real sum.
+sha256sums=('SKIP')
+
+prepare() {
+  cd "$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  # Cargo.lock has registry crates only (no git sources), so this is the only network step.
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd "$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  # Keep the build directory out of the binary (panic paths, C __FILE__).
+  export RUSTFLAGS="$RUSTFLAGS --remap-path-prefix=$PWD=/build --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
+  export CFLAGS="$CFLAGS -ffile-prefix-map=$PWD=/build"
+  cargo build --frozen --release -p splinter
+}
+
+check() {
+  cd "$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  cargo test --frozen --workspace
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  install -Dm755 target/release/splinter-shell -t "$pkgdir/usr/bin"
+  # Shells are looked up in $XDG_DATA_DIRS/splinter/shells/<app_id>/shell.toml (docs/config.md).
+  install -dm755 "$pkgdir/usr/share/splinter/shells"
+}
