@@ -63,13 +63,25 @@ pub fn parse_metadata(input: &MetadataInput) -> MediaMetadata {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 struct PlayerEntry {
     bus_name: String,
     status: MediaPlaybackStatus,
     metadata: MediaMetadata,
     position_us: i64,
     position_updated_at_us: i64,
+    /// MPRIS `Rate`: how fast the position advances while playing.
+    rate: f64,
+}
+
+/// A usable playback rate. Players report 0, negative or odd values; those count as normal speed
+/// rather than freezing or reversing the position.
+fn sanitize_rate(rate: f64) -> f64 {
+    if rate.is_finite() && rate > 0.0 {
+        rate
+    } else {
+        1.0
+    }
 }
 
 impl PlayerEntry {
@@ -86,13 +98,16 @@ impl PlayerEntry {
             },
             position_us: 0,
             position_updated_at_us: now_us,
+            rate: 1.0,
         }
     }
 
     fn effective_position_us(&self, now_us: i64) -> i64 {
         let raw = if self.status == MediaPlaybackStatus::Playing {
             let elapsed = now_us.saturating_sub(self.position_updated_at_us).max(0);
-            self.position_us.saturating_add(elapsed)
+            // A float cast saturates, so a huge rate can't overflow.
+            self.position_us
+                .saturating_add((elapsed as f64 * self.rate) as i64)
         } else {
             self.position_us
         };
@@ -106,7 +121,7 @@ impl PlayerEntry {
 }
 
 /// Pure state machine tracking discovered MPRIS players and the active selection.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct MprisState {
     players: Vec<PlayerEntry>,
     active_bus_name: Option<String>,
@@ -201,6 +216,35 @@ impl MprisState {
         self.choose_active_player();
 
         entry_changed || self.active_bus_name != old_active
+    }
+
+    /// Whether any player is playing, which is when its position moves without a signal.
+    pub fn any_playing(&self) -> bool {
+        self.playing().next().is_some()
+    }
+
+    /// The players that are playing.
+    pub fn playing(&self) -> impl Iterator<Item = &str> {
+        self.players
+            .iter()
+            .filter(|p| p.status == MediaPlaybackStatus::Playing)
+            .map(|p| p.bus_name.as_str())
+    }
+
+    /// Sets a player's playback rate from `now_us` on, keeping the position it has reached.
+    /// Returns whether the rate changed.
+    pub fn set_rate(&mut self, bus_name: &str, rate: f64, now_us: i64) -> bool {
+        let Some(entry) = self.players.iter_mut().find(|p| p.bus_name == bus_name) else {
+            return false;
+        };
+        let rate = sanitize_rate(rate);
+        if entry.rate == rate {
+            return false;
+        }
+        entry.position_us = entry.effective_position_us(now_us);
+        entry.position_updated_at_us = now_us;
+        entry.rate = rate;
+        true
     }
 
     /// Removes a player by D-Bus name. Returns `false` if it was not present.
@@ -524,6 +568,53 @@ mod tests {
             state.players_payload(50_000_000).players[0].position_us,
             7_000_000
         );
+    }
+
+    #[test]
+    fn position_follows_the_rate_and_keeps_what_it_reached_when_the_rate_changes() {
+        let mut state = MprisState::new();
+        let name = "org.mpris.MediaPlayer2.mpv";
+        state.add_player(name, 0);
+        state.update_player(
+            name,
+            PlayerPropertiesUpdate {
+                playback_status: Some(MediaPlaybackStatus::Playing),
+                position_us: Some(0),
+                ..Default::default()
+            },
+            0,
+        );
+        assert!(state.set_rate(name, 2.0, 1_000_000));
+        // One second at normal speed, then two seconds at double speed.
+        assert_eq!(
+            state.players_payload(3_000_000).players[0].position_us,
+            5_000_000
+        );
+        assert!(!state.set_rate(name, 2.0, 3_000_000));
+        // Nonsense rates fall back to normal speed.
+        assert!(state.set_rate(name, 0.0, 3_000_000));
+        assert_eq!(
+            state.players_payload(4_000_000).players[0].position_us,
+            6_000_000
+        );
+        assert!(!state.set_rate(name, f64::NAN, 4_000_000));
+        assert!(!state.set_rate("org.mpris.MediaPlayer2.gone", 1.5, 0));
+    }
+
+    #[test]
+    fn any_playing_follows_the_status() {
+        let mut state = MprisState::new();
+        let name = "org.mpris.MediaPlayer2.mpv";
+        state.add_player(name, 0);
+        assert!(!state.any_playing());
+        let status = |status| PlayerPropertiesUpdate {
+            playback_status: Some(status),
+            ..Default::default()
+        };
+        state.update_player(name, status(MediaPlaybackStatus::Playing), 0);
+        assert!(state.any_playing());
+        state.update_player(name, status(MediaPlaybackStatus::Paused), 1);
+        assert!(!state.any_playing());
     }
 
     #[test]
