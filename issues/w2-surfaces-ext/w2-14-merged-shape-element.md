@@ -90,6 +90,12 @@ Measured again on the idle laptop. Live p95 per slide with the element: 10.2 to 
 All boxes are ticked. The issue stays open for one decision, which it reserves for Yago: accept about 11 ms on Vello CPU, or switch to the GPU renderer.
 Recommendation: accept it for now. It has no visible cost at 60 Hz, and the GPU renderer was no faster on the busy machine (not measured idle) and uses more memory. Look again at 120 Hz or with heavier panels.
 
+#### 2026-12-24 12:56 UTC — comment — human
+
+<!-- docket:note id=note-2026-12-24T12:56:21.627Z kind=comment -->
+
+Yago decided on 2026-12-24: about 11 ms a frame on the CPU renderer is fine for now. Optimisation, the GPU renderer and its memory come back in late Wave 3 or Wave 4 (docs/roadmap.md, decision 11).
+
 ### History
 
 - 2026-12-17T18:19:31.633Z — task created by human
