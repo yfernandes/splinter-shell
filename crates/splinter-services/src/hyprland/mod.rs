@@ -1,7 +1,8 @@
 //! Hyprland events, state and channel payloads, and the service that keeps them current.
 //!
 //! Channels: `hyprland.workspaces`, `.active_workspace`, `.clients`, `.monitors`,
-//! `.active_window`. Command: `hyprland.dispatch`.
+//! `.active_window`, `.keyboards`, `.options`. Command: `hyprland.dispatch`. The last two are in
+//! [`extras`], with the runtime binds that keep the lock state current.
 //!
 //! # How it stays current
 //!
@@ -39,6 +40,7 @@
 //! A refresh that fails, or a stream that ends, counts as losing Hyprland: the snapshots are
 //! emptied and the cycle above starts again, which hydrates anew.
 
+pub mod extras;
 pub mod parse;
 pub mod socket;
 pub mod state;
@@ -49,9 +51,11 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use std::collections::BTreeMap;
+
 use splinter_ipc::schema::hyprland::{
     HyprlandActiveWindow, HyprlandActiveWorkspace, HyprlandClientList, HyprlandDispatchArgs,
-    HyprlandMonitorList, HyprlandWorkspaceList,
+    HyprlandKeyboardList, HyprlandMonitorList, HyprlandOptions, HyprlandWorkspaceList,
 };
 use splinter_ipc::schema::shell::OkReply;
 use tokio::task::JoinSet;
@@ -60,6 +64,7 @@ use tokio::time::{Instant, sleep_until};
 use crate::ctx::{Command, Commands, ServiceCtx, ServiceResult, Stopped};
 use crate::runtime::{Backoff, Service};
 
+use self::extras::{Book, Extras, Tag};
 use self::socket::{EventStream, Locator, Snapshot};
 use self::state::State;
 use self::types::Event;
@@ -69,6 +74,8 @@ const ACTIVE_WORKSPACE: &str = "hyprland.active_workspace";
 const CLIENTS: &str = "hyprland.clients";
 const MONITORS: &str = "hyprland.monitors";
 const ACTIVE_WINDOW: &str = "hyprland.active_window";
+const KEYBOARDS: &str = "hyprland.keyboards";
+const OPTIONS: &str = "hyprland.options";
 const DISPATCH: &str = "hyprland.dispatch";
 
 /// Most dispatches in flight at once. Each is a short connection with a deadline, so this only
@@ -94,6 +101,9 @@ struct Config {
     backoff: Backoff,
     /// Wait between attempts once the backoff is spent and there is nothing to watch.
     slow_retry: Duration,
+    /// For each of the two requests that take our binds away when the service stops. The shell
+    /// gives all services one second in all.
+    cleanup: Duration,
 }
 
 impl Default for Config {
@@ -105,6 +115,7 @@ impl Default for Config {
             healthy: Duration::from_secs(30),
             backoff: Backoff::default(),
             slow_retry: Duration::from_secs(600),
+            cleanup: Duration::from_millis(350),
         }
     }
 }
@@ -114,6 +125,8 @@ struct Env {
     signature: Option<String>,
     /// The `hypr` directories to look in.
     bases: Vec<PathBuf>,
+    /// Who we are to the lock-key binds in Hyprland.
+    tag: Tag,
 }
 
 impl Env {
@@ -128,11 +141,12 @@ impl Env {
                     .map(PathBuf::from)
                     .as_deref(),
             ),
+            tag: Tag::current(),
         }
     }
 }
 
-/// Declares the service: five state channels and `hyprland.dispatch`.
+/// Declares the service: seven state channels and `hyprland.dispatch`.
 ///
 /// Unavailable is empty lists and empty strings. It carries on without Hyprland, see the module
 /// docs.
@@ -146,9 +160,23 @@ pub fn service() -> Service {
     .event(CLIENTS, &empty.clients())
     .event(MONITORS, &empty.monitors())
     .event(ACTIVE_WINDOW, &empty.active_window())
+    .event(KEYBOARDS, &empty_keyboards())
+    .event(OPTIONS, &empty_options())
     .command(DISPATCH)
     // For a panic. A missing Hyprland is handled inside.
     .restart(Backoff::default())
+}
+
+fn empty_keyboards() -> HyprlandKeyboardList {
+    HyprlandKeyboardList {
+        keyboards: Vec::new(),
+    }
+}
+
+fn empty_options() -> HyprlandOptions {
+    HyprlandOptions {
+        options: BTreeMap::new(),
+    }
 }
 
 /// Whether `event` is one that the state can't follow by itself and has to ask for again.
@@ -238,6 +266,8 @@ struct Published {
     clients: Option<HyprlandClientList>,
     monitors: Option<HyprlandMonitorList>,
     active_window: Option<HyprlandActiveWindow>,
+    keyboards: Option<HyprlandKeyboardList>,
+    options: Option<HyprlandOptions>,
 }
 
 fn publish_changed<T: serde::Serialize + PartialEq>(
@@ -253,6 +283,13 @@ fn publish_changed<T: serde::Serialize + PartialEq>(
 }
 
 impl Published {
+    /// Every channel at its empty value: Hyprland is not there.
+    fn empty(&mut self, ctx: &ServiceCtx) {
+        self.sync(ctx, &State::new());
+        publish_changed(ctx, KEYBOARDS, &mut self.keyboards, empty_keyboards());
+        publish_changed(ctx, OPTIONS, &mut self.options, empty_options());
+    }
+
     fn sync(&mut self, ctx: &ServiceCtx, state: &State) {
         publish_changed(ctx, WORKSPACES, &mut self.workspaces, state.workspaces());
         publish_changed(
@@ -280,6 +317,9 @@ struct Shared {
     /// The instance directory last reached, for dispatches.
     dir: Option<PathBuf>,
     request: Duration,
+    /// What was done to the lock-key binds, across connections.
+    binds: Book,
+    tag: Tag,
 }
 
 impl Shared {
@@ -354,9 +394,20 @@ async fn run(ctx: ServiceCtx, commands: Commands, env: Env, config: Config) -> S
         dispatches: JoinSet::new(),
         dir: None,
         request: config.request,
+        binds: Book::default(),
+        tag: env.tag.clone(),
     };
+    let cleanup = config.cleanup;
     // Being asked to stop is how it ends, and that is not a failure.
     let _ = serve(&mut shared, env, config).await;
+    // Our binds are in the compositor, which outlives us: take them away again.
+    if let (true, Some(dir)) = (shared.binds.must_remove(), shared.dir.as_deref()) {
+        match extras::remove_binds(dir, &shared.tag, cleanup).await {
+            Ok(()) => tracing::debug!("removed the lock-key binds"),
+            Err(why) => tracing::warn!("could not remove the lock-key binds: {why}"),
+        }
+        shared.binds.removed();
+    }
     Ok(())
 }
 
@@ -364,7 +415,7 @@ async fn serve(shared: &mut Shared, env: Env, config: Config) -> Result<(), Stop
     let mut published = Published::default();
     let Some(signature) = env.signature else {
         tracing::info!("not running under Hyprland: no HYPRLAND_INSTANCE_SIGNATURE");
-        published.sync(&shared.ctx, &State::new());
+        published.empty(&shared.ctx);
         // Nothing can change that, so just answer commands until stopped.
         return shared.drive(pending::<()>(), false).await.map(|_| ());
     };
@@ -389,7 +440,8 @@ async fn serve(shared: &mut Shared, env: Env, config: Config) -> Result<(), Stop
                 shared.dir = Some(dir.clone());
                 tracing::info!("connected to Hyprland in {}", dir.display());
                 let ended = session(shared, &config, events, &dir, &mut published).await?;
-                published.sync(&shared.ctx, &State::new());
+                shared.binds.connection_lost();
+                published.empty(&shared.ctx);
                 tracing::warn!("lost Hyprland: {}", ended.reason);
                 reported = true;
                 if ended.lasted >= config.healthy {
@@ -398,7 +450,7 @@ async fn serve(shared: &mut Shared, env: Env, config: Config) -> Result<(), Stop
             }
             Some(Err(reason)) if !reported => {
                 tracing::warn!("Hyprland is not reachable: {reason}; will keep trying");
-                published.sync(&shared.ctx, &State::new());
+                published.empty(&shared.ctx);
                 reported = true;
             }
             // `None` only when asked to wake on a command, which this call isn't.
@@ -429,9 +481,26 @@ struct Ended {
 async fn session(
     shared: &mut Shared,
     config: &Config,
+    events: EventStream,
+    dir: &Path,
+    published: &mut Published,
+) -> Result<Ended, Stopped> {
+    let mut extras = Extras::start(dir, &shared.tag, config, &mut shared.binds);
+    let ended = session_loop(shared, config, events, dir, published, &mut extras).await;
+    if ended.is_err() {
+        // Stopping: a bind request that is already out must land before the removal does.
+        extras.settle(config.cleanup).await;
+    }
+    ended
+}
+
+async fn session_loop(
+    shared: &mut Shared,
+    config: &Config,
     mut events: EventStream,
     dir: &Path,
     published: &mut Published,
+    extras: &mut Extras,
 ) -> Result<Ended, Stopped> {
     let started = Instant::now();
     let end = |reason: String| Ended {
@@ -450,7 +519,7 @@ async fn session(
     queries.spawn_local(ask(dir, config.request));
 
     loop {
-        let due = refresh.due();
+        let due = [refresh.due(), extras.due()].into_iter().flatten().min();
         tokio::select! {
             biased;
             () = shared.ctx.stopped() => return Err(Stopped),
@@ -477,6 +546,17 @@ async fn session(
                 refresh.finish(Instant::now(), config.quiet);
                 published.sync(&shared.ctx, &state);
             }
+            done = extras.next() => {
+                if let Err(reason) = extras.finish(
+                    done,
+                    Instant::now(),
+                    &mut shared.binds,
+                    &shared.ctx,
+                    published,
+                ) {
+                    return Ok(end(reason));
+                }
+            }
             read = events.read_lines() => {
                 let lines = match read {
                     Ok(Some(lines)) => lines,
@@ -493,6 +573,7 @@ async fn session(
                     if needs_refresh(line, &event) {
                         refresh.want(now, config.quiet);
                     }
+                    extras.on_line(line, now, &mut shared.binds);
                     refresh.event_seen();
                     if hydrated {
                         changed |= state.apply(&event);
@@ -510,8 +591,12 @@ async fn session(
                     None => pending().await,
                 }
             } => {
-                refresh.start();
-                queries.spawn_local(ask(dir, config.request));
+                let now = Instant::now();
+                if refresh.due().is_some_and(|due| due <= now) {
+                    refresh.start();
+                    queries.spawn_local(ask(dir, config.request));
+                }
+                extras.start_due(now);
             }
         }
     }
@@ -556,6 +641,7 @@ mod tests {
             backoff: Backoff::new(Duration::from_millis(10), Duration::from_millis(40), 3),
             // Long, so that a wake-up in a test has to come from what it is testing.
             slow_retry: Duration::from_secs(600),
+            cleanup: Duration::from_millis(100),
         }
     }
 
@@ -708,6 +794,7 @@ mod tests {
         Env {
             signature: Some("sig".to_owned()),
             bases: vec![base.path().join("hypr")],
+            tag: Tag::current(),
         }
     }
 
@@ -1002,12 +1089,13 @@ mod tests {
             // Stopping doesn't wait for the answer either.
             let stopped = std::time::Instant::now();
             drop(bus.stop);
-            let result = timeout(Duration::from_millis(200), service).await;
+            let result = timeout(Duration::from_millis(400), service).await;
             assert!(
                 result.is_ok(),
                 "the service did not stop with a request outstanding"
             );
-            assert!(stopped.elapsed() < Duration::from_millis(200));
+            // A request out for the binds is waited for, then removed, each for the cleanup time.
+            assert!(stopped.elapsed() < Duration::from_millis(400));
             drop(bus.commands);
         });
     }
@@ -1018,6 +1106,7 @@ mod tests {
             let env = Env {
                 signature: None,
                 bases: Vec::new(),
+                tag: Tag::current(),
             };
             let (mut bus, service) = start(env, test_config());
             bus.until("the empty snapshots", |bus| {
@@ -1030,11 +1119,350 @@ mod tests {
                 "hyprland.clients",
                 "hyprland.monitors",
                 "hyprland.active_window",
+                "hyprland.keyboards",
+                "hyprland.options",
             ] {
                 assert_eq!(bus.on(channel).len(), 1, "{channel}");
             }
             bus.quiet().await;
             assert!(!service.is_finished());
+            drop(bus.stop);
+            assert!(service.await.unwrap().is_ok());
+        });
+    }
+
+    fn lock_event() -> String {
+        format!("custom>>{}\n", Tag::current().event())
+    }
+
+    fn evals(fake: &Fake) -> Vec<String> {
+        fake.requests()
+            .into_iter()
+            .filter(|request| request.starts_with("eval "))
+            .collect()
+    }
+
+    const KEYBOARD_US: &str = r#"{"keyboards":[{"name":"kbd","main":true,"layout":"us,de","variant":"","options":"","active_layout_index":0,"active_keymap":"English (US)","capsLock":false,"numLock":false}]}"#;
+
+    #[test]
+    fn keyboards_follow_layout_changes_lock_keys_and_reloads() {
+        local_test(async || {
+            let base = TempDir::new("keyboards");
+            let fake = Fake::start(&base.path().join("hypr"), "sig");
+            fake.reply("j/devices", KEYBOARD_US);
+            let (mut bus, service) = start(env(&base), test_config());
+            bus.until("the first keyboards", |bus| {
+                bus.last("hyprland.keyboards")
+                    .is_some_and(|k| k["keyboards"][0]["name"] == "kbd")
+            })
+            .await;
+            bus.until("the event socket", |_| fake.event_clients() == 1)
+                .await;
+            let first = bus.last("hyprland.keyboards").unwrap();
+            assert_eq!(first["keyboards"][0]["caps_lock"], false);
+            assert_eq!(fake.count("j/devices"), 1);
+
+            // A layout change is an event; the layout is read again.
+            fake.reply(
+                "j/devices",
+                &KEYBOARD_US
+                    .replace(r#""active_layout_index":0"#, r#""active_layout_index":1"#)
+                    .replace("English (US)", "German"),
+            );
+            fake.send(b"activelayout>>kbd,German\n").await;
+            bus.until("the new layout", |bus| {
+                bus.last("hyprland.keyboards")
+                    .is_some_and(|k| k["keyboards"][0]["active_keymap"] == "German")
+            })
+            .await;
+            assert_eq!(fake.count("j/devices"), 2);
+
+            // Our own lock-key event reads again and shows the lock.
+            fake.reply(
+                "j/devices",
+                &KEYBOARD_US.replace(r#""capsLock":false"#, r#""capsLock":true"#),
+            );
+            fake.send(lock_event().as_bytes()).await;
+            bus.until("caps lock", |bus| {
+                bus.last("hyprland.keyboards")
+                    .is_some_and(|k| k["keyboards"][0]["caps_lock"] == true)
+            })
+            .await;
+            assert_eq!(fake.count("j/devices"), 3);
+
+            // Other custom events, and another instance's event, change nothing.
+            fake.send(b"custom>>something-else\ncustom>>splinter-lock-keys-1-1\n")
+                .await;
+            bus.quiet().await;
+            assert_eq!(fake.count("j/devices"), 3);
+
+            // The same keyboards read again are not published again.
+            let published = bus.on("hyprland.keyboards").len();
+            fake.send(b"activelayout>>kbd,German\n").await;
+            bus.until("another read", |_| fake.count("j/devices") == 4)
+                .await;
+            bus.quiet().await;
+            assert_eq!(bus.on("hyprland.keyboards").len(), published);
+
+            drop(bus.stop);
+            assert!(service.await.unwrap().is_ok());
+        });
+    }
+
+    #[test]
+    fn a_burst_of_lock_key_presses_makes_one_read_and_one_more_at_most() {
+        local_test(async || {
+            let base = TempDir::new("lockburst");
+            let fake = Fake::start(&base.path().join("hypr"), "sig");
+            let (mut bus, service) = start(env(&base), test_config());
+            bus.until("the first keyboards", |bus| {
+                bus.last("hyprland.keyboards").is_some()
+            })
+            .await;
+            bus.until("the event socket", |_| fake.event_clients() == 1)
+                .await;
+            bus.quiet().await;
+            let before = fake.count("j/devices");
+            assert_eq!(before, 1);
+
+            let burst = lock_event().repeat(40);
+            fake.send(burst.as_bytes()).await;
+            // A second burst while the first read is out, as far as timing makes that happen.
+            fake.send(burst.as_bytes()).await;
+            bus.quiet().await;
+            bus.quiet().await;
+            let after = fake.count("j/devices");
+            assert!(
+                (before + 1..=before + 2).contains(&after),
+                "80 presses, {} reads",
+                after - before
+            );
+
+            drop(bus.stop);
+            assert!(service.await.unwrap().is_ok());
+        });
+    }
+
+    #[test]
+    fn options_are_read_on_connect_and_after_a_reload_and_published_when_changed() {
+        local_test(async || {
+            let base = TempDir::new("options");
+            let fake = Fake::start(&base.path().join("hypr"), "sig");
+            fake.reply(
+                "j/descriptions",
+                r#"[{"name":"general:border_size","current":1},{"name":"general:gaps_in","current":"5 5 5 5"},{"name":"decoration:shadow:offset","current":[0,0]},{"name":"broken","current":null}]"#,
+            );
+            let (mut bus, service) = start(env(&base), test_config());
+            bus.until("the options", |bus| {
+                bus.last("hyprland.options")
+                    .is_some_and(|o| o["options"] != json!({}))
+            })
+            .await;
+            assert_eq!(
+                bus.last("hyprland.options").unwrap(),
+                json!({"options": {"general:border_size": 1, "general:gaps_in": "5 5 5 5", "decoration:shadow:offset": "0 0"}})
+            );
+            bus.until("the event socket", |_| fake.event_clients() == 1)
+                .await;
+            assert_eq!(fake.count("j/descriptions"), 1);
+
+            // Layout changes and lock keys don't read the options; a reload does, and only a
+            // change is published.
+            fake.send(b"activelayout>>kbd,x\n").await;
+            fake.send(lock_event().as_bytes()).await;
+            bus.quiet().await;
+            assert_eq!(fake.count("j/descriptions"), 1);
+            let published = bus.on("hyprland.options").len();
+            fake.send(b"configreloaded>>\n").await;
+            bus.until("the second read", |_| fake.count("j/descriptions") == 2)
+                .await;
+            bus.quiet().await;
+            assert_eq!(bus.on("hyprland.options").len(), published, "same options");
+
+            fake.reply(
+                "j/descriptions",
+                r#"[{"name":"general:border_size","current":3}]"#,
+            );
+            fake.send(b"configreloaded>>\n").await;
+            bus.until("the new options", |bus| {
+                bus.last("hyprland.options")
+                    .is_some_and(|o| o["options"] == json!({"general:border_size": 3}))
+            })
+            .await;
+
+            drop(bus.stop);
+            assert!(service.await.unwrap().is_ok());
+        });
+    }
+
+    #[test]
+    fn the_binds_are_added_on_connect_and_reload_and_removed_on_stop() {
+        local_test(async || {
+            let base = TempDir::new("binds");
+            let fake = Fake::start(&base.path().join("hypr"), "sig");
+            let (mut bus, service) = start(env(&base), test_config());
+            bus.until("the binds", |_| !evals(&fake).is_empty()).await;
+            bus.until("the event socket", |_| fake.event_clients() == 1)
+                .await;
+
+            // The registry was listed first, then our pair added, with every flag of the design.
+            let requests = fake.requests();
+            let list = requests
+                .iter()
+                .position(|request| request.starts_with("repl "))
+                .unwrap();
+            let add = requests
+                .iter()
+                .position(|request| request.starts_with("eval "))
+                .unwrap();
+            assert!(list < add);
+            let tag = Tag::current();
+            let add = &requests[add];
+            assert!(add.contains("hl.bind"), "{add}");
+            assert!(
+                add.contains(&format!("hl.dsp.event(\"{}\")", tag.event())),
+                "{add}"
+            );
+            for flag in [
+                "release = true",
+                "non_consuming = true",
+                "ignore_mods = true",
+                "locked = true",
+            ] {
+                assert!(add.contains(flag), "{flag}");
+            }
+            assert!(!requests.iter().any(|request| request.contains("unbind")));
+
+            // A reload drops them in Hyprland, so they are added again.
+            fake.send(b"configreloaded>>\n").await;
+            bus.until("the binds again", |_| evals(&fake).len() == 2)
+                .await;
+            assert!(evals(&fake)[1].contains("hl.bind"));
+
+            // Stopping removes them, last, through the handles.
+            drop(bus.stop);
+            assert!(service.await.unwrap().is_ok());
+            let evals = evals(&fake);
+            assert_eq!(evals.len(), 3, "{evals:?}");
+            let removal = &evals[2];
+            assert!(!removal.contains("hl.bind"), "{removal}");
+            assert!(
+                removal.contains(&format!(
+                    "\"{}-{}:Caps_Lock\",\"{}-{}:Num_Lock\"",
+                    tag.pid, tag.start, tag.pid, tag.start
+                )),
+                "{removal}"
+            );
+            assert!(removal.contains("h:remove()"));
+            assert_eq!(fake.requests().last().unwrap(), removal);
+        });
+    }
+
+    #[test]
+    fn leftovers_of_a_dead_shell_are_removed_and_a_live_ones_stay() {
+        local_test(async || {
+            let base = TempDir::new("leftovers");
+            let fake = Fake::start(&base.path().join("hypr"), "sig");
+            let tag = Tag::current();
+            // A dead shell's pair, ours from an earlier run in this process, a live shell's (pid
+            // 1 without a start time can only be told apart by existing), and something that
+            // isn't ours.
+            fake.reply(
+                &format!("repl {}", extras::LIST_LUA),
+                &format!(
+                    "registry:4294967294-5:Caps_Lock,4294967294-5:Num_Lock,{}-{}:Caps_Lock,1-0:Caps_Lock,1-0:Num_Lock,mine:Caps_Lock",
+                    tag.pid, tag.start
+                ),
+            );
+            let (mut bus, service) = start(env(&base), test_config());
+            bus.until("the sync", |_| !evals(&fake).is_empty()).await;
+            let sync = &evals(&fake)[0];
+            assert!(
+                sync.contains("{\"4294967294-5:Caps_Lock\",\"4294967294-5:Num_Lock\"}"),
+                "{sync}"
+            );
+            for kept in ["\"1-0:", "mine"] {
+                assert!(!sync.contains(kept), "{kept} in {sync}");
+            }
+            // Ours is replaced by the add, not by the reaping.
+            assert_eq!(
+                sync.matches(&format!("\"{}-{}:Caps_Lock\"", tag.pid, tag.start))
+                    .count(),
+                0
+            );
+            drop(bus.stop);
+            assert!(service.await.unwrap().is_ok());
+        });
+    }
+
+    #[test]
+    fn a_hyprland_that_cannot_take_binds_still_gets_keyboards_and_options() {
+        local_test(async || {
+            let base = TempDir::new("nobinds");
+            let fake = Fake::start(&base.path().join("hypr"), "sig");
+            fake.reply(&format!("repl {}", extras::LIST_LUA), "unknown request");
+            fake.reply("j/devices", KEYBOARD_US);
+            let (mut bus, service) = start(env(&base), test_config());
+            bus.until("the keyboards", |bus| {
+                bus.last("hyprland.keyboards")
+                    .is_some_and(|k| k["keyboards"][0]["name"] == "kbd")
+            })
+            .await;
+            bus.quiet().await;
+            assert!(
+                !fake.requests().iter().any(|r| r.contains("hl.bind")),
+                "nothing added when the registry can't be read"
+            );
+            assert!(!service.is_finished());
+            drop(bus.stop);
+            assert!(service.await.unwrap().is_ok());
+        });
+    }
+
+    #[test]
+    fn a_lost_connection_empties_the_new_channels_and_the_next_one_fills_them() {
+        local_test(async || {
+            let base = TempDir::new("extras-lost");
+            let fake = Fake::start(&base.path().join("hypr"), "sig");
+            fake.reply("j/devices", KEYBOARD_US);
+            fake.reply(
+                "j/descriptions",
+                r#"[{"name":"general:border_size","current":1}]"#,
+            );
+            let (mut bus, service) = start(env(&base), test_config());
+            bus.until("both channels", |bus| {
+                bus.last("hyprland.keyboards")
+                    .is_some_and(|k| k["keyboards"] != json!([]))
+                    && bus
+                        .last("hyprland.options")
+                        .is_some_and(|o| o["options"] != json!({}))
+            })
+            .await;
+            bus.until("the event socket", |_| fake.event_clients() == 1)
+                .await;
+
+            fake.close_events();
+            bus.until("both emptied", |bus| {
+                bus.last("hyprland.keyboards")
+                    .is_some_and(|k| k["keyboards"] == json!([]))
+                    && bus
+                        .last("hyprland.options")
+                        .is_some_and(|o| o["options"] == json!({}))
+            })
+            .await;
+            bus.until("both again", |bus| {
+                bus.last("hyprland.keyboards")
+                    .is_some_and(|k| k["keyboards"] != json!([]))
+                    && bus
+                        .last("hyprland.options")
+                        .is_some_and(|o| o["options"] != json!({}))
+            })
+            .await;
+            // The new connection added the binds again (the old ones went with the compositor,
+            // or are replaced: adding is idempotent).
+            bus.until("the binds again", |_| evals(&fake).len() >= 2)
+                .await;
+
             drop(bus.stop);
             assert!(service.await.unwrap().is_ok());
         });
