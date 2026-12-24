@@ -1,11 +1,11 @@
 ---
 id: w4-05-first-bar-guide
 title: W4-05 First bar guide
-status: in-progress
+status: open
 priority: P2
-owner: claude
-owner_type: agent
-agent_id: claude
+owner: human
+owner_type: human
+agent_id: null
 tags: [w4-release, c2, live-session, docs]
 created_at: 2026-12-17
 closed_at: null
@@ -81,5 +81,8 @@ Merged (9088bd8). scripts/check-guide.ts (in bun run test) proves every snippet 
 
 - 2026-12-24T23:00:46.683Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T23:00:46.683Z -->
+
+- 2026-12-24T23:18:05.579Z — claude released task
+<!-- docket:event id=release-2026-12-24T23:18:05.579Z -->
 
 <!-- docket:task-log:end -->

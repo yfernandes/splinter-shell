@@ -1787,7 +1787,7 @@
   lease_until: 2026-12-25T03:34:56.649Z
   released_at: 2026-12-24T23:00:35.682Z
 - task_id: w4-05-first-bar-guide
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1797,7 +1797,7 @@
   base_commit: 08161f39e12922490192ef6ef5075e984938b0e8
   claimed_at: 2026-12-24T23:00:46.683Z
   lease_until: 2026-12-25T04:00:46.676Z
-  released_at: null
+  released_at: 2026-12-24T23:18:05.579Z
 - task_id: w4-03-aur-package
   status: active
   owner: claude
