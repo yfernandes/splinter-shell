@@ -1,11 +1,11 @@
 ---
 id: w3-16-app-index-and-launch
 title: W3-16 App index and launch
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c2, services]
 created_at: 2026-12-17
 closed_at: null
@@ -88,5 +88,8 @@ Owns: `apps.list`, `apps.launch`
 
 - 2026-12-17T02:54:05.063Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:05.063Z -->
+
+- 2026-12-24T18:11:04.707Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T18:11:04.707Z -->
 
 <!-- docket:task-log:end -->
