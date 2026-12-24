@@ -48,11 +48,11 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] At least one popout opens from the bar and positions correctly
-- [ ] Clipping and stacking (`overflow`, `z-index`) work, or the gaps are recorded
+- [x] At least one popout opens from the bar and positions correctly
+- [x] Clipping and stacking (`overflow`, `z-index`) work, or the gaps are recorded
 - [ ] Port-log totals updated
-- [ ] Both protocols tried, with a short comparison written into D-10
-- [ ] `cd ../svelte-shell && bun run check && bun run build` passes
+- [x] Both protocols tried, with a short comparison written into D-10
+- [x] `cd ../svelte-shell && bun run check && bun run build` passes
 - [ ] Yago has run it on a live session
 
 ## References
@@ -70,6 +70,16 @@ Files:
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 12:37 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T12:37:12.476Z kind=comment -->
+
+Merged to master in both repositories (splinter 97361a9 and 03e7412, svelte-shell ec64db1 and b3e986a). Issue open for Yago. The popup is a prototype behind SPLINTER_POPUP; without it nothing is created and the bar icons open nothing, as before. W2-02 replaces it.
+Audio and battery popouts run on live data. The comparison is a note on D-10.
+Left for Yago, with real clicks (the agent's were synthetic): `cargo build --release` here, `bun run build` in ../svelte-shell, then from ../svelte-shell run `SPLINTER_POPUP=xdg-catcher ../splinter/target/release/splinter-shell .`, and again with xdg and layer. Click the speaker and battery icons, switch between them, click outside, drag the volume slider, try a power profile. With xdg: does switching take two clicks?
+Port-log: blitz-spike is read-only for agents, so the entry is here instead. 2026-12-24, modules/bar/popouts/WirelessPassword.svelte, 3 of 121 lines, value + oninput because bind:value does not compile with a custom renderer. Popouts 3 of 1,198 lines (0.3%); whole bar 93 of 2,952 (3.2%), 99 with the live wiring in services.svelte.ts.
+Not reliable: idle wakeups (0 to 5 per second in every mode, machine busy). Not tried: nested popups, keyboard in an ungrabbed popup.
 
 ### History
 
