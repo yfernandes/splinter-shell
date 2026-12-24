@@ -34,11 +34,11 @@ Files: crates/splinter/src/config/, reload.rs, plugin fixtures, docs/config.md a
 
 ## Acceptance Criteria
 
-- [ ] Parse package, enabled and restart_on_exit under the alias. Preserve user overrides and skip disabled packages. Update or reject legacy entries with actionable diagnostics.
-- [ ] Validate package id, spec, exec entry under the package root, requirements, optional grants, provided keys and privacy. Test duplicate ids, alias collisions, path escapes and unsupported runtimes.
-- [ ] Resolve private plugin settings and per-shell, per-id data and cache paths. Never publish settings through config.settings.
-- [ ] Test reload changes for add, remove, replacement and settings only. Invalid replacement keeps the running config. Update fixture and merge tests.
-- [ ] Config and reload tests pass. Document the actual supported manifest subset.
+- [x] Parse package, enabled and restart_on_exit under the alias. Preserve user overrides and skip disabled packages. Update or reject legacy entries with actionable diagnostics.
+- [x] Validate package id, spec, exec entry under the package root, requirements, optional grants, provided keys and privacy. Test duplicate ids, alias collisions, path escapes and unsupported runtimes.
+- [x] Resolve private plugin settings and per-shell, per-id data and cache paths. Never publish settings through config.settings.
+- [x] Test reload changes for add, remove, replacement and settings only. Invalid replacement keeps the running config. Update fixture and merge tests.
+- [x] Config and reload tests pass. Document the actual supported manifest subset.
 
 ## References
 
@@ -54,6 +54,15 @@ Files: crates/splinter/src/config/, reload.rs, plugin fixtures, docs/config.md a
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 11:46 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T11:46:10.996Z kind=comment -->
+
+Merged to master (3d803e7). New module config/packages.rs. Edits beyond the file list: run.rs (load_config moved to config::load::load_shell so it can be tested), one test field in ctl.rs, a sentence in docs/plugins.md. The warning for user-only surfaces and plugins now says "adding it", which is what always happened.
+For W2-10: use Loaded.plugins and reload::Diff.plugins. Stop removed and replaced before starting anything, since an id can move between aliases. Create the data and cache directories. ConfigReload::apply only logs the plugin diff for now. A changed restart_on_exit is a replacement. A script edit alone is not noticed on reload; bump the package version.
+Coverage: loading and diffing an invalid replacement are tested; ConfigReload::apply itself is not, because it needs an App. No live check (nothing is spawned).
+Choices Yago may want to change: plugin data lives in $XDG_DATA_HOME/<app_id>/plugins/<id>/; a setting the package does not declare is dropped with a warning; one broken package stops the shell from starting (recommendation: W2-10 skips that plugin at startup and keeps reload strict).
 
 ### History
 
