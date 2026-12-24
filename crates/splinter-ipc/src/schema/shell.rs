@@ -24,6 +24,7 @@ pub(super) const COMMANDS: &[CommandSpec] = &[
     command::<SetVisibleArgs, OkReply>("shell.surface.set_visible"),
     command::<PopupArgs, OkReply>("shell.popup.open"),
     command::<PopupCloseArgs, OkReply>("shell.popup.close"),
+    command::<PopupResizeArgs, OkReply>("shell.popup.resize"),
     command::<PopupArgs, PopupToggleReply>("shell.popup.toggle"),
     command::<UiSetArgs, OkReply>("ui.set"),
     command::<UiToggleArgs, UiToggleReply>("ui.toggle"),
@@ -223,6 +224,18 @@ pub struct PopupCloseArgs {
     pub name: Option<String>,
 }
 
+/// Arguments for `shell.popup.resize`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct PopupResizeArgs {
+    /// The popup's surface name. Nothing happens, and the reply says so, unless it is open.
+    pub name: String,
+    /// Width in logical pixels.
+    pub width: u32,
+    /// Height in logical pixels.
+    pub height: u32,
+}
+
 /// Reply for `shell.popup.toggle`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
@@ -386,6 +399,7 @@ mod tests {
             vec![
                 "shell.popup.close",
                 "shell.popup.open",
+                "shell.popup.resize",
                 "shell.popup.toggle",
                 "shell.reload",
                 "shell.surface.claim_edge",
@@ -582,6 +596,16 @@ mod tests {
         assert!(validate_event("shell.popup", &json!({ "open": null })).is_ok());
         assert!(validate_command("shell.popup.close", &json!({})).is_ok());
         assert!(validate_command("shell.popup.close", &json!({ "name": "menu" })).is_ok());
+        let resize = json!({ "name": "menu", "width": 200, "height": 90 });
+        assert!(validate_command("shell.popup.resize", &resize).is_ok());
+        assert!(validate_reply("shell.popup.resize", &json!({ "ok": false })).is_ok());
+        for bad in [
+            json!({ "name": "menu", "width": 200 }),
+            json!({ "width": 200, "height": 90 }),
+            json!({ "name": "menu", "width": 200, "height": 90, "data": 1 }),
+        ] {
+            assert!(validate_command("shell.popup.resize", &bad).is_err());
+        }
         assert!(validate_reply("shell.popup.toggle", &json!({ "open": false })).is_ok());
     }
 

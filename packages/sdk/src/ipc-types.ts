@@ -1287,6 +1287,23 @@ export type PopupCloseArgs = {
 name?: string | null, };
 
 /**
+ * Arguments for `shell.popup.resize`.
+ */
+export type PopupResizeArgs = { 
+/**
+ * The popup's surface name. Nothing happens, and the reply says so, unless it is open.
+ */
+name: string, 
+/**
+ * Width in logical pixels.
+ */
+width: number, 
+/**
+ * Height in logical pixels.
+ */
+height: number, };
+
+/**
  * The popup on screen, published on `shell.popup` whenever it opens, changes or closes,
  * whoever caused it.
  */
@@ -1868,6 +1885,7 @@ export type CommandArgs = {
   'session.suspend': SessionActionArgs;
   'shell.popup.close': PopupCloseArgs;
   'shell.popup.open': PopupArgs;
+  'shell.popup.resize': PopupResizeArgs;
   'shell.popup.toggle': PopupArgs;
   'shell.reload': ReloadArgs;
   'shell.surface.claim_edge': ClaimEdgeArgs;
@@ -1919,6 +1937,7 @@ export type CommandReplies = {
   'session.suspend': SessionActionReply;
   'shell.popup.close': OkReply;
   'shell.popup.open': OkReply;
+  'shell.popup.resize': OkReply;
   'shell.popup.toggle': PopupToggleReply;
   'shell.reload': ReloadReply;
   'shell.surface.claim_edge': OkReply;
