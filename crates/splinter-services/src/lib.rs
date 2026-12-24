@@ -24,4 +24,6 @@ pub mod runtime;
 pub mod session;
 pub mod socket;
 pub mod sysstat;
+#[cfg(test)]
+mod test_log;
 pub mod tray;

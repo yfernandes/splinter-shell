@@ -16,7 +16,7 @@ image.workspace = true
 inotify.workspace = true
 libc.workspace = true
 libwayshot.workspace = true
-pam-client.workspace = true
+pam-sys.workspace = true
 pipewire.workspace = true
 procfs.workspace = true
 rusqlite.workspace = true
@@ -33,7 +33,7 @@ zbus.workspace = true
 zbus_polkit.workspace = true
 zbus_systemd.workspace = true
 
-# Paused time in tests.
+# Paused time in tests, and capturing the log to check that it holds no secret.
 [dev-dependencies]
 tokio = { workspace = true, features = ["test-util"] }
 tracing-subscriber.workspace = true

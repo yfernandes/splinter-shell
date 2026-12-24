@@ -17,6 +17,11 @@ mod run;
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
+    // The daemon starts this binary again as its PAM helper. Before anything else, so that the
+    // helper holds nothing but its socket.
+    if splinter_services::auth::child::requested(std::env::args_os()) {
+        splinter_services::auth::child::main();
+    }
     let command = match cli::parse(std::env::args_os().skip(1)) {
         Ok(command) => command,
         Err(err) => {

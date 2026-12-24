@@ -641,10 +641,8 @@ async fn write_response(writer: &mut OwnedWriteHalf, secret: &Secret) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use std::io::Write;
     use std::path::Path;
     use std::sync::atomic::{AtomicU32, Ordering};
-    use std::sync::{Arc, Mutex};
 
     use calloop::channel::{Channel, channel};
     use greetd_ipc::{AuthMessageType, ErrorType};
@@ -655,6 +653,7 @@ mod tests {
 
     use super::*;
     use crate::ctx::{MessageKind as Bus, Origin};
+    use crate::test_log::capture;
     use splinter_ipc::schema::greetd::GreetdPhase;
 
     /// A response whose text must not turn up anywhere it shouldn't.
@@ -1327,49 +1326,6 @@ mod tests {
 
     // --- Logging. ---
 
-    #[derive(Clone, Default)]
-    struct Captured(Arc<Mutex<Vec<u8>>>);
-
-    impl Write for Captured {
-        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-            self.0.lock().unwrap().extend_from_slice(bytes);
-            Ok(bytes.len())
-        }
-
-        fn flush(&mut self) -> std::io::Result<()> {
-            Ok(())
-        }
-    }
-
-    impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Captured {
-        type Writer = Captured;
-
-        fn make_writer(&'a self) -> Captured {
-            self.clone()
-        }
-    }
-
-    /// Installs, once for the test binary, a subscriber that keeps everything at TRACE. A global
-    /// one, because a per-thread one loses events to call sites that other tests, running at the
-    /// same time with no subscriber, have already cached as disabled. Every test of this module
-    /// logs into it, so the check below covers all of their logins.
-    fn capture() -> Captured {
-        static CAPTURE: std::sync::OnceLock<Captured> = std::sync::OnceLock::new();
-        CAPTURE
-            .get_or_init(|| {
-                let captured = Captured::default();
-                let subscriber = tracing_subscriber::fmt()
-                    .with_max_level(tracing::Level::TRACE)
-                    .with_writer(captured.clone())
-                    .with_ansi(false)
-                    .finish();
-                tracing::subscriber::set_global_default(subscriber)
-                    .expect("another test installed a global subscriber");
-                captured
-            })
-            .clone()
-    }
-
     #[test]
     fn the_response_never_appears_in_tracing_output_at_trace_level() {
         let captured = capture();
@@ -1402,7 +1358,7 @@ mod tests {
             let shown = serde_json::to_string(&rig.published()).unwrap();
             assert!(!shown.contains(SECRET));
         });
-        let log = String::from_utf8(captured.0.lock().unwrap().clone()).unwrap();
+        let log = captured.text();
         assert!(
             log.contains("connection lost"),
             "the capture saw nothing: {log:?}"

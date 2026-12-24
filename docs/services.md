@@ -193,13 +193,17 @@ dismisses it. A dev reload rebuilds both pages and leaves it open.
 | Module       | Events                                                       | Commands                                               | Thread           | Crate                                 | Wave |
 | ------------ | ------------------------------------------------------------ | ------------------------------------------------------ | ---------------- | ------------------------------------- | ---- |
 | session lock | `session.state`                                              | `session.lock`, `.unlock`                              | M                | SCTK session_lock                     | 3    |
-| auth (PAM)   | `auth.prompt`, `.result`                                     | `auth.begin`, `.respond`, `.cancel`                    | S + forked child | pam-client                            | 3    |
+| auth (PAM)   | `auth.prompt`, `.result`                                     | `auth.begin`, `.respond`, `.cancel`                    | S + helper process | pam-sys                             | 3    |
 | polkit agent | `polkit.request`, `.prompt`, `.info`, `.error`, `.completed` | `polkit.respond`, `.cancel`                            | S                | zbus_polkit + own AuthenticationAgent | 3    |
 | greetd       | `greetd.state`                                               | `greetd.authenticate`, `.respond`, `.start`, `.cancel` | S                | greetd_ipc                            | 3    |
 
 - `polkit.*` was published in zig but missing from its schema. Add it.
 - `session.unlock` only works after `auth.result { ok: true }` for the lock's conversation. The
   UI can't unlock on its own.
+- `auth.*` always asks about the user the shell runs as, with the PAM service `login`; `auth.begin`
+  refuses any other `service` or `user`. A page should begin when the user starts typing: a
+  conversation in which nothing happens for five minutes ends with `timed out`. The lock takes its
+  proof from `auth::service_reporting`, not from the bus.
 - Lock surfaces render with the same Blitz path as layer surfaces; text input (PORT-01) is a
   hard prerequisite.
 

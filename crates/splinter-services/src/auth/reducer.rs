@@ -185,6 +185,8 @@ impl fmt::Display for BeginError {
 impl std::error::Error for BeginError {}
 
 const REASON_CANCELLED: &str = "cancelled";
+const REASON_EXPIRED: &str = "timed out";
+const REASON_REPLACED: &str = "replaced by a newer conversation";
 const REASON_NO_RESULT: &str = "authentication helper exited without a result";
 const REASON_PROTOCOL: &str = "protocol error";
 
@@ -286,6 +288,16 @@ impl Conversation {
         self.finish(false, Some(REASON_CANCELLED.into()))
     }
 
+    /// Nothing happened for too long.
+    pub fn on_expired(&mut self) -> Option<Output> {
+        self.finish(false, Some(REASON_EXPIRED.into()))
+    }
+
+    /// It had to make room for a new conversation.
+    pub fn on_replaced(&mut self) -> Option<Output> {
+        self.finish(false, Some(REASON_REPLACED.into()))
+    }
+
     /// The helper exited or closed its pipe. If no result came first this is a failure, whatever
     /// the exit code was.
     pub fn on_child_gone(&mut self) -> Option<Output> {
@@ -377,6 +389,18 @@ impl Conversations {
     /// Cancels `id`. `None` when it is not running.
     pub fn on_cancel(&mut self, id: &str) -> Option<Output> {
         let out = self.active.get_mut(id)?.on_cancel();
+        self.settle(id, out)
+    }
+
+    /// `id` was idle for too long. `None` when it is not running.
+    pub fn on_expired(&mut self, id: &str) -> Option<Output> {
+        let out = self.active.get_mut(id)?.on_expired();
+        self.settle(id, out)
+    }
+
+    /// `id` makes room for a new conversation. `None` when it is not running.
+    pub fn on_replaced(&mut self, id: &str) -> Option<Output> {
+        let out = self.active.get_mut(id)?.on_replaced();
         self.settle(id, out)
     }
 

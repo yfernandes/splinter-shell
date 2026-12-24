@@ -15,6 +15,7 @@ use ts_rs::TS;
 
 use super::shell::OkReply;
 use super::{CommandSpec, EventSpec, command, ephemeral, secret_command};
+use crate::secret::wipe_string;
 
 pub(super) const EVENTS: &[EventSpec] = &[
     ephemeral::<AuthPrompt>("auth.prompt"),
@@ -120,6 +121,15 @@ impl fmt::Debug for AuthRespondArgs {
             .field("prompt_id", &self.prompt_id)
             .field("response", &self.response.as_ref().map(|_| "<redacted>"))
             .finish()
+    }
+}
+
+// Every decoded copy is wiped, wherever it was made.
+impl Drop for AuthRespondArgs {
+    fn drop(&mut self) {
+        if let Some(response) = &mut self.response {
+            wipe_string(response);
+        }
     }
 }
 

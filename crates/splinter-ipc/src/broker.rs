@@ -12,6 +12,7 @@ use crate::envelope::{
 use crate::interest::{Interest, Transition};
 use crate::schema::plugins::{DROPPED, RESOLVE};
 use crate::schema::{self, SchemaError};
+use crate::secret::Payload;
 
 /// Opaque identifier for a connected bus client.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -469,7 +470,9 @@ impl Broker {
     }
 
     /// Validates and routes an inbound client envelope.
-    pub fn handle(&mut self, client: ClientId, msg: Envelope) -> Result<(), ErrorPayload> {
+    pub fn handle(&mut self, client: ClientId, mut msg: Envelope) -> Result<(), ErrorPayload> {
+        // Before any check, so that a refused password is wiped as well.
+        let payload = Payload::new(msg.payload.take(), msg.channel.as_deref());
         if !self.clients.contains_key(&client) {
             return Err(bad_request("unknown client"));
         }
@@ -519,7 +522,7 @@ impl Broker {
                     Err(err) => self.finish_error(client, msg.id, msg.channel, err),
                 }
             }
-            MessageType::Command => self.handle_command(client, msg),
+            MessageType::Command => self.handle_command(client, msg, payload),
             MessageType::Event
             | MessageType::Reply
             | MessageType::Error
@@ -532,7 +535,12 @@ impl Broker {
         }
     }
 
-    fn handle_command(&mut self, client: ClientId, msg: Envelope) -> Result<(), ErrorPayload> {
+    fn handle_command(
+        &mut self,
+        client: ClientId,
+        msg: Envelope,
+        payload: Payload,
+    ) -> Result<(), ErrorPayload> {
         let Some(envelope_id) = msg.id else {
             return Err(bad_request("missing required correlation id"));
         };
@@ -547,7 +555,7 @@ impl Broker {
 
         if self.remote_commands.contains(&channel) {
             let typed = schema::is_command_channel(&channel);
-            if typed && let Err(err) = schema::validate_command(&channel, &msg.payload) {
+            if typed && let Err(err) = schema::validate_command(&channel, payload.get()) {
                 return self.finish_error(client, Some(envelope_id), Some(channel), err.into());
             }
             let request = RequestId(self.next_request_id);
@@ -555,7 +563,7 @@ impl Broker {
             self.remote_calls.push_back(RemoteCall {
                 request,
                 channel: channel.clone(),
-                payload: msg.payload,
+                payload: payload.take(),
             });
             self.pending.insert(
                 request,
@@ -569,7 +577,7 @@ impl Broker {
             return Ok(());
         }
 
-        if let Err(err) = schema::validate_command(&channel, &msg.payload) {
+        if let Err(err) = schema::validate_command(&channel, payload.get()) {
             return self.finish_error(client, Some(envelope_id), Some(channel), err.into());
         }
 
@@ -588,7 +596,7 @@ impl Broker {
 
         let request_id = RequestId(self.next_request_id);
         self.next_request_id += 1;
-        let outcome = handler(request_id, &msg.payload);
+        let outcome = handler(request_id, payload.get());
 
         match outcome {
             Outcome::Reply(reply) => {
