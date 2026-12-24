@@ -1,7 +1,7 @@
 ---
 id: w3-10-session-lock
 title: W3-10 Session lock
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -232,5 +232,8 @@ Merged after an opus security review (merge after fixes; the fixes were checked 
 
 - 2026-12-24T22:00:00.306Z — claude released task
 <!-- docket:event id=release-2026-12-24T22:00:00.306Z -->
+
+- 2026-12-24T22:00:00.381Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-24T22:00:00.381Z -->
 
 <!-- docket:task-log:end -->
