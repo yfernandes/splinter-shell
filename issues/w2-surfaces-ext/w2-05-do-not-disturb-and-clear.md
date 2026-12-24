@@ -1,11 +1,11 @@
 ---
 id: w2-05-do-not-disturb-and-clear
 title: W2-05 Do not disturb and clear
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w2-surfaces-ext, c2, services]
 created_at: 2026-12-17
 closed_at: null
@@ -85,5 +85,8 @@ Owns: `notifications.dnd`, `notifications.set_dnd`, `notifications.clear`
 
 - 2026-12-17T02:54:02.277Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:02.277Z -->
+
+- 2026-12-24T02:45:05.389Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T02:45:05.389Z -->
 
 <!-- docket:task-log:end -->
