@@ -1,14 +1,14 @@
 ---
 id: w2-16-spp-frontend-bridge-and-transient-events
 title: W2-16 SPP frontend bridge and transient events
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w2-surfaces-ext]
 created_at: 2026-12-21
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -53,6 +53,9 @@ Files: crates/splinter-ipc/src/, packages/sdk/, host wiring as needed and docs/s
 
 ### Commits
 
+- `230060d18dd8` feat(w2-16): plugin frontend bridge with bounded transient events
+<!-- docket:commit hash=230060d18dd82f1199f14d17ef698b83a9cd2974 -->
+
 ### Implementation Notes
 
 #### 2026-12-24 12:16 UTC — comment — claude
@@ -75,5 +78,8 @@ Limits: a stopped, private or undeclared command all read as unavailable in the 
 
 - 2026-12-24T11:52:01.599Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T11:52:01.599Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->

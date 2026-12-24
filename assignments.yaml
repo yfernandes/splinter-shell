@@ -1367,7 +1367,7 @@
   lease_until: 2026-12-24T16:52:01.454Z
   released_at: null
 - task_id: w2-16-spp-frontend-bridge-and-transient-events
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1377,4 +1377,4 @@
   base_commit: ef6ea29284ba7f1c8d341f6f877299d9d39aae3f
   claimed_at: 2026-12-24T11:52:01.599Z
   lease_until: 2026-12-24T16:52:01.592Z
-  released_at: null
+  released_at: 2026-12-24T12:16:20.060Z
