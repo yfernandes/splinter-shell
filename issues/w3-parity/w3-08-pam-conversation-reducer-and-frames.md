@@ -1,11 +1,11 @@
 ---
 id: w3-08-pam-conversation-reducer-and-frames
 title: W3-08 PAM conversation reducer and frames
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c1, services]
 created_at: 2026-12-17
 closed_at: null
@@ -75,5 +75,8 @@ Files:
 
 - 2026-12-17T02:54:04.230Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:04.230Z -->
+
+- 2026-12-24T18:38:39.998Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T18:38:39.998Z -->
 
 <!-- docket:task-log:end -->

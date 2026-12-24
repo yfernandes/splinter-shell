@@ -1546,3 +1546,15 @@
   claimed_at: 2026-12-24T18:38:39.857Z
   lease_until: 2026-12-24T23:38:39.846Z
   released_at: null
+- task_id: w3-08-pam-conversation-reducer-and-frames
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w3-08
+  branch: w3-08-pam-conversation-reducer-and-frames
+  claim_id: 17940f0f-5d9a-4755-b155-ed1f0a4b171f
+  base_commit: 3bd78cb0f7257e5eeda1bb6dc7f550416579f6bc
+  claimed_at: 2026-12-24T18:38:39.998Z
+  lease_until: 2026-12-24T23:38:39.992Z
+  released_at: null
