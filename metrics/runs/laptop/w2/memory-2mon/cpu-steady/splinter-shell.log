@@ -1,0 +1,16 @@
+app_id=caelestia-w213 2026-12-24T14:06:28.319663Z  INFO splinter_shell::run: starting
+app_id=caelestia-w213 2026-12-24T14:06:28.320393Z  INFO splinter_shell::run: serving the bus on /run/user/1000/caelestia-w213/ipc.sock
+app_id=caelestia-w213 2026-12-24T14:06:28.321758Z  INFO splinter_services::hyprland: connected to Hyprland in /run/user/1000/hypr/11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947_1797003123_310484764
+app_id=caelestia-w213 2026-12-24T14:06:28.322612Z  INFO splinter_services::brightness: brightness: screen backlight is amdgpu_bl1
+app_id=caelestia-w213 2026-12-24T14:06:28.322638Z  INFO splinter_services::brightness: brightness: no keyboard backlight
+app_id=caelestia-w213 2026-12-24T14:06:28.324669Z  WARN splinter_services::notifications: org.freedesktop.Notifications is owned by :1.14; waiting in the queue to take over when it exits
+app_id=caelestia-w213 2026-12-24T14:06:28.453685Z  INFO surface{name=bar output=W213}: splinter_ui::surface: first frame after 133.3 ms, 48x1045 at scale 1 (48x1045), vello_cpu (wl_shm)
+app_id=caelestia-w213 2026-12-24T14:06:28.591770Z  INFO surface{name=bar output=eDP-1}: splinter_ui::surface: first frame after 271.3 ms, 48x1165 at scale 1 (48x1165), vello_cpu (wl_shm)
+app_id=caelestia-w213 2026-12-24T14:06:28.697252Z  INFO surface{name=osd output=W213}: splinter_ui::surface: first frame after 376.8 ms, 68x404 at scale 1 (68x404), vello_cpu (wl_shm)
+app_id=caelestia-w213 2026-12-24T14:06:28.797111Z  INFO surface{name=osd output=eDP-1}: splinter_ui::surface: first frame after 476.7 ms, 68x404 at scale 1 (68x404), vello_cpu (wl_shm)
+app_id=caelestia-w213 2026-12-24T14:06:28.890979Z  INFO surface{name=dashboard output=W213}: splinter_ui::surface: first frame after 570.5 ms, 878x680 at scale 1 (878x680), vello_cpu (wl_shm)
+app_id=caelestia-w213 2026-12-24T14:06:28.922692Z  INFO splinter_shell::plugins: running plugin=example/hello
+app_id=caelestia-w213 2026-12-24T14:26:30.897816Z  INFO splinter_shell::run: received SIGTERM, shutting down
+app_id=caelestia-w213 2026-12-24T14:26:30.933680Z  INFO splinter_shell::plugins: stopping: shutdown plugin=example/hello
+app_id=caelestia-w213 2026-12-24T14:26:30.939515Z  INFO splinter_shell::plugins: stopped: exit status: 0 plugin=example/hello
+app_id=caelestia-w213 2026-12-24T14:26:30.941707Z  INFO splinter_shell::run: stopped

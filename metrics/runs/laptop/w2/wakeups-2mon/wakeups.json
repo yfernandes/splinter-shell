@@ -1,0 +1,25 @@
+{
+  "machine": {
+    "cpu": "AMD Ryzen 7 5825U with Radeon Graphics",
+    "ram_mib": 14874,
+    "kernel": "7.3.6-3-cachyos",
+    "mesa": "mesa 3:26.3.2-2\nvulkan-radeon 3:26.3.2-2",
+    "monitors": [
+      "eDP-1 1920x1200@60 scale 1",
+      "W213 1920x1080@60 scale 1"
+    ],
+    "commit": "c9b73e25aaf2f61735b6ded0b04065174df5933b",
+    "modified": "",
+    "binary_sha256": "fd97998cea2b6577e8f7540ca721b3ce9f5aad04ac9cd4829f8812c9f790d091"
+  },
+  "cases": {
+    "idle": {
+      "window_s": 120.0,
+      "cpu_pct": 0.05,
+      "wakeups_s": 0.82,
+      "preempted_s": 0.15,
+      "drm_clients": 0,
+      "gpu_mib": 0.0
+    }
+  }
+}
