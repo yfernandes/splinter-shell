@@ -5,10 +5,11 @@
 
 use std::cell::Cell;
 use std::rc::Rc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use mlua::{HookTriggers, Lua, LuaOptions, StdLib, VmState};
 
+use super::bus;
 use crate::config::paths::LuaLayer;
 
 /// What one VM may allocate, in bytes. A config script is a few kilobytes of tables. This is the
@@ -83,6 +84,34 @@ toml = function(path)
   return value
 end
 
+-- The bus, native as well; see `bus::install`.
+local rawget_state, rawsubscribe = __get, __subscribe
+__get, __subscribe = nil, nil
+state = {
+  get = function(channel)
+    if type(channel) ~= "string" then
+      error("bad argument #1 to 'state.get' (string expected, got " .. type(channel) .. ")", 2)
+    end
+    local value, message = rawget_state(channel)
+    if message then
+      error("state.get: " .. message, 2)
+    end
+    return value
+  end,
+}
+subscribe = function(channel, callback)
+  if type(channel) ~= "string" then
+    error("bad argument #1 to 'subscribe' (string expected, got " .. type(channel) .. ")", 2)
+  end
+  if type(callback) ~= "function" then
+    error("bad argument #2 to 'subscribe' (function expected, got " .. type(callback) .. ")", 2)
+  end
+  local message = rawsubscribe(channel, callback)
+  if message then
+    error("subscribe: " .. message, 2)
+  end
+end
+
 -- Repeating nothing a billion times copies zero bytes a billion times, inside one C call.
 string.rep = function(s, n, sep)
   if s == "" and (sep == nil or sep == "") then
@@ -101,16 +130,55 @@ pub enum Failure {
     Error(String),
 }
 
-/// A VM. It belongs to the file it was made for; what that file registers (W2-07) lives in it.
+/// When the running script has to be done. Shared with the native functions that wait for the main
+/// thread, because waiting isn't running.
+pub struct Clock {
+    deadline: Cell<Instant>,
+    /// How much waiting may still move the deadline.
+    allowance: Cell<Duration>,
+}
+
+impl Clock {
+    fn new() -> Self {
+        Self {
+            deadline: Cell::new(Instant::now()),
+            allowance: Cell::default(),
+        }
+    }
+
+    /// The script was waiting for this long.
+    pub fn pause(&self, waited: Duration) {
+        let given = waited.min(self.allowance.get());
+        self.allowance.set(self.allowance.get() - given);
+        self.deadline.set(self.deadline.get() + given);
+    }
+
+    /// How long the script may still run.
+    pub fn left(&self) -> Duration {
+        self.deadline
+            .get()
+            .saturating_duration_since(Instant::now())
+    }
+}
+
+/// A VM. It belongs to the file it was made for; what that file subscribes to lives in it.
 pub struct Vm {
     pub lua: Lua,
+    pub(super) bus: Rc<bus::Context>,
+    clock: Rc<Clock>,
+}
+
+impl Drop for Vm {
+    fn drop(&mut self) {
+        self.bus.clear();
+    }
 }
 
 impl Vm {
     /// An empty, sandboxed VM. No `os`, `io`, `package`, `require`, `debug` or files: the library
     /// is `base` (without `dofile` and `loadfile`, and with a `load` for text only), `coroutine`,
     /// `table`, `string`, `utf8` and `math`.
-    pub fn new(layer: &LuaLayer) -> Result<Self, String> {
+    pub fn new(layer: &LuaLayer, port: &bus::Port) -> Result<Self, String> {
         let libs = StdLib::COROUTINE | StdLib::TABLE | StdLib::STRING | StdLib::UTF8 | StdLib::MATH;
         let lua = Lua::new_with(libs, LuaOptions::default()).map_err(|e| e.to_string())?;
         lua.set_memory_limit(MEMORY_LIMIT)
@@ -122,11 +190,14 @@ impl Vm {
             Ok(())
         });
         super::config::install(&lua, layer).map_err(|e| e.to_string())?;
+        let clock = Rc::new(Clock::new());
+        let bus = Rc::new(bus::Context::new(&layer.path, port.clone(), clock.clone()));
+        bus::install(&lua, &bus).map_err(|e| e.to_string())?;
         lua.load(PRELUDE)
             .set_name("=sandbox")
             .exec()
             .map_err(|e| e.to_string())?;
-        Ok(Self { lua })
+        Ok(Self { lua, bus, clock })
     }
 
     /// Runs `f` and stops whatever Lua code it starts once `deadline` has passed.
@@ -140,12 +211,35 @@ impl Vm {
         deadline: Instant,
         f: impl FnOnce(&Lua) -> mlua::Result<R>,
     ) -> Result<R, Failure> {
+        self.clock.allowance.set(Duration::ZERO);
+        self.limited(deadline, f)
+    }
+
+    /// Like [`with_deadline`](Self::with_deadline), for a script that may also wait for the main
+    /// thread: up to `waiting` of that comes on top of `budget`.
+    pub fn with_budget<R>(
+        &self,
+        budget: Duration,
+        waiting: Duration,
+        f: impl FnOnce(&Lua) -> mlua::Result<R>,
+    ) -> Result<R, Failure> {
+        self.clock.allowance.set(waiting);
+        self.limited(Instant::now() + budget, f)
+    }
+
+    fn limited<R>(
+        &self,
+        deadline: Instant,
+        f: impl FnOnce(&Lua) -> mlua::Result<R>,
+    ) -> Result<R, Failure> {
+        self.clock.deadline.set(deadline);
+        let clock = self.clock.clone();
         let expired = Rc::new(Cell::new(false));
         let flag = expired.clone();
         let hooked = self.lua.set_global_hook(
             HookTriggers::new().every_nth_instruction(CHECK_EVERY),
             move |lua, _| {
-                if Instant::now() < deadline {
+                if Instant::now() < clock.deadline.get() {
                     return Ok(VmState::Continue);
                 }
                 if !flag.replace(true) {

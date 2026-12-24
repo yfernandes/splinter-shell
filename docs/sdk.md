@@ -163,13 +163,13 @@ mlua, Lua 5.4, vendored. Same API as zig-shell, with `yaml()` replaced:
 | `return {...}` or `config({...})` | provide config (last `config()` wins; both in one file is an error) |
 | `toml(path)`                      | load a TOML fragment through the daemon's loader (was `yaml(path)`) |
 | `state.get(channel)`              | last cached value, or `nil`                                         |
-| `subscribe(channel, fn)`          | callback on each event, prefixes allowed, runs on the Lua thread    |
+| `subscribe(channel, fn)`          | calls `fn(value, channel)` with the cached value and on each event; prefixes allowed |
 | `command(channel, args)`          | synchronous command; returns the reply or raises                    |
 
 Two files can run: the shell's (manifest `lua`) first, then the user's
 `$XDG_CONFIG_HOME/<app_id>/shell.lua`, each in its own VM. See
 [config.md](config.md#lua-layers) for how their config merges and what a value may be.
-`state.get`, `subscribe` and `command` arrive with W2-07 and W2-08.
+`command` arrives with W2-08.
 
 - The standard library is `base`, `coroutine`, `table`, `string`, `utf8` and `math`. `os`, `io`,
   `package`, `require` and `debug` are gone, so `os.time` and `os.date` are too. `dofile` and
@@ -184,6 +184,38 @@ Two files can run: the shell's (manifest `lua`) first, then the user's
   without that Lua file, or keeps the running config on reload. The reload itself never blocks the
   main thread. A hook stops every script that runs Lua code. A native function such as a
   pathological `string.find` can't be stopped: see [config.md](config.md#lua-layers).
+
+### Lua and the bus
+
+**When what works.**
+
+|               | While the file runs, at startup | While the file runs, on reload | In a callback |
+| ------------- | ------------------------------- | ------------------------------ | ------------- |
+| `state.get`   | `nil`: nothing is published yet | the cached value               | the cached value |
+| `subscribe`   | takes effect once the config is adopted | the same; never, if the reload fails | at once |
+
+**Subscriptions**
+
+- Channels and prefixes are those of the bus. A misspelt channel is an error with file and line.
+  Plugin channels (`ext.*`, `bus.service.*`) appear when the plugin starts, so any name under them is
+  accepted and the subscription begins once the channel exists.
+- A callback that raises an error is logged with file and line. It stays subscribed, and the others
+  aren't affected.
+- A callback may run for 1 s. Past that it is stopped and logged, and stays subscribed. Waiting for the
+  bus doesn't count, up to 10 s in one callback.
+- Behind a slow callback, each callback gets only the latest value of a state channel. Ephemeral
+  events all arrive, as long as no more than 1024 wait. Past that the oldest are dropped, the log says
+  how many, and callbacks on `bus.dropped` get `{ count = n }`.
+- There is no unsubscribe. One file can hold 256 subscriptions. A reload ends all of the old file's
+  when its config is adopted, after the new ones began, so a service that both watch keeps running. A
+  failed reload leaves the old ones as they are.
+
+**Rights.** Lua may use the channels `ctl` may, except `auth.*`, `polkit.*` and `greetd.*`, which are
+errors. They carry passwords, which can't be wiped from a VM, and watching `polkit.*` would make the shell the
+session's polkit agent.
+
+**Values.** JSON `null` is `nil`, so such a field is absent and a list may have holes. Integers beyond
+64 bits become floats. An empty list and an empty object are both `{}`.
 
 ## CLI
 
