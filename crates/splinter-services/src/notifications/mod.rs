@@ -310,7 +310,7 @@ async fn run(ctx: ServiceCtx, mut commands: Commands, cache_dir: Option<PathBuf>
                 if signal.is_none() {
                     return Err("the bus stopped sending signals".into());
                 }
-                if !core.owned {
+                if !core.owned && owns_name(&dbus, &conn).await {
                     core.owned = true;
                     tracing::info!("now serving {}", server::NAME);
                 }
@@ -319,11 +319,24 @@ async fn run(ctx: ServiceCtx, mut commands: Commands, cache_dir: Option<PathBuf>
                 if signal.is_none() {
                     return Err("the bus stopped sending signals".into());
                 }
-                core.owned = false;
                 tracing::warn!("lost {}; open notifications are closed", server::NAME);
                 core.close_all().await;
+                // The two signals come in separate queues, so when a daemon takes the name and
+                // leaves at once, the name may be ours again by now. The bus knows.
+                core.owned = owns_name(&dbus, &conn).await;
             }
         }
+    }
+}
+
+/// Whether the bus says that this connection has the name now.
+async fn owns_name(dbus: &DBusProxy<'_>, conn: &Connection) -> bool {
+    let Ok(name) = BusName::try_from(server::NAME) else {
+        return false;
+    };
+    match dbus.get_name_owner(name).await {
+        Ok(owner) => conn.unique_name().is_some_and(|ours| *ours == owner),
+        Err(_) => false,
     }
 }
 
