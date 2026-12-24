@@ -1,11 +1,11 @@
 ---
 id: w2-04-session-actions-service
 title: W2-04 Session actions service
-status: in-progress
+status: open
 priority: P2
-owner: claude
-owner_type: agent
-agent_id: claude
+owner: human
+owner_type: human
+agent_id: null
 tags: [w2-surfaces-ext, c2, live-session, services]
 created_at: 2026-12-17
 closed_at: null
@@ -99,5 +99,8 @@ Done against a mock logind on a private bus: all five commands, a denied and an 
 
 - 2026-12-24T03:02:31.499Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T03:02:31.499Z -->
+
+- 2026-12-24T03:21:30.078Z — claude released task
+<!-- docket:event id=release-2026-12-24T03:21:30.078Z -->
 
 <!-- docket:task-log:end -->
