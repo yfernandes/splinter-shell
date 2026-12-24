@@ -1,0 +1,8 @@
+app_id=caelestia-w034 2026-12-23T23:44:06.427824Z  INFO splinter_shell::run: starting
+app_id=caelestia-w034 2026-12-23T23:44:06.428441Z  INFO splinter_shell::run: serving the bus on /run/user/1000/caelestia-w034/ipc.sock
+app_id=caelestia-w034 2026-12-23T23:44:06.555575Z  INFO surface{name=bar output=W034}: splinter_ui::surface: first frame after 127.1 ms, 48x1045 at scale 1 (48x1045), vello_cpu (wl_shm)
+app_id=caelestia-w034 2026-12-23T23:44:06.674769Z  INFO surface{name=bar output=eDP-1}: splinter_ui::surface: first frame after 246.3 ms, 48x1165 at scale 1 (48x1165), vello_cpu (wl_shm)
+app_id=caelestia-w034 2026-12-23T23:44:06.760410Z  INFO surface{name=osd output=W034}: splinter_ui::surface: first frame after 331.9 ms, 68x404 at scale 1 (68x404), vello_cpu (wl_shm)
+app_id=caelestia-w034 2026-12-23T23:44:06.836298Z  INFO surface{name=osd output=eDP-1}: splinter_ui::surface: first frame after 407.8 ms, 68x404 at scale 1 (68x404), vello_cpu (wl_shm)
+app_id=caelestia-w034 2026-12-24T00:04:07.166970Z  INFO splinter_shell::run: received SIGTERM, shutting down
+app_id=caelestia-w034 2026-12-24T00:04:07.192444Z  INFO splinter_shell::run: stopped
