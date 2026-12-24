@@ -1,11 +1,11 @@
 ---
 id: w3-32-svelte-shell-lock-screen
 title: W3-32 Svelte-shell lock screen
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c2, live-session, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -86,5 +86,8 @@ From the W3-10 security review, for the lock page: (1) ignore keys between submi
 
 - 2026-12-17T02:54:06.719Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:06.719Z -->
+
+- 2026-12-24T22:00:30.082Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T22:00:30.082Z -->
 
 <!-- docket:task-log:end -->
