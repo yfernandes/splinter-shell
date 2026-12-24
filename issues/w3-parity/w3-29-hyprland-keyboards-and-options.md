@@ -79,6 +79,12 @@ Owns: `hyprland.keyboards`, `hyprland.options`
 
 From the W3-03 review (opus), 2026-12-24. Lock keys: Hyprland has no event for them. Caelestia (svelte-shell/reference/shell/services/Hypr.qml, reloadDynamicConfs) adds runtime binds on Caps_Lock and Num_Lock with locked, non_consuming, ignore_mods and release, then re-reads j/devices, and adds them again on configreloaded. hl.dsp.event should arrive as custom>> on the socket we already read; unverified, needs a key press. The bind changes the running Hyprland config: WAIT for Yago's answer before building it. Don't use input.keyboard.key (sees all typing) or the LED sysfs files. Options: j/descriptions returns all of them in one request; on 0.57.2 entries are flat {name, current}, so don't copy Caelestia's parser; vectors come as arrays and must become space-separated text.
 
+#### 2026-12-24 20:36 UTC — decision — claude
+
+<!-- docket:note id=note-2026-12-24T20:36:21.541Z kind=decision -->
+
+Yago, 2026-12-24: Splinter may add the runtime keybinds for Caps_Lock and Num_Lock to the running Hyprland session, on condition that they are removed again later. So: remove them on every orderly stop, never leave duplicates after a crash or restart (find and replace our own leftovers at start), never touch a bind that isn't ours, and add them again after a config reload. Tests run in the private sandbox Hyprland, not in Yago's session.
+
 ### History
 
 - 2026-12-17T02:54:06.367Z — task created by human
