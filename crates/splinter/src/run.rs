@@ -310,6 +310,7 @@ fn declared_services(env: &Env, config: &Config) -> Vec<Service> {
             config::paths::state_dir(env, &config.app_id),
         )),
         splinter_services::fs::service(),
+        splinter_services::greetd::service(),
     ];
     if splinter_services::dev::enabled(std::env::var_os("SPLINTER_DEV").as_deref()) {
         let files = std::iter::once(&config.ui)
