@@ -48,7 +48,7 @@ use crate::ime::Edit;
 use crate::input::{self, Clock};
 use crate::js::{Bundle, Bus};
 use crate::outputs::{OutputRecord, monitor_list, monitors_payload};
-use crate::popup::Popups;
+use crate::popup::{Popups, Role};
 use crate::scale::Scale;
 use crate::seat::SeatInput;
 use crate::struts::{self, Struts};
@@ -593,7 +593,11 @@ impl App {
                 let keyboard = self.keyboard.as_ref().map(|(seat, _)| seat.clone());
                 keyboard.or_else(|| self.seat_state.seats().next())
             };
-            let popup = self.popups.publish(broker) | self.wayland.pump(broker, seat);
+            let mapped: Vec<_> = (self.surfaces.iter())
+                .filter(|s| s.is_shown() && matches!(s.role(), Role::Layer(_)))
+                .map(|s| s.wl_surface().clone())
+                .collect();
+            let popup = self.popups.publish(broker) | self.wayland.pump(broker, seat, &mapped);
             if self.bus_behind || !(answered || popup || self.bus.has_requests()) {
                 return;
             }
@@ -726,6 +730,8 @@ impl App {
         let Some(index) = self.surface_index(&surface) else {
             return;
         };
+        // The inhibitor goes before the surface it sits on.
+        self.wayland.idle_inhibitor.surface_gone(&surface);
         let removed = self.surfaces.remove(index);
         self.input.surface_removed(removed.wl_surface());
         if let Some(text_input) = &mut self.text_input
@@ -775,6 +781,7 @@ impl App {
 impl Drop for App {
     fn drop(&mut self) {
         self.close_popup("the shell stops");
+        self.wayland.idle_inhibitor.release();
     }
 }
 

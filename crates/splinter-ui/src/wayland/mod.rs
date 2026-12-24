@@ -21,7 +21,9 @@ use std::rc::Rc;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use smithay_client_toolkit::reexports::client::{
-    QueueHandle, globals::GlobalList, protocol::wl_seat::WlSeat,
+    QueueHandle,
+    globals::GlobalList,
+    protocol::{wl_seat::WlSeat, wl_surface::WlSurface},
 };
 use splinter_ipc::broker::{Broker, Outcome, RequestId};
 use splinter_ipc::envelope::{ErrorCode, ErrorPayload};
@@ -30,12 +32,14 @@ use splinter_ipc::schema::SchemaError;
 use crate::app::App;
 
 pub(crate) mod idle;
+pub(crate) mod idle_inhibitor;
 pub(crate) mod toplevels;
 
 /// Every protocol bound for the shell, in one place.
 pub(crate) struct Wayland {
     pub toplevels: toplevels::Toplevels,
     pub idle: idle::Idle,
+    pub idle_inhibitor: idle_inhibitor::IdleInhibitor,
 }
 
 impl Wayland {
@@ -43,19 +47,29 @@ impl Wayland {
         Self {
             toplevels: toplevels::Toplevels::bind(globals, qh),
             idle: idle::Idle::bind(globals, qh, idle::DEFAULT_TIMEOUTS_MS),
+            idle_inhibitor: idle_inhibitor::IdleInhibitor::bind(globals, qh),
         }
     }
 
     /// Handle the commands of each protocol on `broker`.
     pub fn register(&self, broker: &mut Broker) -> Result<(), SchemaError> {
-        self.toplevels.register(broker)
+        self.toplevels.register(broker)?;
+        self.idle_inhibitor.register(broker)
     }
 
     /// Run the queued commands, answer them and publish what changed. Returns whether it did
     /// anything, which means the broker has something to deliver. `seat` is asked for only by a
     /// command that needs one.
-    pub fn pump(&mut self, broker: &mut Broker, seat: impl Fn() -> Option<WlSeat>) -> bool {
-        self.toplevels.pump(broker, &seat) | self.idle.pump(broker)
+    /// `mapped` are the visible layer surfaces, in order of preference.
+    pub fn pump(
+        &mut self,
+        broker: &mut Broker,
+        seat: impl Fn() -> Option<WlSeat>,
+        mapped: &[WlSurface],
+    ) -> bool {
+        self.toplevels.pump(broker, &seat)
+            | self.idle.pump(broker)
+            | self.idle_inhibitor.pump(broker, mapped)
     }
 }
 
