@@ -160,6 +160,34 @@ enabled = false
   matters when two surfaces reserve space on adjacent edges.
 - Surface and plugin names are a public contract: renaming one breaks user overrides.
 
+## Popups
+
+A surface opened with `shell.popup.open` ([services.md](services.md#popups)) is an ordinary table
+with `visible = false`:
+
+```toml
+[surfaces.menu]
+width = 200                   # used when the command gives no size
+height = 300
+keyboard = "on_demand"
+visible = false               # required: true puts it on screen as a surface of its own
+```
+
+`layer`, `anchor`, `exclusive_zone`, `monitors`, `singleton` and `order` don't apply: a popup sits
+where its parent is. `keyboard` works through the parent, which asks for the keyboard while the popup
+is open and goes back to its own setting after:
+
+| `keyboard`  | While the popup is open                                                                                |
+| ----------- | ------------------------------------------------------------------------------------------------------ |
+| `none`      | Keys go where they went before. Escape and text fields don't work in it                               |
+| `on_demand` | The compositor decides when. On Hyprland: once the pointer is on the parent or the popup, which it is after a click on the parent. Opened from a key binding, it gets no keys until then |
+| `exclusive` | At once, however it was opened, until it closes                                                       |
+
+`on_demand` suits menus and most popouts, `exclusive` something to type in that a key binding opens.
+On Hyprland the window that had the keyboard gets it back when the popup closes. With `on_demand`
+the parent takes keyboard focus from it as soon as the pointer is there. A parent whose own mode is
+stronger keeps that. Tested on Hyprland 0.57 only.
+
 ## Paths
 
 | What                                    | Where                                                                   |

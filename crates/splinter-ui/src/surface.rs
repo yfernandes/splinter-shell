@@ -106,6 +106,16 @@ impl SurfaceSpec {
     }
 }
 
+/// The mode that asks for the keyboard more.
+fn stronger(a: KeyboardInteractivity, b: KeyboardInteractivity) -> KeyboardInteractivity {
+    let rank = |mode| match mode {
+        KeyboardInteractivity::Exclusive => 2,
+        KeyboardInteractivity::OnDemand => 1,
+        _ => 0,
+    };
+    if rank(a) >= rank(b) { a } else { b }
+}
+
 fn input_rects(input: &InputRegion, page: &JsPage, width: u32, height: u32) -> Vec<InputRect> {
     match input {
         InputRegion::Full => vec![(0, 0, width as i32, height as i32)],
@@ -157,8 +167,10 @@ pub(crate) struct ShellSurface {
     /// A call ran past a limit; [`recover`](Self::recover) rebuilds the page.
     crash: Option<String>,
     limits: Limits,
-    /// The keyboard was let go while stopped.
-    keyboard_released: bool,
+    /// The keyboard mode the compositor was told.
+    keyboard_sent: KeyboardInteractivity,
+    /// What the popup on this surface needs of it (see [`lend_keyboard`](Self::lend_keyboard)).
+    keyboard_lent: KeyboardInteractivity,
     /// Unmapped by `shell.surface.set_visible`. The document and JS context stay.
     hidden: bool,
     /// The scale the compositor prefers for this surface.
@@ -168,7 +180,7 @@ pub(crate) struct ShellSurface {
     entered: Option<wl_output::WlOutput>,
     /// Destroyed before the surface.
     scale_objects: Option<SurfaceScale>,
-    /// A layer surface, or an `xdg_popup` in the popup prototype.
+    /// A layer surface or an `xdg_popup`.
     role: Role,
     /// Logical pixels.
     width: u32,
@@ -228,6 +240,8 @@ impl ShellSurface {
             output = output_name.as_deref().map(tracing::field::display),
         );
         Self {
+            keyboard_sent: spec.keyboard,
+            keyboard_lent: KeyboardInteractivity::None,
             spec,
             output,
             output_name,
@@ -251,7 +265,6 @@ impl ShellSurface {
             crashes: CrashCount::default(),
             crash: None,
             limits: Limits::default(),
-            keyboard_released: false,
             hidden: false,
             scale,
             mode: Mode::new(scale_objects.is_some()),
@@ -286,6 +299,49 @@ impl ShellSurface {
         (self.width, self.height)
     }
 
+    pub fn is_hidden(&self) -> bool {
+        self.hidden
+    }
+
+    /// Whether its script was given up on, with the error page in its place.
+    pub fn is_stopped(&self) -> bool {
+        self.stopped.is_some()
+    }
+
+    /// The keyboard mode of its own page. The error page takes no keys.
+    pub fn keyboard(&self) -> KeyboardInteractivity {
+        if self.is_stopped() {
+            KeyboardInteractivity::None
+        } else {
+            self.spec.keyboard
+        }
+    }
+
+    /// Ask for the keyboard at least as much as `mode` does, for the popup on this surface.
+    /// `None` goes back to the page's own mode.
+    pub fn lend_keyboard(&mut self, mode: KeyboardInteractivity) {
+        self.keyboard_lent = mode;
+        self.commit_keyboard();
+    }
+
+    /// Tell the compositor the keyboard mode, if it changed. Takes effect with the next commit.
+    /// Returns whether it did.
+    fn update_keyboard(&mut self) -> bool {
+        let mode = stronger(self.keyboard(), self.keyboard_lent);
+        if mode == self.keyboard_sent {
+            return false;
+        }
+        self.keyboard_sent = mode;
+        self.role.set_keyboard_interactivity(mode);
+        true
+    }
+
+    fn commit_keyboard(&mut self) {
+        if self.update_keyboard() && !self.hidden {
+            self.role.commit();
+        }
+    }
+
     /// Whether it is configured and not hidden.
     pub fn is_shown(&self) -> bool {
         !self.hidden && self.width > 0 && self.height > 0
@@ -309,10 +365,7 @@ impl ShellSurface {
             }
             Change::Keyboard(mode) => {
                 self.spec.keyboard = *mode;
-                self.role.set_keyboard_interactivity(*mode);
-                if !self.hidden {
-                    self.role.commit();
-                }
+                self.commit_keyboard();
             }
             Change::InputRegion(rects) => {
                 self.spec.input = if rects.is_empty() {
@@ -544,9 +597,7 @@ impl ShellSurface {
         self.page = Some(page);
         self.stopped = None;
         self.check_input_selector();
-        if std::mem::take(&mut self.keyboard_released) {
-            self.role.set_keyboard_interactivity(self.spec.keyboard);
-        }
+        self.update_keyboard();
         self.input_rects = None;
         self.timer_backoff = Backoff::default();
         self.frame_backoff = Backoff::default();
@@ -642,11 +693,7 @@ impl ShellSurface {
         );
         error_page(&mut doc, crash);
         self.stopped = Some(Rc::new(RefCell::new(doc)));
-        if self.spec.keyboard != KeyboardInteractivity::None {
-            self.role
-                .set_keyboard_interactivity(KeyboardInteractivity::None);
-            self.keyboard_released = true;
-        }
+        self.update_keyboard();
         self.input_rects = None;
         self.dirty = true;
         if self.width > 0 && self.height > 0 {
@@ -983,6 +1030,15 @@ mod tests {
         assert_eq!(field.check(4), Ok(()));
         assert!(field.check(3).unwrap_err().contains("version 4"));
         assert_eq!(bar().check(1), Ok(()));
+    }
+
+    #[test]
+    fn a_popup_never_weakens_its_parents_keyboard() {
+        use KeyboardInteractivity::{Exclusive, None, OnDemand};
+        assert_eq!(stronger(None, OnDemand), OnDemand);
+        assert_eq!(stronger(OnDemand, Exclusive), Exclusive);
+        assert_eq!(stronger(Exclusive, OnDemand), Exclusive);
+        assert_eq!(stronger(OnDemand, None), OnDemand);
     }
 
     #[test]

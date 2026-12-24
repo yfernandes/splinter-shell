@@ -56,11 +56,58 @@ stop     → on shutdown or last unsubscriber (polling services only)
 | -------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---- |
 | outputs  | `shell.monitors`           |                                                                                                                          | 0    |
 | surfaces |                            | `shell.surface.set_exclusive_zone`, `.set_input_region`, `.claim_edge`, `.set_keyboard_mode` (new), `.set_visible` (new) | 0–2  |
-| popups   |                            | `shell.popup.open`, `.close`, `.toggle` → an `xdg_popup` next to an anchor (D-10)                                              | 2    |
+| popups   | `shell.popup` (new)        | `shell.popup.open`, `.close`, `.toggle` → an `xdg_popup` next to an anchor (D-10)                                          | 2    |
 | ui state | `ui.<key>` (shell-defined) | `ui.set`, `ui.toggle` (new)                                                                                              | 0    |
 
-- `shell.popup.*` in zig opened a separate WebView by URL. In the port a popup is a named
-  surface from `shell.toml`; the commands take the surface name and an anchor rect.
+### Popups
+
+A popup is a surface from `shell.toml` that opens next to something on another surface: a tray menu,
+a bar popout. (In zig-shell, `shell.popup.*` opened a separate WebView by URL.) Its table sets
+`visible = false`; its page starts on open and is dropped on close. One popup is open at a time.
+
+`shell.popup.open` and `shell.popup.toggle` take:
+
+| Argument          | Default                        | Meaning                                                                       |
+| ----------------- | ------------------------------ | ----------------------------------------------------------------------------- |
+| `name`            | required                       | The popup's surface name                                                      |
+| `parent`          | required                       | The surface it opens from. It has to be on screen, and not be a popup         |
+| `monitor`         | see below                      | Which instance of the parent                                                  |
+| `anchor`          | required                       | `{x, y, w, h}` in the parent's coordinates, whole pixels. Cut to the parent    |
+| `edge`            | `"bottom"`                     | Side of the anchor. Flips when only the other side has room, then slides      |
+| `gap`             | 0                              | Pixels between the anchor and the popup                                       |
+| `width`, `height` | the size in `shell.toml`       | Pixels, 1 to 16384                                                            |
+| `dismiss`         | `true`                         | A press outside closes it                                                     |
+| `data`            | `null`                         | Any JSON for the popup's page, such as what to show. Splinter only passes it on |
+
+Without `monitor` it is the parent the popup is already open on, or else the parent's first instance
+on screen.
+
+- **`open`** replies `{ "ok": true }`. If the popup is open on the same parent it moves, and its page
+  stays. On another parent, or with another `name` or `dismiss`, the old one closes and a new page
+  starts.
+- **`toggle`** replies `{ "open": bool }`. It closes the popup if `name`, `parent`, `monitor`,
+  `anchor` and `data` are those of the open one. Otherwise it does what `open` does.
+- **`close`** takes an optional `name` and replies `{ "ok": bool }`, `false` when that popup wasn't
+  open.
+- **Errors.** A surface that doesn't exist or isn't on screen, a size out of range and a compositor
+  without `xdg_wm_base` are command errors. A popup that was open stays open when the arguments are
+  wrong.
+- **`shell.popup`** is `{ "open": null }` or `{ "open": { …every argument, filled in } }`. It changes
+  whenever a popup opens, moves or closes, whoever caused it, and before the command's reply. A page
+  that has measured its content asks for a new size by sending the state back:
+  `open({ ...state.open, width, height })`.
+
+It closes on its own when the user presses outside, when its parent is hidden, removed, recreated by
+a config reload, stopped after too many crashes or loses its output, and when the compositor
+dismisses it. A dev reload rebuilds both pages and leaves it open.
+
+- **A press on one of the shell's own surfaces doesn't close it**: the shell gets that press and
+  decides. So a press on the icon it opened from can toggle it, and one on another icon moves it.
+  This needs a parent that reserves space (`exclusive_zone`). Otherwise the surface that catches
+  presses covers the parent too, and any press there only closes the popup.
+- **Keyboard**: the popup table's `keyboard`, see [config.md](config.md#popups).
+- **Submenus**: draw them in the same popup and ask for a larger size. A popup can't be the parent of
+  another.
 
 ## Audio and media
 

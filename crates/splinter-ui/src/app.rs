@@ -96,14 +96,14 @@ pub struct App {
     commands: surface_commands::Queue,
     /// The edge claims and their strut surfaces (`shell.surface.claim_edge`).
     struts: Struts,
-    /// The popup prototype. `None` unless `SPLINTER_POPUP` turns it on.
-    pub(crate) popups: Option<Popups>,
+    /// The popup on screen and the `shell.popup.*` commands.
+    pub(crate) popups: Popups,
 
     pub(crate) config: AppConfig,
     pub(crate) qh: QueueHandle<App>,
     loop_handle: LoopHandle<'static, App>,
-    registry_state: RegistryState,
-    output_state: OutputState,
+    pub(crate) registry_state: RegistryState,
+    pub(crate) output_state: OutputState,
     seat_state: SeatState,
     pub(crate) compositor: CompositorState,
     pub(crate) layer_shell: LayerShell,
@@ -159,7 +159,6 @@ impl App {
         });
         let text_input_manager = bind_manager(&globals, &qh);
         let fractional = FractionalGlobals::bind(&globals, &qh);
-        let popups = Popups::from_env(&globals, &qh);
         let display_ptr =
             NonNull::new(conn.backend().display_ptr().cast()).expect("null wl_display");
 
@@ -169,7 +168,7 @@ impl App {
             dismissed: Vec::new(),
             commands: Default::default(),
             struts: Struts::default(),
-            popups,
+            popups: Popups::default(),
             config,
             registry_state: RegistryState::new(&globals),
             output_state: OutputState::new(&globals, &qh),
@@ -270,15 +269,12 @@ impl App {
         Ok(())
     }
 
-    /// Handle the `shell.surface.*` commands on `broker`. They are applied and answered in
+    /// Handle the `shell.surface.*` and `shell.popup.*` commands on `broker`. They are applied and answered in
     /// [`pump_bus`](Self::pump_bus).
     pub fn register_commands(&mut self, broker: &mut Broker) -> Result<(), String> {
         surface_commands::register(broker, &self.commands).map_err(|e| e.message)?;
         struts::register(broker, &self.struts.queue).map_err(|e| e.message)?;
-        match &mut self.popups {
-            Some(popups) => popups.subscribe(broker),
-            None => Ok(()),
-        }
+        self.popups.register(broker).map_err(|e| e.message)
     }
 
     /// Make the struts match the claims on the outputs now present, leaving out `gone`, an
@@ -380,7 +376,7 @@ impl App {
                 .map(|&index| self.surfaces[index].wl_surface().clone())
                 .collect();
             for surface in &leaving {
-                self.popup_parent_leaves(surface);
+                self.popup_leaves(surface);
             }
         }
         // Closing a popup moves the others up.
@@ -507,10 +503,11 @@ impl App {
                 self.bus_behind = true;
             }
         }
-        self.sync_text_input();
         while let Some(index) = self.surfaces.iter().position(ShellSurface::is_closed) {
             self.dismiss_surface(index);
         }
+        self.sync_popup();
+        self.sync_text_input();
     }
 
     /// Forget every surface's crashes and start the stopped ones again with the current
@@ -565,13 +562,8 @@ impl App {
         mut others: impl FnMut(Outbound),
     ) {
         loop {
-            let (surfaces, popups) = (&mut self.surfaces, &mut self.popups);
+            let surfaces = &mut self.surfaces;
             self.bus_behind = self.bus.pump(broker, &mut settle, |outbound| {
-                if let Some(popups) = popups
-                    && popups.receive(outbound.client, &outbound.envelope)
-                {
-                    return;
-                }
                 let client = Some(outbound.client);
                 match surfaces.iter_mut().find(|s| s.bus_client() == client) {
                     Some(surface) => surface.receive(&outbound.envelope),
@@ -586,24 +578,12 @@ impl App {
                 self.run_commands(broker) | self.run_claims(broker) | self.run_popups(broker);
             // A message can close its surface, which then has to leave the bus.
             self.finish_turn();
-            if self.bus_behind || !(answered || self.bus.has_requests()) {
+            // A popup can also close on its own, before this call or just now.
+            let popup = self.popups.publish(broker);
+            if self.bus_behind || !(answered || popup || self.bus.has_requests()) {
                 return;
             }
         }
-    }
-
-    /// The seat with the keyboard.
-    pub(crate) fn keyboard_seat(&self) -> Option<&wl_seat::WlSeat> {
-        self.keyboard.as_ref().map(|(seat, _)| seat)
-    }
-
-    pub(crate) fn outputs(&self) -> Vec<wl_output::WlOutput> {
-        self.output_state.outputs().collect()
-    }
-
-    /// Logical pixels.
-    pub(crate) fn output_size(&self, output: &wl_output::WlOutput) -> Option<(i32, i32)> {
-        self.output_state.info(output)?.logical_size
     }
 
     fn output_scale(&self, id: u32) -> Option<Scale> {
@@ -654,8 +634,14 @@ impl App {
             .position(|shown| shown.wl_surface() == surface)
     }
 
+    /// The surface whose page gets the keyboard input of `surface`: its own, or that of the popup
+    /// `surface` holds the keyboard for.
+    fn keyboard_page(&self, surface: &wl_surface::WlSurface) -> Option<usize> {
+        self.surface_index(self.popups.keyboard_target(surface))
+    }
+
     fn dispatch_key(&mut self, data: UiEventData) {
-        if let Some(index) = self.input.keyboard_on().and_then(|s| self.surface_index(s)) {
+        if let Some(index) = self.input.keyboard_on().and_then(|s| self.keyboard_page(s)) {
             self.user_input();
             let event = UiEvent::new(data, self.clock.now());
             self.surfaces[index].dispatch(event, &self.qh, &self.compositor);
@@ -677,11 +663,17 @@ impl App {
         let Some(surface) = &text_input.surface else {
             return;
         };
-        let field = self
+        let target = self.popups.keyboard_target(surface);
+        let mut field = self
             .surfaces
             .iter_mut()
-            .find(|shown| shown.wl_surface() == surface)
+            .find(|shown| shown.wl_surface() == target)
             .and_then(ShellSurface::text_field);
+        if let Some(field) = &mut field {
+            let (x, y) = self.popups.keyboard_offset(surface);
+            field.area.0 += x;
+            field.area.1 += y;
+        }
         for request in text_input.session.sync(field.as_ref()) {
             text_input.send(request);
         }
@@ -689,7 +681,7 @@ impl App {
 
     pub(crate) fn apply_ime(&mut self, edit: &Edit) {
         let surface = self.text_input.as_ref().and_then(|t| t.surface.as_ref());
-        if let Some(index) = surface.and_then(|surface| self.surface_index(surface)) {
+        if let Some(index) = surface.and_then(|surface| self.keyboard_page(surface)) {
             self.surfaces[index].apply_ime(edit, &self.qh, &self.compositor);
         }
     }
@@ -703,7 +695,10 @@ impl App {
 
     /// Remove a surface that was closed on purpose, so it isn't recreated on its output.
     fn dismiss_surface(&mut self, index: usize) {
-        if let Some(output) = &self.surfaces[index].output {
+        // A popup only exists because a command opened it.
+        if let Some(output) = &self.surfaces[index].output
+            && !self.surfaces[index].role().is_popup()
+        {
             let name = self.surfaces[index].name().to_owned();
             self.dismissed.push((name, output.clone()));
         }
@@ -712,7 +707,7 @@ impl App {
 
     pub(crate) fn remove_surface(&mut self, index: usize) {
         let surface = self.surfaces[index].wl_surface().clone();
-        self.popup_parent_leaves(&surface);
+        self.popup_leaves(&surface);
         // Closing a popup moves the others up.
         let Some(index) = self.surface_index(&surface) else {
             return;
@@ -762,9 +757,16 @@ impl App {
     }
 }
 
+/// A popup is destroyed before its parent, and the surfaces drop in creation order.
+impl Drop for App {
+    fn drop(&mut self) {
+        self.close_popup("the shell stops");
+    }
+}
+
 impl LayerShellHandler for App {
     fn closed(&mut self, _: &Connection, _: &QueueHandle<Self>, layer: &LayerSurface) {
-        if self.struts.closed(layer.wl_surface()) {
+        if self.struts.closed(layer.wl_surface()) || self.catcher_closed(layer.wl_surface()) {
             return;
         }
         if let Some(index) = self.surface_index(layer.wl_surface()) {
@@ -856,11 +858,13 @@ impl OutputHandler for App {
     fn new_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {
         self.place_surfaces(None);
         self.sync_struts(None);
+        self.sync_catchers(None);
     }
     /// A late connector name can make an output match.
     fn update_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {
         self.place_surfaces(None);
         self.sync_struts(None);
+        self.sync_catchers(None);
     }
     /// Its surfaces go, with their JS contexts. A singleton moves to another matching output.
     fn output_destroyed(
@@ -882,6 +886,7 @@ impl OutputHandler for App {
         }
         self.place_surfaces(Some(&output));
         self.sync_struts(Some(&output));
+        self.sync_catchers(Some(&output));
     }
 }
 
@@ -984,11 +989,6 @@ impl PointerHandler for App {
             let Some(index) = self.surface_index(&event.surface) else {
                 continue;
             };
-            if let (Some(popups), PointerEventKind::Press { serial, .. }) =
-                (&mut self.popups, &event.kind)
-            {
-                popups.pressed(self.pointer.as_ref().map(|(seat, _)| seat), *serial);
-            }
             match event.kind {
                 PointerEventKind::Enter { .. } => self.input.pointer_enter(event.surface.clone()),
                 PointerEventKind::Press { button, .. } => {
