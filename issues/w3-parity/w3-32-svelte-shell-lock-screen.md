@@ -1,7 +1,7 @@
 ---
 id: w3-32-svelte-shell-lock-screen
 title: W3-32 Svelte-shell lock screen
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -121,5 +121,8 @@ Merged in svelte-shell. Sandbox only, never the real session or a real password:
 
 - 2026-12-24T22:50:26.028Z — claude released task
 <!-- docket:event id=release-2026-12-24T22:50:26.028Z -->
+
+- 2026-12-24T22:50:26.090Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-24T22:50:26.090Z -->
 
 <!-- docket:task-log:end -->
