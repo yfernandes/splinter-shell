@@ -58,12 +58,12 @@ Owns: `apps.list`, `apps.launch`
 
 ## Acceptance Criteria
 
-- [ ] `NoDisplay`, `Hidden` and user overrides of system entries are handled, with tests over a temporary directory
-- [ ] Installing or removing an app updates the list
-- [ ] Launched apps outlive the daemon
-- [ ] Counts are stored in `$XDG_STATE_HOME/<app_id>/`; sqlite runs in `spawn_blocking`
-- [ ] Icons are file paths (W1-20)
-- [ ] `cargo build && cargo test -p splinter-services apps::` passes
+- [x] `NoDisplay`, `Hidden` and user overrides of system entries are handled, with tests over a temporary directory
+- [x] Installing or removing an app updates the list
+- [x] Launched apps outlive the daemon
+- [x] Counts are stored in `$XDG_STATE_HOME/<app_id>/`; sqlite runs in `spawn_blocking`
+- [x] Icons are file paths (W1-20)
+- [x] `cargo build && cargo test -p splinter-services apps::` passes
 
 ## References
 
@@ -80,6 +80,12 @@ Owns: `apps.list`, `apps.launch`
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 18:47 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T18:47:48.454Z kind=comment -->
+
+Beyond the file list: apps/launch.rs, scan.rs, watch.rs; run.rs (registration); libc in splinter-services. Live, Claude ran it on Yago's live session with Yago's go-ahead, 2026-12-24 (hidden surface, temporary XDG directories, one harmless entry): an entry added while running appears, launch works and counts, shell metacharacters stay plain arguments, and the app keeps running after the shell stops. Exec is split from the raw value and never given to a shell. Review fixes: an install during the first scan was missed, and only one of two missing directories with the same parent was watched. Different from zig: a user's Hidden copy hides the system entry, TryExec is honoured, ids keep .desktop. Caveats: Terminal=true entries reply ok:false because no terminal is configured; favourites are a service option with no shell.toml key; if the shell runs as a systemd unit with the default KillMode, stopping it kills launched apps.
 
 ### History
 
