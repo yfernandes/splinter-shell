@@ -1,7 +1,7 @@
 ---
 id: w3-36-optional-confirmation-before-removing-a-bluetooth-pairing
 title: W3-36 Optional confirmation before removing a Bluetooth pairing
-status: ready-for-agent
+status: needs-info
 priority: P2
 owner: human
 owner_type: human
@@ -73,5 +73,8 @@ Proposal, waiting for Yago's OK: keep svelte-shell's user settings in Splinter's
 
 - 2026-12-24T18:02:46.378Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-24T18:02:46.378Z -->
+
+- 2026-12-24T22:24:21.127Z — task triaged ready-for-agent -> needs-info
+<!-- docket:event id=triage-2026-12-24T22:24:21.127Z -->
 
 <!-- docket:task-log:end -->
