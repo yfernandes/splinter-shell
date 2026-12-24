@@ -34,15 +34,15 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 
 - [x] [W3-01](done/2026-12-24-w3-01-schema-for-toplevels-idle-and-auth.md) Schema for toplevels idle and auth — `c1`, done
 - [x] [W3-02](done/2026-12-18-w3-02-schema-for-desktop-and-media-services.md) Schema for desktop and media services — `c1`, done
-- [ ] [W3-03](w3-03-schema-for-channels-new-in-splinter.md) Schema for channels new in Splinter — `c2`, ready-for-agent
-- [ ] [W3-04](w3-04-toplevels.md) Toplevels — `c2`, `live-session`, ready-for-agent
+- [x] [W3-03](done/2026-12-24-w3-03-schema-for-channels-new-in-splinter.md) Schema for channels new in Splinter — `c2`, done
+- [x] [W3-04](done/2026-12-24-w3-04-toplevels.md) Toplevels — `c2`, `live-session`, done
 - [ ] [W3-05](w3-05-idle-state.md) Idle state — `c2`, `live-session`, ready-for-agent
 - [ ] [W3-06](w3-06-idle-inhibitor.md) Idle inhibitor — `c2`, `live-session`, ready-for-agent
 - [ ] [W3-07](w3-07-screen-capture.md) Screen capture — `c2`, `live-session`, ready-for-agent
 - [x] [W3-08](done/2026-12-24-w3-08-pam-conversation-reducer-and-frames.md) PAM conversation reducer and frames — `c1`, done
 - [ ] [W3-09](w3-09-pam-authentication-service.md) PAM authentication service — `c3`, `live-session`, ready-for-agent
 - [ ] [W3-10](w3-10-session-lock.md) Session lock — `c3`, `live-session`, ready-for-agent
-- [ ] [W3-11](w3-11-polkit-request-reducer.md) Polkit request reducer — `c1`, ready-for-agent
+- [x] [W3-11](done/2026-12-24-w3-11-polkit-request-reducer.md) Polkit request reducer — `c1`, done
 - [ ] [W3-12](w3-12-polkit-agent.md) Polkit agent — `c3`, `live-session`, ready-for-agent
 - [x] [W3-13](done/2026-12-24-w3-13-greetd-reducer.md) Greetd reducer — `c1`, done
 - [ ] [W3-14](w3-14-greetd-service.md) Greetd service — `c2`, ready-for-agent
