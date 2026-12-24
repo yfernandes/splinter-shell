@@ -34,8 +34,11 @@ use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::mpsc::{RecvTimeoutError, channel as mpsc_channel};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use calloop::LoopHandle;
 use calloop::channel::{Channel, Event, Sender, channel};
@@ -60,6 +63,16 @@ const FAILED: &str = "screen.capture_failed";
 /// encoder's output, a few hundred MiB on a large output, and the caller can wait for the first
 /// one before asking again, so there is no queue behind this.
 pub(crate) const MAX_ACTIVE: usize = 2;
+
+/// How long a capture may take from start to file. Hyprland answers a frame in tens of
+/// milliseconds, so a longer wait means the compositor will not finish it: the output is off
+/// (DPMS), it went away mid-capture, or the compositor is stuck. A large output being encoded
+/// takes about a second, so this leaves room without leaving a caller waiting for ever.
+pub(crate) const CAPTURE_LIMIT: Duration = Duration::from_secs(15);
+
+/// Captures that timed out and whose threads are still blocked. Each still holds the buffers it
+/// had, so past this many new captures are refused until some of them end.
+pub(crate) const MAX_ABANDONED: usize = 2;
 
 /// Everything a capture needs, decided on the main thread.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -199,9 +212,15 @@ pub(crate) fn plan(
     monitors: &[MonitorInfo],
     env: &PathEnv,
     active: usize,
+    abandoned: usize,
     id: u32,
     now_ms: i64,
 ) -> Result<Job, String> {
+    if abandoned >= MAX_ABANDONED {
+        return Err(format!(
+            "{abandoned} earlier captures are stuck waiting for the compositor (is an output off?); try again later"
+        ));
+    }
     if active >= MAX_ACTIVE {
         return Err(format!(
             "{active} captures are already running (at most {MAX_ACTIVE}); try again when one is done"
@@ -269,11 +288,16 @@ static PARTS: AtomicU32 = AtomicU32::new(0);
 /// which is linked into place when complete: a crash or a shutdown in between leaves nothing
 /// behind, and the link fails if anything, even a dangling symlink, is already at `path`.
 /// Where the file system has no unnamed files, a hidden file next to `path` stands in.
-fn write_png(image: &DynamicImage, path: &Path) -> Result<(), String> {
-    write_png_with(image, path, true)
+fn write_png(image: &DynamicImage, path: &Path, claim: &Claim) -> Result<(), String> {
+    write_png_with(image, path, true, claim)
 }
 
-fn write_png_with(image: &DynamicImage, path: &Path, unnamed: bool) -> Result<(), String> {
+fn write_png_with(
+    image: &DynamicImage,
+    path: &Path,
+    unnamed: bool,
+    claim: &Claim,
+) -> Result<(), String> {
     let dir = path.parent().ok_or("the path has no directory")?;
     let exists = |e: std::io::Error| {
         if e.kind() == std::io::ErrorKind::AlreadyExists {
@@ -286,6 +310,7 @@ fn write_png_with(image: &DynamicImage, path: &Path, unnamed: bool) -> Result<()
         let proc_path = format!("/proc/self/fd/{}", fd.as_raw_fd());
         let file = File::from(fd);
         encode(image, &file).map_err(|e| format!("writing {}: {e}", path.display()))?;
+        claim.take()?;
         // The proc link is how an unnamed file is given a name, and it follows the link.
         return rustix::fs::linkat(
             rustix::fs::CWD,
@@ -309,6 +334,7 @@ fn write_png_with(image: &DynamicImage, path: &Path, unnamed: bool) -> Result<()
         .map_err(|e| format!("creating {}: {e}", part.display()))?;
     let mut partial = Partial(Some(part.clone()));
     encode(image, &file).map_err(|e| format!("writing {}: {e}", part.display()))?;
+    claim.take()?;
     fs::hard_link(&part, path).map_err(exists)?;
     // The link is the file now; the part name goes either way.
     partial.keep();
@@ -357,9 +383,112 @@ fn guarded(work: impl FnOnce() -> Result<PathBuf, String>) -> Result<PathBuf, St
     }
 }
 
+/// Where one capture stands between its worker and the thread that waits for it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Phase {
+    Running,
+    /// The capture is about to put its file in place; the wait can no longer give up.
+    Claimed,
+    /// The wait gave up and reported a failure; the capture must not put a file anywhere.
+    Cancelled,
+    /// The capture's thread is over.
+    Done,
+}
+
+/// The one state both sides claim from, so a late capture and a timeout can't both win.
+#[derive(Debug)]
+pub(crate) struct Claim(Mutex<Phase>);
+
+/// Threads that were given up on and have not ended yet.
+static ABANDONED: AtomicUsize = AtomicUsize::new(0);
+
+impl Claim {
+    fn new() -> Self {
+        Self(Mutex::new(Phase::Running))
+    }
+
+    fn phase(&self) -> std::sync::MutexGuard<'_, Phase> {
+        // Nothing here panics while it holds the lock; a poisoned one is still valid data.
+        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Called by the capture right before its file would appear. Fails if the wait already
+    /// gave up, in which case nothing may be written.
+    fn take(&self) -> Result<(), String> {
+        let mut phase = self.phase();
+        if *phase == Phase::Cancelled {
+            return Err("the capture finished after it was given up on".to_owned());
+        }
+        *phase = Phase::Claimed;
+        Ok(())
+    }
+
+    /// Called by the wait at the limit. `true` if the capture is now cancelled, `false` if it
+    /// is already putting its file in place (or is over) and its result is due.
+    fn cancel(&self) -> bool {
+        let mut phase = self.phase();
+        if *phase != Phase::Running {
+            return false;
+        }
+        *phase = Phase::Cancelled;
+        ABANDONED.fetch_add(1, Ordering::SeqCst);
+        true
+    }
+
+    /// The capture's thread ends: it stops counting as abandoned.
+    fn finish(&self) {
+        let mut phase = self.phase();
+        if *phase == Phase::Cancelled {
+            ABANDONED.fetch_sub(1, Ordering::SeqCst);
+        }
+        *phase = Phase::Done;
+    }
+}
+
+/// Run `work` on a thread of its own and wait at most `limit` for it, so that every capture
+/// ends in one report. After the limit the thread is left to finish by itself (nothing can stop
+/// a thread blocked in the compositor's socket); it is cancelled first, so it can't write the
+/// file afterwards, and it counts in [`ABANDONED`] until it ends. The thread is the only thing
+/// running while it waits: there is no timer.
+fn run_limited(
+    limit: Duration,
+    work: impl FnOnce(&Claim) -> Result<PathBuf, String> + Send + 'static,
+) -> Result<PathBuf, String> {
+    let claim = Arc::new(Claim::new());
+    let (sender, receiver) = mpsc_channel();
+    let inner = claim.clone();
+    let spawned = std::thread::Builder::new()
+        .name("screencopy-capture".to_owned())
+        .spawn(move || {
+            let result = guarded(|| work(&inner));
+            let _ = sender.send(result);
+            inner.finish();
+        });
+    if let Err(e) = spawned {
+        return Err(format!("starting the capture thread: {e}"));
+    }
+    match receiver.recv_timeout(limit) {
+        Ok(result) => result,
+        Err(RecvTimeoutError::Timeout) => {
+            if claim.cancel() {
+                Err(format!(
+                    "the compositor did not deliver the image within {} seconds (is the output off?)",
+                    limit.as_secs()
+                ))
+            } else {
+                // The capture has claimed the file: one link call is left, and it ends soon.
+                receiver
+                    .recv()
+                    .unwrap_or_else(|_| Err("the capture thread crashed".to_owned()))
+            }
+        }
+        Err(RecvTimeoutError::Disconnected) => Err("the capture thread crashed".to_owned()),
+    }
+}
+
 /// The capture itself, on a worker thread: its own connection, the output by connector name,
 /// then crop and write.
-fn capture(job: &Job) -> Result<PathBuf, String> {
+fn capture(job: &Job, claim: &Claim) -> Result<PathBuf, String> {
     prepare(&job.path)?;
     let wayshot = libwayshot::WayshotConnection::new()
         .map_err(|e| format!("connecting to the compositor for the capture: {e}"))?;
@@ -376,7 +505,7 @@ fn capture(job: &Job) -> Result<PathBuf, String> {
             crop_rect(region, job.logical, (image.width(), image.height()))?;
         image = image.crop_imm(x, y, width, height);
     }
-    write_png(&image, &job.path)?;
+    write_png(&image, &job.path, claim)?;
     Ok(job.path.clone())
 }
 
@@ -497,12 +626,21 @@ impl Screencopy {
             return Err("the compositor has no screen capture support".to_owned());
         }
         let id = self.next_id;
-        let job = plan(args, monitors, &self.env, self.active, id, now_ms())?;
+        let abandoned = ABANDONED.load(Ordering::SeqCst);
+        let job = plan(
+            args,
+            monitors,
+            &self.env,
+            self.active,
+            abandoned,
+            id,
+            now_ms(),
+        )?;
         let sender = self.sender.clone();
         std::thread::Builder::new()
             .name("screencopy".to_owned())
             .spawn(move || {
-                let result = guarded(|| capture(&job));
+                let result = run_limited(CAPTURE_LIMIT, move |claim| capture(&job, claim));
                 // The loop is gone at shutdown; nobody is left to tell.
                 let _ = sender.send(Done { id, result });
             })
@@ -761,13 +899,13 @@ mod tests {
         let mut a = args();
         a.region = Some(region(1, 2, 3, 4));
         a.cursor = Some(true);
-        let job = plan(&a, &monitors, &env(), 0, 1, 1).unwrap();
+        let job = plan(&a, &monitors, &env(), 0, 0, 1, 1).unwrap();
         assert_eq!(job.connector, "DP-1");
         assert_eq!(job.logical, (1280, 720));
         assert_eq!(job.region, Some(region(1, 2, 3, 4)));
         assert!(job.cursor);
         assert_eq!(job.path, PathBuf::from("/tmp/a.png"));
-        assert!(!plan(&args(), &monitors, &env(), 0, 1, 1).unwrap().cursor);
+        assert!(!plan(&args(), &monitors, &env(), 0, 0, 1, 1).unwrap().cursor);
     }
 
     #[test]
@@ -780,18 +918,103 @@ mod tests {
         let mut bad_path = args();
         bad_path.path = Some("rel.png".to_owned());
         for bad in [bad_id, bad_region, bad_path] {
-            assert!(plan(&bad, &monitors, &env(), 0, 1, 1).is_err());
+            assert!(plan(&bad, &monitors, &env(), 0, 0, 1, 1).is_err());
         }
         let unsized_monitor = [monitor(4, "DP-1", 0, 0)];
-        assert!(plan(&args(), &unsized_monitor, &env(), 0, 1, 1).is_err());
+        assert!(plan(&args(), &unsized_monitor, &env(), 0, 0, 1, 1).is_err());
     }
 
     #[test]
     fn plan_limits_concurrent_captures() {
         let monitors = [monitor(4, "DP-1", 100, 100)];
-        assert!(plan(&args(), &monitors, &env(), MAX_ACTIVE - 1, 1, 1).is_ok());
-        let err = plan(&args(), &monitors, &env(), MAX_ACTIVE, 1, 1).unwrap_err();
+        assert!(plan(&args(), &monitors, &env(), MAX_ACTIVE - 1, 0, 1, 1).is_ok());
+        let err = plan(&args(), &monitors, &env(), MAX_ACTIVE, 0, 1, 1).unwrap_err();
         assert!(err.contains("already running"), "{err}");
+    }
+
+    #[test]
+    fn plan_refuses_while_too_many_threads_are_stuck() {
+        let monitors = [monitor(4, "DP-1", 100, 100)];
+        assert!(plan(&args(), &monitors, &env(), 0, MAX_ABANDONED - 1, 1, 1).is_ok());
+        let err = plan(&args(), &monitors, &env(), 0, MAX_ABANDONED, 1, 1).unwrap_err();
+        assert!(err.contains("stuck"), "{err}");
+    }
+
+    /// Tests that give up on a thread share the global count, so they take turns.
+    static TURNS: Mutex<()> = Mutex::new(());
+
+    const SHORT: Duration = Duration::from_millis(100);
+
+    #[test]
+    fn a_capture_in_time_reports_its_result() {
+        let result = run_limited(Duration::from_secs(5), |claim| {
+            claim.take()?;
+            Ok(PathBuf::from("/x"))
+        });
+        assert_eq!(result, Ok(PathBuf::from("/x")));
+    }
+
+    #[test]
+    fn a_capture_that_fails_in_time_reports_the_failure() {
+        let result = run_limited(Duration::from_secs(5), |_| Err("no".to_owned()));
+        assert_eq!(result, Err("no".to_owned()));
+    }
+
+    #[test]
+    fn a_hanging_capture_times_out_and_may_not_write_afterwards() {
+        let _turn = TURNS.lock().unwrap_or_else(|e| e.into_inner());
+        let (release, wait) = std::sync::mpsc::channel::<()>();
+        let (verdict, seen) = std::sync::mpsc::channel();
+        let before = ABANDONED.load(Ordering::SeqCst);
+        let result = run_limited(SHORT, move |claim| {
+            // Hangs until the test lets go, then tries to put its file in place.
+            let _ = wait.recv();
+            let taken = claim.take();
+            let _ = verdict.send(taken.clone());
+            taken.map(|()| PathBuf::from("/late"))
+        });
+        let reason = result.unwrap_err();
+        assert!(reason.contains("did not deliver"), "{reason}");
+        assert!(ABANDONED.load(Ordering::SeqCst) > before);
+        release.send(()).unwrap();
+        // The late capture is refused the file, and stops counting once it ends.
+        assert!(seen.recv_timeout(Duration::from_secs(5)).unwrap().is_err());
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while ABANDONED.load(Ordering::SeqCst) > before && std::time::Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(ABANDONED.load(Ordering::SeqCst), before);
+    }
+
+    #[test]
+    fn a_capture_that_claimed_the_file_is_waited_for() {
+        // It claims at once, then is slow to finish past the limit: the file is going to
+        // exist, so the report has to say so instead of giving up.
+        let result = run_limited(SHORT, |claim| {
+            claim.take()?;
+            std::thread::sleep(SHORT * 3);
+            Ok(PathBuf::from("/claimed"))
+        });
+        assert_eq!(result, Ok(PathBuf::from("/claimed")));
+    }
+
+    #[test]
+    fn a_late_panic_after_the_limit_is_harmless() {
+        let _turn = TURNS.lock().unwrap_or_else(|e| e.into_inner());
+        let (release, wait) = std::sync::mpsc::channel::<()>();
+        let result = run_limited(SHORT, move |_| {
+            let _ = wait.recv();
+            panic!("late boom")
+        });
+        assert!(result.is_err());
+        release.send(()).unwrap();
+        std::thread::sleep(SHORT);
+    }
+
+    #[test]
+    fn a_panic_in_time_is_a_failure() {
+        let result = run_limited(Duration::from_secs(5), |_| panic!("boom"));
+        assert_eq!(result, Err("the capture thread crashed".to_owned()));
     }
 
     #[test]
@@ -805,14 +1028,14 @@ mod tests {
     fn the_named_fallback_behaves_the_same() {
         let scratch = Scratch::new();
         let path = scratch.0.join("a.png");
-        write_png_with(&picture(), &path, false).unwrap();
+        write_png_with(&picture(), &path, false, &Claim::new()).unwrap();
         assert_eq!(
             fs::metadata(&path).unwrap().permissions().mode() & 0o777,
             0o600
         );
         assert_eq!(image::open(&path).unwrap().to_rgba8().dimensions(), (4, 3));
         assert!(
-            write_png_with(&picture(), &path, false)
+            write_png_with(&picture(), &path, false, &Claim::new())
                 .unwrap_err()
                 .contains("already exists")
         );
@@ -824,7 +1047,7 @@ mod tests {
         let scratch = Scratch::new();
         let path = scratch.0.join("deep/er/a.png");
         prepare(&path).unwrap();
-        write_png(&picture(), &path).unwrap();
+        write_png(&picture(), &path, &Claim::new()).unwrap();
         assert_eq!(
             fs::metadata(&path).unwrap().permissions().mode() & 0o777,
             0o600
@@ -851,7 +1074,7 @@ mod tests {
         assert!(prepare(&path).unwrap_err().contains("already exists"));
         // Even when prepare was skipped or lost a race.
         assert!(
-            write_png(&picture(), &path)
+            write_png(&picture(), &path, &Claim::new())
                 .unwrap_err()
                 .contains("already exists")
         );
@@ -867,7 +1090,7 @@ mod tests {
         let link = scratch.0.join("link.png");
         std::os::unix::fs::symlink(&target, &link).unwrap();
         assert!(prepare(&link).is_err());
-        assert!(write_png(&picture(), &link).is_err());
+        assert!(write_png(&picture(), &link, &Claim::new()).is_err());
         assert!(
             !target.exists(),
             "the link's target was created through the link"
@@ -889,7 +1112,7 @@ mod tests {
         let scratch = Scratch::new();
         // The directory is gone by the time of the write.
         let path = scratch.0.join("gone/a.png");
-        assert!(write_png(&picture(), &path).is_err());
+        assert!(write_png(&picture(), &path, &Claim::new()).is_err());
         assert_eq!(fs::read_dir(&scratch.0).unwrap().count(), 0);
     }
 
