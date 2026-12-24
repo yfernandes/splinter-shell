@@ -1,14 +1,14 @@
 ---
 id: w1-04-hyprland-service
 title: W1-04 Hyprland service
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w1-services, c2, live-session, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -81,6 +81,9 @@ Owns: `hyprland.workspaces`, `hyprland.active_workspace`, `hyprland.clients`, `h
 
 ### Commits
 
+- `5fd8abb66069` feat(w1-04): Hyprland service
+<!-- docket:commit hash=5fd8abb66069cf6f858cd2543c410f71b2aa66a8 -->
+
 ### Implementation Notes
 
 #### 2026-12-24 01:24 UTC — comment — claude
@@ -99,5 +102,8 @@ Also edits crates/splinter/src/run.rs (registration). Live, on Yago's session: a
 
 - 2026-12-24T00:57:50.801Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T00:57:50.801Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
