@@ -39,6 +39,7 @@ use calloop::channel::{Channel, Sender, channel};
 use serde_json::Value;
 use splinter_ipc::broker::{Broker, ClientId, Delivery, Outbound};
 use splinter_ipc::envelope::describe_json_error;
+use splinter_ipc::secret::{wipe_bytes, wipe_value};
 use splinter_ipc::{Envelope, ErrorCode, ErrorPayload, MessageType};
 use tokio::net::{UnixListener, UnixStream};
 use tokio::sync::oneshot;
@@ -209,7 +210,9 @@ async fn talk(
     mut outgoing: Outgoing,
     mut closed: oneshot::Receiver<()>,
 ) -> io::Result<()> {
-    let mut input = Vec::new();
+    // Wiped as it is consumed, because a line may carry a password. The capacity keeps an
+    // ordinary line from being copied by a reallocation, which would leave its old bytes behind.
+    let mut input = Vec::with_capacity(READ_CHUNK);
     // What is being written: one queued line at a time, plus any error replies for bad lines.
     let mut pending: VecDeque<u8> = VecDeque::new();
     let mut chunk = vec![0_u8; READ_CHUNK];
@@ -238,6 +241,7 @@ async fn talk(
                     Ok(0) => return Ok(()),
                     Ok(n) => {
                         input.extend_from_slice(&chunk[..n]);
+                        wipe_bytes(&mut chunk[..n]);
                         take_lines(token, &mut input, events, &mut pending)?;
                     }
                     Err(err) if err.kind() == io::ErrorKind::WouldBlock => {}
@@ -281,7 +285,11 @@ fn take_lines(
                 // The broker never sees it, so answer here when the line says what to answer to.
                 let id = serde_json::from_slice::<Value>(line)
                     .ok()
-                    .and_then(|value| value.get("id")?.as_str().map(str::to_owned));
+                    .and_then(|mut value| {
+                        let id = value.get("id")?.as_str().map(str::to_owned);
+                        wipe_value(&mut value);
+                        id
+                    });
                 if let Some(id) = id {
                     let reply = error_line(Some(id), None, ErrorCode::BadRequest, err.to_string());
                     pending.extend(reply.into_bytes());
@@ -289,7 +297,10 @@ fn take_lines(
             }
         }
     }
-    input.drain(..start);
+    let rest = input.len() - start;
+    input.copy_within(start.., 0);
+    wipe_bytes(&mut input[rest..]);
+    input.truncate(rest);
     if input.len() > MAX_LINE {
         return Err(io::Error::other("line too long"));
     }

@@ -50,7 +50,9 @@ wayland-protocols = { version = "=0.32.13", features = ["client", "staging", "un
 wayland-protocols-wlr = { version = "=0.3.12", features = ["client"] }
 libwayshot = "=0.10.0"
 pipewire = "=0.10.1"
-pam-client = "=0.5.0"
+# Not pam-client: it can't set a private service directory (pam_start_confdir), which the tests need
+# to stay away from real accounts, and it copies responses without wiping them.
+pam-sys = "=1.0.0-alpha5"
 # Not used directly. pam-sys builds with bindgen 0.69 without `runtime`, while pipewire's bindgen
 # 0.72 turns on `runtime` in the clang-sys they share, so pam-sys panics with "libclang is not
 # loaded". This turns it on for 0.69 too. Drop it when pam-sys moves to a newer bindgen.

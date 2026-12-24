@@ -14,7 +14,8 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use splinter_ipc::broker::RequestId;
-use splinter_ipc::{ErrorCode, ErrorPayload};
+use splinter_ipc::secret::wipe_value;
+use splinter_ipc::{ErrorCode, ErrorPayload, schema};
 use tokio::sync::{mpsc, watch};
 
 /// How a service ends. `Err` counts as a failure, exactly like a panic, unless the service was
@@ -250,6 +251,8 @@ impl Commands {
 pub struct Command {
     channel: String,
     args: Value,
+    /// Whether `args` hold a password or the like: never shown, wiped on drop.
+    secret: bool,
     request: RequestId,
     /// `None` once answered.
     origin: Option<Arc<Origin>>,
@@ -265,6 +268,7 @@ impl Command {
         Self {
             channel: channel.to_owned(),
             args: args.clone(),
+            secret: schema::is_secret_command(channel),
             request,
             origin: Some(origin),
         }
@@ -280,7 +284,12 @@ impl Command {
     pub fn args<T: DeserializeOwned>(&self) -> Result<T, ErrorPayload> {
         T::deserialize(&self.args).map_err(|err| ErrorPayload {
             code: ErrorCode::InvalidPayload,
-            message: format!("arguments of '{}': {err}", self.channel),
+            // serde quotes the value it rejects.
+            message: if self.secret {
+                format!("arguments of '{}' rejected", self.channel)
+            } else {
+                format!("arguments of '{}': {err}", self.channel)
+            },
         })
     }
 
@@ -293,6 +302,9 @@ impl Command {
 
 impl Drop for Command {
     fn drop(&mut self) {
+        if self.secret {
+            wipe_value(&mut self.args);
+        }
         if let Some(origin) = self.origin.take() {
             let message = format!("'{}' was dropped without an answer", self.channel);
             origin.send(MessageKind::Reply(self.request, Err(internal(message))));
@@ -302,11 +314,14 @@ impl Drop for Command {
 
 impl fmt::Debug for Command {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Command")
-            .field("channel", &self.channel)
-            .field("args", &self.args)
-            .field("request", &self.request)
-            .finish()
+        let mut out = f.debug_struct("Command");
+        out.field("channel", &self.channel)
+            .field("request", &self.request);
+        if self.secret {
+            out.finish_non_exhaustive()
+        } else {
+            out.field("args", &self.args).finish()
+        }
     }
 }
 
@@ -328,5 +343,48 @@ pub(crate) fn internal(message: impl Into<String>) -> ErrorPayload {
     ErrorPayload {
         code: ErrorCode::Internal,
         message: message.into(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+    use splinter_ipc::schema::auth::AuthRespondArgs;
+
+    use super::*;
+
+    #[test]
+    fn a_secret_command_shows_nothing_of_its_arguments() {
+        let (out, _messages) = calloop::channel::channel();
+        // Any id will do; only the broker makes them.
+        let mut broker = splinter_ipc::broker::Broker::new();
+        let made = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let commands = made.clone();
+        broker
+            .register_command(
+                "auth.respond",
+                Box::new(move |request, args| {
+                    let origin = Origin::new(0, 1, out.clone());
+                    let command = Command::new("auth.respond", args, request, origin);
+                    commands.borrow_mut().push(command);
+                    splinter_ipc::broker::Outcome::Pending
+                }),
+            )
+            .unwrap();
+        let client = broker.connect();
+        let mut envelope = splinter_ipc::Envelope::new(splinter_ipc::MessageType::Command);
+        envelope.id = Some("1".into());
+        envelope.channel = Some("auth.respond".into());
+        envelope.payload = json!({ "conversation_id": "a", "prompt_id": 0, "response": "hunter2" });
+        broker.handle(client, envelope).unwrap();
+
+        let command = made.borrow_mut().pop().unwrap();
+        assert!(!format!("{command:?}").contains("hunter2"));
+        // serde would quote the value.
+        let err = command.args::<u32>().unwrap_err();
+        assert!(!err.message.contains("hunter2"), "{}", err.message);
+        // The broker wiping its copy leaves this one alone.
+        let args = command.args::<AuthRespondArgs>().unwrap();
+        assert_eq!(args.response.as_deref(), Some("hunter2"));
     }
 }

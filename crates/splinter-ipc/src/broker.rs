@@ -12,6 +12,7 @@ use crate::envelope::{
 use crate::interest::{Interest, Transition};
 use crate::schema::plugins::{DROPPED, RESOLVE};
 use crate::schema::{self, SchemaError};
+use crate::secret::Payload;
 
 /// Opaque identifier for a connected bus client.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -545,9 +546,11 @@ impl Broker {
             );
         };
 
+        let payload = Payload::new(msg.payload, schema::is_secret_command(&channel));
+
         if self.remote_commands.contains(&channel) {
             let typed = schema::is_command_channel(&channel);
-            if typed && let Err(err) = schema::validate_command(&channel, &msg.payload) {
+            if typed && let Err(err) = schema::validate_command(&channel, payload.get()) {
                 return self.finish_error(client, Some(envelope_id), Some(channel), err.into());
             }
             let request = RequestId(self.next_request_id);
@@ -555,7 +558,7 @@ impl Broker {
             self.remote_calls.push_back(RemoteCall {
                 request,
                 channel: channel.clone(),
-                payload: msg.payload,
+                payload: payload.take(),
             });
             self.pending.insert(
                 request,
@@ -569,7 +572,7 @@ impl Broker {
             return Ok(());
         }
 
-        if let Err(err) = schema::validate_command(&channel, &msg.payload) {
+        if let Err(err) = schema::validate_command(&channel, payload.get()) {
             return self.finish_error(client, Some(envelope_id), Some(channel), err.into());
         }
 
@@ -588,7 +591,7 @@ impl Broker {
 
         let request_id = RequestId(self.next_request_id);
         self.next_request_id += 1;
-        let outcome = handler(request_id, &msg.payload);
+        let outcome = handler(request_id, payload.get());
 
         match outcome {
             Outcome::Reply(reply) => {

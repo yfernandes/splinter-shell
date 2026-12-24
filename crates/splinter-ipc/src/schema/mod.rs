@@ -229,6 +229,7 @@ where
 {
     CommandSpec {
         redact_errors: true,
+        validate_args: validate_secret::<Args>,
         ..command::<Args, Reply>(channel)
     }
 }
@@ -239,6 +240,19 @@ where
 {
     let typed = T::deserialize(value)?;
     reject_positional_structs(value, &serde_json::to_value(typed)?)
+}
+
+/// [`deserialize_value`] for arguments that hold a secret: wipes the copy it writes back. The
+/// typed copy is the type's own business, see `AuthRespondArgs`.
+fn validate_secret<T>(value: &Value) -> Result<(), serde_json::Error>
+where
+    T: Serialize + DeserializeOwned,
+{
+    let typed = T::deserialize(value)?;
+    let mut canonical = serde_json::to_value(&typed)?;
+    let result = reject_positional_structs(value, &canonical);
+    crate::secret::wipe_value(&mut canonical);
+    result
 }
 
 /// Rejects arrays sent in place of objects.
@@ -325,6 +339,12 @@ pub fn is_event_channel(channel: &str) -> bool {
 /// Returns `true` if `channel` is a registered built-in command channel.
 pub fn is_command_channel(channel: &str) -> bool {
     find_command(channel).is_some()
+}
+
+/// Returns `true` if `channel` is a command whose arguments hold a secret, such as a password.
+/// They must not be logged, and are to be wiped after use.
+pub fn is_secret_command(channel: &str) -> bool {
+    find_command(channel).is_some_and(|spec| spec.redact_errors)
 }
 
 /// Returns `true` if `channel` is a registered built-in event or command channel.
