@@ -167,6 +167,10 @@ id: number,
  */
 name: string, 
 /**
+ * Human-readable node description (`node.description`), if set.
+ */
+description?: string | null, 
+/**
  * Whether the stream plays or records.
  */
 kind: AudioStreamKind, 
@@ -196,13 +200,16 @@ volume: number,
  */
 muted: boolean, 
 /**
- * Identifier of the sink (playback) or source (capture) node the stream is linked to, as
- * listed on `audio.sinks` or `audio.sources`. Absent while the stream is not linked.
+ * Identifier of the node the stream is linked to, as listed on `audio.sinks` or
+ * `audio.sources`. A playback stream links to a sink; a capture stream to a source, or to
+ * a sink when it records that sink's monitor. Absent while the stream is not linked, and
+ * when the link goes to a node on neither list.
  */
 target_id?: number | null, };
 
 /**
- * Direction of an application audio stream.
+ * Direction of an application audio stream. Internal stream nodes
+ * (`Stream/*/Audio/Internal`) are not listed.
  */
 export type AudioStreamKind = "playback" | "capture";
 
@@ -872,16 +879,14 @@ active_layout_index: number,
  */
 active_keymap: string, 
 /**
- * Caps lock state when the snapshot was built.
- *
- * Hyprland sends no event when a lock key is pressed and the kernel's lock LEDs under
- * `/sys/class/leds` don't signal changes either, so this can be stale. It is refreshed
- * whenever the snapshot is rebuilt (layout change, config reload, keyboard added or
- * removed), never on its own. Don't build a lock indicator that must be exact on it.
+ * Caps lock state of this keyboard. Shells normally show the `main` keyboard's. Hyprland
+ * has no lock-key event of its own, so the service reads it again when it learns that a
+ * lock key was used, on a layout change and on config reload. A change made another way
+ * can be missed until the next refresh.
  */
 caps_lock: boolean, 
 /**
- * Num lock state, with the same staleness as `caps_lock`.
+ * Num lock state of this keyboard, with the same refresh behaviour as `caps_lock`.
  */
 num_lock: boolean, };
 
@@ -929,17 +934,17 @@ export type HyprlandMonitorList = {
 monitors: Array<HyprlandMonitor>, };
 
 /**
- * Current values of the Hyprland options the service was asked to watch, published on
- * `hyprland.options`. Refreshed when Hyprland reloads its config.
+ * Every option Hyprland reports, published on `hyprland.options`. Read on connect and after
+ * each config reload; a runtime change made without a reload may not appear until the next
+ * refresh.
  */
 export type HyprlandOptions = { 
 /**
  * Option values keyed by Hyprland's name for the option (for example `"general:gaps_in"`).
- * A value is a boolean, an integer or float number, or a string: options of other types
- * (colours, gradients, vectors, custom values) arrive as the text Hyprland prints for
- * them. An option Hyprland doesn't know, such as one from another version, is left out.
- * The schema checks the map but not each value's type: the service only ever emits those
- * four.
+ * A value is a boolean, an integer or float number, or a string. Colours, gradients and
+ * custom values arrive as text. Vectors are space-separated text (`"0 0"`): Hyprland's
+ * JSON gives an array, which the service converts. `general:gaps_in` is a string too
+ * (`"5 5 5 5"`), because it holds one value per side.
  */
 options: { [key: string]: boolean | number | string }, };
 
@@ -2238,6 +2243,13 @@ export type SystemGpu = {
  */
 id: string, 
 /**
+ * Kernel name of the parent device: a PCI address (`0000:04:00.0`), a platform device, or
+ * a name such as `nvme0`. Not guaranteed to be the same after a reboot. Matches `device`
+ * on `system.temps`, which links the GPU to its sensors; `id` can be renumbered between
+ * boots.
+ */
+device?: string | null, 
+/**
  * Kernel driver bound to the device (for example `"amdgpu"`).
  */
 driver: string, 
@@ -2253,11 +2265,12 @@ name?: string | null,
 /**
  * Whether this is the GPU a single-GPU display should show. Exactly one device is
  * primary when the list is not empty: the one the firmware booted with (`boot_vga`),
- * else the first device that reports a usage figure, else the first by `id`.
+ * else the first device whose driver exposes a usage figure (whether or not a reading is
+ * available right now), else the first by `id`.
  */
 primary: boolean, 
 /**
- * Busy time from 0 to 100, as in `system.cpu`. Absent for drivers that don't expose it
+ * Busy time from 0 to 100, as in `system.cpu`, rounded to one decimal. Absent for drivers that don't expose it
  * (the proprietary NVIDIA driver, most Intel setups).
  */
 percent?: number | null, 
@@ -2270,7 +2283,8 @@ vram_total_bytes?: number | null,
  */
 vram_used_bytes?: number | null, 
 /**
- * Temperature in degrees Celsius, if a hwmon sensor is attached to the device.
+ * Temperature in degrees Celsius, rounded to one decimal, if a hwmon sensor is attached to
+ * the device.
  */
 celsius?: number | null, };
 
@@ -2318,11 +2332,11 @@ export type SystemNetInterface = {
  */
 name: string, 
 /**
- * Download rate in bytes per second, averaged over `interval_ms`.
+ * Download rate in bytes per second, averaged since the previous sample.
  */
 rx_bytes_per_sec: number, 
 /**
- * Upload rate in bytes per second, averaged over `interval_ms`.
+ * Upload rate in bytes per second, averaged since the previous sample.
  */
 tx_bytes_per_sec: number, 
 /**
@@ -2339,12 +2353,13 @@ tx_total_bytes: number, };
  *
  * Totals are the kernel's own counters, so they need no storage and are the same after the
  * shell restarts. Loopback and virtual interfaces are not listed or counted.
+ *
+ * The first snapshot comes after the second sample, since a rate needs two. An interface that
+ * is new or whose counter went backwards reports rate 0 for its first window. A snapshot that
+ * didn't change is not sent again, so a sparkline should sample the cached value on its own
+ * timer.
  */
 export type SystemNetUsage = { 
-/**
- * Length in milliseconds of the sampling window the rates were averaged over.
- */
-interval_ms: number, 
 /**
  * Sum of the download rates of all listed interfaces, in bytes per second.
  */
@@ -2380,8 +2395,9 @@ chip: string,
  */
 label?: string | null, 
 /**
- * Name of the device the chip belongs to (a PCI address or platform device), if it has
- * one. Tells apart several chips with the same name, such as two NVMe drives.
+ * Kernel name of the parent device: a PCI address (`0000:04:00.0`), a platform device, or
+ * a name such as `nvme0`. Not guaranteed to be the same after a reboot. Tells apart
+ * several chips with the same name, such as two NVMe drives.
  */
 device?: string | null, 
 /**
@@ -2395,7 +2411,7 @@ celsius: number,
 /**
  * Critical threshold in degrees Celsius, if the chip reports one.
  */
-critical?: number | null, };
+critical_celsius?: number | null, };
 
 /**
  * Temperature sensors published on `system.temps`.

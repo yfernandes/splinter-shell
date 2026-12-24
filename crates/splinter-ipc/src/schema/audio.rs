@@ -99,7 +99,8 @@ pub struct AudioSetDefaultArgs {
     pub kind: String,
 }
 
-/// Direction of an application audio stream.
+/// Direction of an application audio stream. Internal stream nodes
+/// (`Stream/*/Audio/Internal`) are not listed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 pub enum AudioStreamKind {
@@ -123,6 +124,9 @@ pub struct AudioStream {
     pub id: u32,
     /// PipeWire node name. Always present, but often generic (for example `"Playback"`).
     pub name: String,
+    /// Human-readable node description (`node.description`), if set.
+    #[serde(default)]
+    pub description: Option<String>,
     /// Whether the stream plays or records.
     pub kind: AudioStreamKind,
     /// Application name (`application.name`), if the application set one.
@@ -142,8 +146,10 @@ pub struct AudioStream {
     pub volume: f64,
     /// Whether the stream is muted.
     pub muted: bool,
-    /// Identifier of the sink (playback) or source (capture) node the stream is linked to, as
-    /// listed on `audio.sinks` or `audio.sources`. Absent while the stream is not linked.
+    /// Identifier of the node the stream is linked to, as listed on `audio.sinks` or
+    /// `audio.sources`. A playback stream links to a sink; a capture stream to a source, or to
+    /// a sink when it records that sink's monitor. Absent while the stream is not linked, and
+    /// when the link goes to a node on neither list.
     #[serde(default)]
     pub target_id: Option<u32>,
 }
@@ -315,6 +321,7 @@ mod tests {
             "streams": [{
                 "id": 61,
                 "name": "Playback",
+                "description": "Example stream",
                 "kind": "playback",
                 "app_name": "Player",
                 "app_icon": "player",
@@ -332,7 +339,7 @@ mod tests {
             json!({ "id": 7, "name": "x", "kind": "capture", "volume": 1.0, "muted": true }),
             json!({
                 "id": 7, "name": "x", "kind": "capture", "volume": 1.0, "muted": true,
-                "app_name": null, "app_icon": null, "binary": null, "media_name": null,
+                "description": null, "app_name": null, "app_icon": null, "binary": null, "media_name": null,
                 "target_id": null
             }),
         ] {

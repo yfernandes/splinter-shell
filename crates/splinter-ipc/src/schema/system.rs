@@ -76,6 +76,12 @@ pub enum SystemGpuVendor {
 pub struct SystemGpu {
     /// DRM card name (for example `"card1"`). Unique, and stable while the device exists.
     pub id: String,
+    /// Kernel name of the parent device: a PCI address (`0000:04:00.0`), a platform device, or
+    /// a name such as `nvme0`. Not guaranteed to be the same after a reboot. Matches `device`
+    /// on `system.temps`, which links the GPU to its sensors; `id` can be renumbered between
+    /// boots.
+    #[serde(default)]
+    pub device: Option<String>,
     /// Kernel driver bound to the device (for example `"amdgpu"`).
     pub driver: String,
     /// Maker of the device.
@@ -86,9 +92,10 @@ pub struct SystemGpu {
     pub name: Option<String>,
     /// Whether this is the GPU a single-GPU display should show. Exactly one device is
     /// primary when the list is not empty: the one the firmware booted with (`boot_vga`),
-    /// else the first device that reports a usage figure, else the first by `id`.
+    /// else the first device whose driver exposes a usage figure (whether or not a reading is
+    /// available right now), else the first by `id`.
     pub primary: bool,
-    /// Busy time from 0 to 100, as in `system.cpu`. Absent for drivers that don't expose it
+    /// Busy time from 0 to 100, as in `system.cpu`, rounded to one decimal. Absent for drivers that don't expose it
     /// (the proprietary NVIDIA driver, most Intel setups).
     #[serde(default)]
     pub percent: Option<f64>,
@@ -98,7 +105,8 @@ pub struct SystemGpu {
     /// Used video memory in bytes, if the driver reports it.
     #[serde(default)]
     pub vram_used_bytes: Option<i64>,
-    /// Temperature in degrees Celsius, if a hwmon sensor is attached to the device.
+    /// Temperature in degrees Celsius, rounded to one decimal, if a hwmon sensor is attached to
+    /// the device.
     #[serde(default)]
     pub celsius: Option<f64>,
 }
@@ -122,8 +130,9 @@ pub struct SystemTemp {
     /// Sensor label (for example `"Tctl"` or `"Package id 0"`), if the chip has one.
     #[serde(default)]
     pub label: Option<String>,
-    /// Name of the device the chip belongs to (a PCI address or platform device), if it has
-    /// one. Tells apart several chips with the same name, such as two NVMe drives.
+    /// Kernel name of the parent device: a PCI address (`0000:04:00.0`), a platform device, or
+    /// a name such as `nvme0`. Not guaranteed to be the same after a reboot. Tells apart
+    /// several chips with the same name, such as two NVMe drives.
     #[serde(default)]
     pub device: Option<String>,
     /// Sensor number on the chip (the `N` of `tempN_input`).
@@ -132,7 +141,7 @@ pub struct SystemTemp {
     pub celsius: f64,
     /// Critical threshold in degrees Celsius, if the chip reports one.
     #[serde(default)]
-    pub critical: Option<f64>,
+    pub critical_celsius: Option<f64>,
 }
 
 /// Temperature sensors published on `system.temps`.
@@ -149,9 +158,9 @@ pub struct SystemTemps {
 pub struct SystemNetInterface {
     /// Interface name (for example `"wlan0"`).
     pub name: String,
-    /// Download rate in bytes per second, averaged over `interval_ms`.
+    /// Download rate in bytes per second, averaged since the previous sample.
     pub rx_bytes_per_sec: f64,
-    /// Upload rate in bytes per second, averaged over `interval_ms`.
+    /// Upload rate in bytes per second, averaged since the previous sample.
     pub tx_bytes_per_sec: f64,
     /// Bytes received since the interface appeared (normally since boot), from the kernel.
     pub rx_total_bytes: i64,
@@ -163,11 +172,14 @@ pub struct SystemNetInterface {
 ///
 /// Totals are the kernel's own counters, so they need no storage and are the same after the
 /// shell restarts. Loopback and virtual interfaces are not listed or counted.
+///
+/// The first snapshot comes after the second sample, since a rate needs two. An interface that
+/// is new or whose counter went backwards reports rate 0 for its first window. A snapshot that
+/// didn't change is not sent again, so a sparkline should sample the cached value on its own
+/// timer.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct SystemNetUsage {
-    /// Length in milliseconds of the sampling window the rates were averaged over.
-    pub interval_ms: u32,
     /// Sum of the download rates of all listed interfaces, in bytes per second.
     pub rx_bytes_per_sec: f64,
     /// Sum of the upload rates of all listed interfaces, in bytes per second.
@@ -246,7 +258,7 @@ mod tests {
     #[test]
     fn system_gpu_validates_with_and_without_figures() {
         let full = json!({ "gpus": [{
-            "id": "card1", "driver": "amdgpu", "vendor": "amd", "name": "Example GPU",
+            "id": "card1", "device": "0000:04:00.0", "driver": "amdgpu", "vendor": "amd", "name": "Example GPU",
             "primary": true, "percent": 18.0,
             "vram_total_bytes": 1_073_741_824_i64, "vram_used_bytes": 611_700_736_i64,
             "celsius": 51.0
@@ -283,7 +295,7 @@ mod tests {
     fn system_temps_validates_and_rejects_invalid() {
         let valid = json!({ "sensors": [
             { "chip": "k10temp", "label": "Tctl", "device": "0000:00:18.3", "index": 1,
-              "celsius": 53.1, "critical": 95.0 },
+              "celsius": 53.1, "critical_celsius": 95.0 },
             { "chip": "acpitz", "index": 1, "celsius": 40.0 }
         ]});
         assert!(validate_event("system.temps", &valid).is_ok());
@@ -294,6 +306,7 @@ mod tests {
             json!({ "sensors": [{ "chip": "x", "index": 1, "celsius": "hot" }] }),
             json!({ "sensors": [{ "chip": "x", "index": -1, "celsius": 1.0 }] }),
             json!({ "sensors": [{ "chip": "x", "index": 1, "celsius": 1.0, "max": 2.0 }] }),
+            json!({ "sensors": [{ "chip": "x", "index": 1, "celsius": 1.0, "critical": 2.0 }] }),
         ] {
             assert_eq!(
                 validate_event("system.temps", &bad).unwrap_err().code,
@@ -305,8 +318,7 @@ mod tests {
     #[test]
     fn system_net_usage_validates_and_rejects_invalid() {
         let valid = json!({
-            "interval_ms": 1000,
-            "rx_bytes_per_sec": 1500.5, "tx_bytes_per_sec": 20.0,
+                        "rx_bytes_per_sec": 1500.5, "tx_bytes_per_sec": 20.0,
             "rx_total_bytes": 123_456_789_i64, "tx_total_bytes": 9_876_543_i64,
             "interfaces": [{
                 "name": "wlan0", "rx_bytes_per_sec": 1500.5, "tx_bytes_per_sec": 20.0,
@@ -320,12 +332,12 @@ mod tests {
         assert!(validate_event("system.net_usage", &no_interfaces).is_ok());
 
         let mut missing = valid.clone();
-        missing.as_object_mut().unwrap().remove("interval_ms");
-        let mut negative_interval = valid.clone();
-        negative_interval["interval_ms"] = json!(-1);
+        missing.as_object_mut().unwrap().remove("rx_total_bytes");
+        let mut stale_field = valid.clone();
+        stale_field["interval_ms"] = json!(1000);
         let mut camel = valid.clone();
         camel["interfaces"][0]["rxBytesPerSec"] = json!(1.0);
-        for bad in [missing, negative_interval, camel] {
+        for bad in [missing, stale_field, camel] {
             assert_eq!(
                 validate_event("system.net_usage", &bad).unwrap_err().code,
                 ErrorCode::InvalidPayload

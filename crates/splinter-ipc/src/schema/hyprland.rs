@@ -3,7 +3,6 @@
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use ts_rs::TS;
 
 use super::shell::OkReply;
@@ -137,14 +136,12 @@ pub struct HyprlandKeyboard {
     pub active_layout_index: u32,
     /// Display name of the layout in use, as XKB names it (for example `"English (US)"`).
     pub active_keymap: String,
-    /// Caps lock state when the snapshot was built.
-    ///
-    /// Hyprland sends no event when a lock key is pressed and the kernel's lock LEDs under
-    /// `/sys/class/leds` don't signal changes either, so this can be stale. It is refreshed
-    /// whenever the snapshot is rebuilt (layout change, config reload, keyboard added or
-    /// removed), never on its own. Don't build a lock indicator that must be exact on it.
+    /// Caps lock state of this keyboard. Shells normally show the `main` keyboard's. Hyprland
+    /// has no lock-key event of its own, so the service reads it again when it learns that a
+    /// lock key was used, on a layout change and on config reload. A change made another way
+    /// can be missed until the next refresh.
     pub caps_lock: bool,
-    /// Num lock state, with the same staleness as `caps_lock`.
+    /// Num lock state of this keyboard, with the same refresh behaviour as `caps_lock`.
     pub num_lock: bool,
 }
 
@@ -156,19 +153,33 @@ pub struct HyprlandKeyboardList {
     pub keyboards: Vec<HyprlandKeyboard>,
 }
 
-/// Current values of the Hyprland options the service was asked to watch, published on
-/// `hyprland.options`. Refreshed when Hyprland reloads its config.
+/// Value of a Hyprland config option.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(untagged)]
+pub enum HyprlandOptionValue {
+    /// Boolean option.
+    Bool(bool),
+    /// Integer option.
+    Int(i64),
+    /// Floating point option.
+    Float(f64),
+    /// Any other option, as text (see [`HyprlandOptions::options`]).
+    Text(String),
+}
+
+/// Every option Hyprland reports, published on `hyprland.options`. Read on connect and after
+/// each config reload; a runtime change made without a reload may not appear until the next
+/// refresh.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct HyprlandOptions {
     /// Option values keyed by Hyprland's name for the option (for example `"general:gaps_in"`).
-    /// A value is a boolean, an integer or float number, or a string: options of other types
-    /// (colours, gradients, vectors, custom values) arrive as the text Hyprland prints for
-    /// them. An option Hyprland doesn't know, such as one from another version, is left out.
-    /// The schema checks the map but not each value's type: the service only ever emits those
-    /// four.
+    /// A value is a boolean, an integer or float number, or a string. Colours, gradients and
+    /// custom values arrive as text. Vectors are space-separated text (`"0 0"`): Hyprland's
+    /// JSON gives an array, which the service converts. `general:gaps_in` is a string too
+    /// (`"5 5 5 5"`), because it holds one value per side.
     #[ts(type = "{ [key: string]: boolean | number | string }")]
-    pub options: BTreeMap<String, Value>,
+    pub options: BTreeMap<String, HyprlandOptionValue>,
 }
 
 /// Arguments for `hyprland.dispatch`.
@@ -377,6 +388,9 @@ mod tests {
         for bad in [
             json!({ "options": [] }),
             json!({ "options": "general:gaps_in" }),
+            json!({ "options": { "general:gaps_in": null } }),
+            json!({ "options": { "general:gaps_in": [5, 5] } }),
+            json!({ "options": { "general:gaps_in": { "css": "5" } } }),
             json!({ "options": {}, "extra": 1 }),
             json!({}),
         ] {
