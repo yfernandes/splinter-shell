@@ -14,7 +14,8 @@
 //! loop {
 //!     // dispatch, then:
 //!     plugins.receive();                            // what the processes sent
-//!     plugins.sync(&mut broker);                    // after anything that used the broker
+//!     plugins.sync(&mut broker);                    // first in `pump_bus`'s `settle`
+//!     plugins.forward(&transition);                 // each one the broker drains
 //! }
 //! plugins.shutdown(&mut broker);                    // before `Services::shutdown`
 //! ```
@@ -39,6 +40,7 @@ use std::time::{Duration, Instant, SystemTime};
 use calloop::ping::{Ping, PingSource, make_ping};
 use serde_json::{Map, Value};
 use splinter_ipc::broker::Broker;
+use splinter_ipc::interest::Transition;
 use splinter_ipc::plugin::host::{CallId, StopReason};
 use splinter_ipc::plugin::{
     Action, Capability, CloseReason, Code, ConnId, HostInfo, InstanceToken, Limits, Message,
@@ -253,6 +255,16 @@ impl Plugins {
         }
         self.flush();
         self.set_alarm();
+    }
+
+    /// Passes on a drained broker transition, like `Services::forward`. The host keeps count of
+    /// who is watched. Telling a service about it needs an extension that doesn't exist yet.
+    pub fn forward(&mut self, transition: &Transition) {
+        if let Some(demand) = self.host.demand(transition)
+            && let Some(edge) = demand.plugin_edge
+        {
+            tracing::debug!(plugin = %demand.plugin, "{edge:?} watcher");
+        }
     }
 
     /// Stops every plugin and waits for that, at most the two grace periods and a little more.

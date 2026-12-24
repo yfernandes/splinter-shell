@@ -149,7 +149,7 @@ impl Fake {
     }
 
     /// Moves time to the alarm the supervisor asked for, and returns how far that was.
-    fn to_alarm(&mut self) -> Duration {
+    fn until_alarm(&mut self) -> Duration {
         let at = self.plugins.alarm.expect("an alarm");
         let waited = at - self.now;
         self.now = at;
@@ -217,7 +217,7 @@ fn restarts_back_off_from_1_to_30_seconds_with_fresh_tokens() {
         assert_eq!(fake.status("a")["state"], "crashed");
         assert_eq!(fake.status("a")["reason"], "exit");
         let before = fake.launches.len();
-        delays.push(fake.to_alarm().as_secs());
+        delays.push(fake.until_alarm().as_secs());
         assert_eq!(fake.launches.len(), before + 1);
     }
     assert_eq!(delays, [1, 2, 4, 8, 16, 30, 30]);
@@ -229,7 +229,7 @@ fn restarts_back_off_from_1_to_30_seconds_with_fresh_tokens() {
     fake.ready(token, "a");
     fake.now += HEALTHY;
     fake.exit(token);
-    assert_eq!(fake.to_alarm(), secs(1));
+    assert_eq!(fake.until_alarm(), secs(1));
 }
 
 #[test]
@@ -269,13 +269,13 @@ fn a_missed_start_deadline_is_a_crash_that_restarts() {
     fake.config(&plugin("a", ""));
     let token = fake.last();
     fake.hello(token, "a");
-    assert_eq!(fake.to_alarm(), secs(30));
+    assert_eq!(fake.until_alarm(), secs(30));
     assert_eq!(fake.status("a")["reason"], "start_timeout");
     assert_eq!(fake.ends, [(token, Duration::ZERO)]);
     // The restart counts from the exit, not from the timeout.
     assert_eq!(fake.plugins.alarm, None);
     fake.exit(token);
-    assert_eq!(fake.to_alarm(), secs(1));
+    assert_eq!(fake.until_alarm(), secs(1));
     assert_eq!(fake.launches.len(), 2);
 }
 
@@ -391,7 +391,7 @@ fn what_an_old_instance_still_sends_is_ignored() {
     let old = fake.last();
     fake.ready(old, "a");
     fake.exit(old);
-    fake.to_alarm();
+    fake.until_alarm();
     let new = fake.last();
     fake.ready(new, "a");
     let set = json!({"v": 1, "type": "set", "key": "plugin.test/a.value", "payload": 1});

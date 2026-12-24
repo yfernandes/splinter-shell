@@ -1309,7 +1309,7 @@ settings: boolean,
  */
 surfaces: Array<string>, 
 /**
- * Plugins whose table changed. Applied once the plugin supervisor exists (Wave 2).
+ * Plugins that start, stop, are replaced or get new settings. The reply doesn't wait for it.
  */
 plugins: Array<string>, 
 /**

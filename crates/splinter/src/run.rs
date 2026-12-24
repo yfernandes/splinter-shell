@@ -499,6 +499,7 @@ fn run_loop(
                 plugins.sync(broker);
                 while let Some(transition) = broker.drain_transition() {
                     services.forward(&transition);
+                    plugins.forward(&transition);
                 }
             },
             // The clients that aren't surfaces are the socket's and the dev reload's.

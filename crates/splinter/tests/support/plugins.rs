@@ -141,6 +141,9 @@ impl Running {
         }
         self.plugins.receive();
         self.plugins.sync(&mut self.broker);
+        while let Some(transition) = self.broker.drain_transition() {
+            self.plugins.forward(&transition);
+        }
         self.longest_turn = self.longest_turn.max(start.elapsed());
         start - before < wait
     }
