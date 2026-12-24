@@ -50,7 +50,7 @@ user=$2
 if [ "$user" = --socket-activated ]; then read -r user || exit 1; fi
 read -r cookie || exit 1
 echo "$user $cookie" >> "$dir/started"
-fail() { : > "$dir/recorded"; echo FAILURE; exit 2; }
+fail() { echo x >> "$dir/recorded"; echo FAILURE; exit 2; }
 ask() { echo "PAM_PROMPT_ECHO_OFF $1"; IFS= read -r answer || fail; }
 "#;
 
@@ -141,7 +141,13 @@ impl Place {
     }
 
     fn recorded(&self) -> bool {
-        self.dir.join("recorded").exists()
+        self.records() > 0
+    }
+
+    /// How many attempts were recorded.
+    fn records(&self) -> usize {
+        let text = fs::read_to_string(self.dir.join("recorded")).unwrap_or_default();
+        text.lines().count()
     }
 
     /// What the helpers were told: a user and a cookie each.
@@ -462,9 +468,27 @@ impl Bus {
     }
 
     fn subscribe(&mut self) {
+        self.subscribe_to("polkit.*");
+    }
+
+    fn subscribe_to(&mut self, pattern: &str) {
         let client = self.main.client;
-        self.main.broker.subscribe(client, "polkit.*").unwrap();
+        self.main.broker.subscribe(client, pattern).unwrap();
         self.forward();
+    }
+
+    /// Begins three requests and waits until the first asks and the others are queued.
+    fn three(&mut self, mock: &Mock) -> [Ended; 3] {
+        ["c-1", "c-2", "c-3"].map(|id| {
+            let ended = mock.begin(id);
+            self.until("the request", |main| {
+                main.events("polkit.request", id).first().cloned()
+            });
+            if id == "c-1" {
+                self.asked(id, 0);
+            }
+            ended
+        })
     }
 
     /// The page goes away.
@@ -940,8 +964,13 @@ fn registers_only_while_somebody_watches() {
     let mock = Mock::new(&runtime(), &place.address());
     let mut bus = Bus::new(place.options());
     bus.idle(Duration::from_millis(300));
-    assert_eq!(mock.state(|state| state.registrations), 0);
-    bus.subscribe();
+    // No dialog can do with only a part.
+    for part in ["polkit.completed", "polkit.request"] {
+        bus.subscribe_to(part);
+        bus.idle(Duration::from_millis(200));
+        assert_eq!(mock.state(|state| state.registrations), 0);
+    }
+    bus.subscribe_to("polkit.prompt");
     bus.registered(&mock);
     mock.state(|state| {
         assert_eq!(state.session, SESSION);
@@ -992,34 +1021,57 @@ fn a_reloaded_page_gets_the_open_requests_again() {
 }
 
 #[test]
-fn a_page_that_does_not_come_back_cancels_everything() {
-    let (mut bus, mock, place) = all_with(ASKING, Way::Child, |options| {
-        options.reload = Duration::from_millis(300);
-    });
-    let first = mock.begin("c-1");
-    bus.asked("c-1", 0);
-    let second = mock.begin("c-2");
-    bus.until("the second request", |main| {
-        main.events("polkit.request", "c-2").first().cloned()
-    });
-    bus.leave();
-    assert_eq!(bus.ended(&first), cancelled());
-    assert_eq!(bus.ended(&second), cancelled());
-    bus.until("the agent to leave", |_| {
-        mock.state(|state| state.agent.is_none()).then_some(())
-    });
-    assert_eq!(place.started().len(), 1);
+fn a_page_that_does_not_come_back_costs_one_attempt_at_most() {
+    for way in BOTH {
+        let (mut bus, mock, place) = all_with(ASKING, way, |options| {
+            options.reload = Duration::from_millis(300);
+        });
+        let all = bus.three(&mock);
+        bus.leave();
+        for ended in &all {
+            assert_eq!(bus.ended(ended), cancelled());
+        }
+        bus.until("the agent to leave", |_| {
+            mock.state(|state| state.agent.is_none()).then_some(())
+        });
+        assert_one_attempt(&place, way);
+    }
 }
 
 #[test]
-fn a_forgotten_request_times_out_and_makes_room() {
-    let (mut bus, mock, _place) = all_with(ASKING, Way::Child, |options| {
-        options.idle = Duration::from_millis(700);
-    });
-    let first = mock.begin("c-1");
-    bus.asked("c-1", 0);
-    let second = mock.begin("c-2");
+fn stopping_costs_one_attempt_at_most() {
+    for way in BOTH {
+        let (mut bus, mock, place) = all(ASKING, way);
+        let all = bus.three(&mock);
+        let services = bus.main.services.take().unwrap();
+        services.shutdown(&mut bus.main.broker, Duration::from_secs(1));
+        for ended in all {
+            assert_eq!(ended.recv_timeout(LIMIT).unwrap(), cancelled());
+        }
+        assert_one_attempt(&place, way);
+    }
+}
+
+/// Only one helper was started, and only the socket's could record its end.
+fn assert_one_attempt(place: &Place, way: Way) {
+    let expected = usize::from(way == Way::Socket);
+    wait_for("the record", || place.records() >= expected);
+    // Longer than the next helper would wait.
+    thread::sleep(super::SETTLE + Duration::from_millis(200));
+    assert_eq!(place.started().len(), 1, "{way:?}");
+    assert_eq!(place.records(), expected, "{way:?}");
+}
+
+#[test]
+fn no_helper_starts_while_nobody_watches() {
+    let (mut bus, mock, place) = all(ASKING, Way::Child);
+    let [first, second, _third] = bus.three(&mock);
+    bus.leave();
+    assert_eq!(mock.cancel(&mock.conn, "c-1"), Ok(()));
     assert_eq!(bus.ended(&first), cancelled());
+    bus.idle(super::SETTLE + Duration::from_millis(300));
+    assert_eq!(place.started().len(), 1);
+    bus.subscribe();
     let prompt = bus.asked("c-2", 0);
     bus.respond("c-2", prompt, RIGHT);
     assert_eq!(bus.ended(&second), Ok(()));
@@ -1164,4 +1216,279 @@ fn without_a_bus_of_its_own_a_test_connects_to_nothing() {
         .build()
         .unwrap();
     assert!(runtime.block_on(Options::default().connect()).is_err());
+}
+
+/// Without a bus, under tokio's paused clock: hours pass in no time.
+mod paused {
+    use std::cell::RefCell;
+    use std::future::pending;
+    use std::rc::Rc;
+
+    use calloop::channel::{Channel, channel};
+    use splinter_ipc::schema::polkit::{PolkitRequest, PolkitRespondArgs};
+    use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+    use tokio::net::UnixListener;
+    use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
+    use tokio::sync::{oneshot, watch};
+    use tokio::task::{JoinSet, LocalSet};
+    use tokio::time::sleep;
+    use zbus::names::OwnedUniqueName;
+    use zbus_polkit::policykit1::Error;
+
+    use super::super::agent::{Authority, Call, Incoming};
+    use super::super::{SETTLE, State, serve};
+    use super::*;
+    use crate::ctx::{Commands, Origin, ServiceCtx, ServiceMessage};
+
+    const HOUR: Duration = Duration::from_secs(60 * 60);
+    const MINUTE: Duration = Duration::from_secs(60);
+
+    type Result = std::result::Result<(), Error>;
+
+    /// What the helpers behind the socket do after the greeting.
+    #[derive(Clone, Copy, PartialEq)]
+    enum Does {
+        Nothing,
+        /// Asks once and never says anything to the answer.
+        Ask,
+    }
+
+    struct Rig {
+        state: Rc<State>,
+        calls: UnboundedSender<Call>,
+        /// The cookies that helpers were started for.
+        started: Rc<RefCell<Vec<String>>>,
+        /// Helpers whose input ended at the open prompt, which PAM records.
+        records: Rc<RefCell<u32>>,
+        dir: PathBuf,
+        _watched: watch::Sender<bool>,
+        _messages: Channel<ServiceMessage>,
+    }
+
+    impl Drop for Rig {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.dir);
+        }
+    }
+
+    fn name(text: &str) -> OwnedUniqueName {
+        text.try_into().unwrap()
+    }
+
+    fn incoming(cookie: &str, sender: &str) -> (Incoming, oneshot::Receiver<Result>) {
+        let (answer, ended) = oneshot::channel();
+        let payload = PolkitRequest {
+            request_id: cookie.to_owned(),
+            action_id: "org.example.do".to_owned(),
+            message: String::new(),
+            icon_name: None,
+            identities: vec!["unix-user:nobody".to_owned()],
+            details: Default::default(),
+        };
+        let incoming = Incoming {
+            payload,
+            user: "nobody".to_owned(),
+            answer,
+            sender: name(sender),
+        };
+        (incoming, ended)
+    }
+
+    impl Rig {
+        /// Runs the service's loop and a helper socket on the current `LocalSet`.
+        fn new(does: Does) -> Self {
+            static NEXT: AtomicU32 = AtomicU32::new(0);
+            let number = NEXT.fetch_add(1, Ordering::Relaxed);
+            let name_of = format!("splinter-polkit-p{}-{number}", std::process::id());
+            let dir = std::env::temp_dir().join(name_of);
+            fs::create_dir(&dir).unwrap();
+            let listener = UnixListener::bind(dir.join("socket")).unwrap();
+            let started = Rc::new(RefCell::new(Vec::new()));
+            let records = Rc::new(RefCell::new(0));
+            let (starts_seen, recorded) = (Rc::clone(&started), Rc::clone(&records));
+            tokio::task::spawn_local(async move {
+                loop {
+                    let (stream, _) = listener.accept().await.unwrap();
+                    let (starts_seen, recorded) = (Rc::clone(&starts_seen), Rc::clone(&recorded));
+                    tokio::task::spawn_local(async move {
+                        let (input, mut output) = stream.into_split();
+                        let mut input = BufReader::new(input).lines();
+                        let _user = input.next_line().await.unwrap();
+                        let cookie = input.next_line().await.unwrap().unwrap();
+                        starts_seen.borrow_mut().push(cookie);
+                        if does == Does::Ask {
+                            let question = b"PAM_PROMPT_ECHO_OFF Password: \n";
+                            output.write_all(question).await.unwrap();
+                        }
+                        let answer = input.next_line().await.unwrap();
+                        if answer.is_none() && does == Does::Ask {
+                            *recorded.borrow_mut() += 1;
+                        }
+                        // Silent until the connection closes.
+                        let _ = input.next_line().await;
+                    });
+                }
+            });
+
+            let options = Options {
+                launcher: Launcher {
+                    test: Some(TestHelper {
+                        socket: dir.join("socket"),
+                        program: vec!["/nonexistent/helper".into()],
+                    }),
+                },
+                ..Options::default()
+            };
+            let (out, messages) = channel();
+            let (watched_in, watched) = watch::channel(true);
+            let ctx = ServiceCtx::new(Origin::new(0, 1, out), watched.clone());
+            let authority = Authority::default();
+            authority.set(Some(name(":1.1")));
+            let (calls, mut calls_out) = unbounded_channel();
+            let (to_starts, mut starts) = unbounded_channel();
+            let state = Rc::new(State::new(ctx, options, authority, to_starts));
+            let served = Rc::clone(&state);
+            tokio::task::spawn_local(async move {
+                let (_commands_in, queue) = unbounded_channel();
+                let mut commands = Commands::new(queue, watched);
+                let mut helpers = JoinSet::new();
+                serve(
+                    &served,
+                    &mut commands,
+                    &mut calls_out,
+                    &mut starts,
+                    &mut helpers,
+                    pending(),
+                )
+                .await
+            });
+            Self {
+                state,
+                calls,
+                started,
+                records,
+                dir,
+                _watched: watched_in,
+                _messages: messages,
+            }
+        }
+
+        fn begin(&self, cookie: &str) -> oneshot::Receiver<Result> {
+            let (incoming, ended) = incoming(cookie, ":1.1");
+            assert!(self.calls.send(Call::Begin(incoming)).is_ok());
+            ended
+        }
+
+        fn cancel(&self, cookie: &str, sender: &str) {
+            let call = Call::Cancel {
+                cookie: cookie.to_owned(),
+                sender: name(sender),
+            };
+            assert!(self.calls.send(call).is_ok());
+        }
+
+        fn started(&self) -> Vec<String> {
+            self.started.borrow().clone()
+        }
+
+        fn records(&self) -> u32 {
+            *self.records.borrow()
+        }
+    }
+
+    fn run(test: impl AsyncFnOnce()) {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .start_paused(true)
+            .build()
+            .unwrap();
+        LocalSet::new().block_on(&runtime, test());
+    }
+
+    #[test]
+    fn unanswered_requests_wait_for_hours_and_cost_nothing() {
+        run(async || {
+            let rig = Rig::new(Does::Ask);
+            let mut all = ["c-1", "c-2", "c-3"].map(|id| rig.begin(id));
+            sleep(12 * HOUR).await;
+            assert!(all.iter_mut().all(|ended| ended.try_recv().is_err()));
+            assert_eq!(rig.started(), ["c-1"]);
+            assert_eq!(rig.records(), 0);
+        });
+    }
+
+    #[test]
+    fn a_program_that_goes_away_with_several_requests_costs_one_attempt() {
+        run(async || {
+            let rig = Rig::new(Does::Ask);
+            let _all = ["c-1", "c-2", "c-3"].map(|id| rig.begin(id));
+            sleep(MINUTE).await;
+            for id in ["c-1", "c-2", "c-3"] {
+                rig.cancel(id, ":1.1");
+                sleep(SETTLE / 2).await;
+            }
+            sleep(MINUTE).await;
+            assert_eq!(rig.started(), ["c-1"]);
+            assert_eq!(rig.records(), 1);
+            // The next request isn't held up.
+            let _next = rig.begin("c-4");
+            sleep(SETTLE).await;
+            assert_eq!(rig.started(), ["c-1", "c-4"]);
+        });
+    }
+
+    #[test]
+    fn a_helper_that_never_asks_ends_everything_after_a_while() {
+        run(async || {
+            let rig = Rig::new(Does::Nothing);
+            let mut all = ["c-1", "c-2", "c-3"].map(|id| rig.begin(id));
+            sleep(4 * MINUTE).await;
+            assert!(all.iter_mut().all(|ended| ended.try_recv().is_err()));
+            sleep(2 * MINUTE).await;
+            for ended in &mut all {
+                assert!(matches!(ended.try_recv(), Ok(Err(Error::Cancelled(_)))));
+            }
+            assert_eq!(rig.started(), ["c-1"]);
+        });
+    }
+
+    #[test]
+    fn a_helper_that_ignores_the_answer_ends_everything_after_a_while() {
+        run(async || {
+            let rig = Rig::new(Does::Ask);
+            let mut all = ["c-1", "c-2"].map(|id| rig.begin(id));
+            sleep(HOUR).await;
+            let args = json!({ "request_id": "c-1", "prompt_id": 0, "response": WRONG });
+            let args: PolkitRespondArgs = serde_json::from_value(args).unwrap();
+            assert_eq!(rig.state.respond(args), Ok(()));
+            sleep(4 * MINUTE).await;
+            assert!(all.iter_mut().all(|ended| ended.try_recv().is_err()));
+            sleep(2 * MINUTE).await;
+            for ended in &mut all {
+                assert!(matches!(ended.try_recv(), Ok(Err(Error::Cancelled(_)))));
+            }
+            assert_eq!(rig.started(), ["c-1"]);
+        });
+    }
+
+    #[test]
+    fn calls_from_before_a_restart_of_polkitd_do_nothing() {
+        run(async || {
+            let rig = Rig::new(Does::Ask);
+            // Sent by the old one, and looked at after the new one accepted the agent.
+            let (late, mut ended) = incoming("c-1", ":1.1");
+            rig.state.authority.set(Some(name(":1.2")));
+            assert!(rig.calls.send(Call::Begin(late)).is_ok());
+            sleep(MINUTE).await;
+            assert!(matches!(ended.try_recv(), Ok(Err(Error::Cancelled(_)))));
+            assert!(rig.started().is_empty());
+
+            let (new, mut ended) = incoming("c-1", ":1.2");
+            assert!(rig.calls.send(Call::Begin(new)).is_ok());
+            rig.cancel("c-1", ":1.1");
+            sleep(MINUTE).await;
+            assert!(ended.try_recv().is_err());
+            assert_eq!(rig.started(), ["c-1"]);
+        });
+    }
 }

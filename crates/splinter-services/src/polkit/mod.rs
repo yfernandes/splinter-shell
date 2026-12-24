@@ -26,31 +26,52 @@
 //!
 //! # When the shell is the agent
 //!
-//! Only while somebody subscribes to a `polkit.*` channel. An agent without a dialog would be worse than
-//! none: polkitd would send it every request of the session and wait for ever. So a shell without a
-//! dialog leaves the place to another agent. (`ctl sub 'polkit.*'` counts as a subscriber, too.)
+//! Only while somebody subscribes to `polkit.request` and somebody to `polkit.prompt`. An agent
+//! without a dialog would be worse than none: polkitd would send it every request of the session and
+//! wait for ever. So a shell without a dialog leaves the place to another agent. (`ctl sub
+//! 'polkit.*'` counts as a dialog, `ctl sub polkit.completed` doesn't.)
 //!
 //! polkitd takes one agent per session. If there is another, that is logged once and the shell tries
-//! again when polkitd reports a change. See [`agent::follow`].
+//! again when polkitd reports a change. See [`agent::follow`]. Other agents needn't be so patient: one
+//! that was refused while the shell was the agent may stay away after the shell has left.
 //!
 //! # A page that reloads
 //!
 //! `polkit.request` is not cached, so a reloaded page would know nothing of an open dialog. When the
 //! channels are watched again after nobody did, the service publishes every open `polkit.request` again,
 //! and the open `polkit.prompt`. **A page must take a `request_id` it already knows as the same request.**
-//! If nobody comes back within ten seconds, all requests are cancelled.
+//! If nobody comes back within ten seconds, all requests are cancelled. Until then no helper is
+//! started.
 //!
-//! The service doesn't notice a page that reloads while another one stays subscribed. For
-//! that, and for a dialog nobody looks at, a request in which nothing happens for five minutes is
-//! cancelled. polkitd itself has no time limit; it cancels when the program that asked goes away.
+//! The service doesn't notice a page that reloads while another one stays subscribed. That page has
+//! lost its dialog until the program that asked gives up.
 //!
 //! # Ending early
 //!
 //! Whoever ends a request, `polkit.completed` comes at once and the helper is dealt with afterwards.
 //! If it was given an answer, it gets up to ten seconds to finish, so that a wrong password
 //! counts for `pam_faillock` even if the request is cancelled right after. Otherwise it is
-//! ended at once. What PAM records then depends on how it was started: see [`helper`]. **With the
-//! socket, a cancelled dialog can count as a failed attempt.**
+//! ended at once.
+//!
+//! # What counts as a wrong password
+//!
+//! With the helper's socket, **every end of an open prompt counts for `pam_faillock` like a wrong
+//! password**, because the helper only sees its input end (see [`helper`]):
+//!
+//! - `polkit.cancel`, the dialog's Cancel button;
+//! - polkitd's own cancellation, for example after Ctrl+C on `pkexec`;
+//! - ten seconds without a subscriber;
+//! - the shell stopping, or polkitd going away.
+//!
+//! **Three within 15 minutes lock the account by default, `sudo` and the login included.** So:
+//!
+//! - **An open prompt has no time limit.** An unattended machine must not lock its user out. polkitd
+//!   cancels when the program that asked goes away, and that is the only limit. There is one of five
+//!   minutes for a helper that isn't waiting for the user: before its first question and after an
+//!   answer.
+//! - **One event costs at most one attempt.** Whatever ends all requests ends the waiting ones first,
+//!   and those never start a helper. After a cancellation the next helper waits for [`SETTLE`],
+//!   because a program that goes away with several requests open has them cancelled one by one.
 //!
 //! # Secrets
 //!
@@ -72,6 +93,8 @@ mod tests;
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
+use std::convert::Infallible;
+use std::future::{Future, pending};
 use std::pin::pin;
 use std::rc::Rc;
 use std::time::Duration;
@@ -85,6 +108,7 @@ use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use tokio::task::JoinSet;
 use tokio::time::{Instant, sleep_until, timeout};
 use zbus::Connection;
+use zbus::names::OwnedUniqueName;
 use zbus_polkit::policykit1::Error;
 use zbus_polkit::policykit1::agent::OBJECT_PATH;
 
@@ -100,6 +124,8 @@ const PROMPT: &str = "polkit.prompt";
 const INFO: &str = "polkit.info";
 const ERROR: &str = "polkit.error";
 const COMPLETED: &str = "polkit.completed";
+/// What a dialog can't do without.
+const NEEDED: [&str; 2] = [REQUEST, PROMPT];
 const RESPOND: &str = "polkit.respond";
 const CANCEL: &str = "polkit.cancel";
 
@@ -110,6 +136,9 @@ const MAX_HELPERS: usize = 2 * MAX_REQUESTS;
 /// all.
 const STOP_GRACE: Duration = Duration::from_millis(700);
 
+/// How long after a cancellation the next helper starts, in case its request is cancelled as well.
+const SETTLE: Duration = Duration::from_millis(500);
+
 /// Settings that only tests change.
 #[derive(Debug, Clone)]
 struct Options {
@@ -117,7 +146,7 @@ struct Options {
     /// Without one, tests don't connect at all.
     #[cfg(test)]
     bus: Option<String>,
-    /// How long nothing may happen in a running request.
+    /// How long nothing may happen while the helper isn't waiting for the user.
     idle: Duration,
     /// How long a helper may go on after its request ended, if it was given an answer.
     linger: Duration,
@@ -169,6 +198,7 @@ fn declare(options: Options) -> Service {
     .ephemeral(COMPLETED)
     .command(RESPOND)
     .command(CANCEL)
+    .watched_when_all(&NEEDED)
     // Only a lost system bus ends the run; a missing polkitd is handled inside.
     .restart(Backoff::default())
 }
@@ -200,7 +230,7 @@ impl End {
             Self::ByAuthority => "cancelled by polkit",
             Self::AuthorityGone => "polkitd went away",
             Self::Unwatched => "nobody shows the request",
-            Self::TimedOut => "timed out",
+            Self::TimedOut => "polkit's helper takes too long",
             Self::HelperLost => "polkit's helper failed",
             Self::Stopping => "the shell is stopping",
         }
@@ -256,9 +286,33 @@ struct State {
     /// To the service's loop, which owns the tasks.
     starts: UnboundedSender<Start>,
     early: RefCell<Early>,
+    /// No helper starts before this.
+    settled: Cell<Instant>,
 }
 
 impl State {
+    fn new(
+        ctx: ServiceCtx,
+        options: Options,
+        authority: Authority,
+        starts: UnboundedSender<Start>,
+    ) -> Self {
+        Self {
+            ctx,
+            options,
+            authority,
+            registration: RefCell::default(),
+            reducer: RefCell::default(),
+            open: RefCell::default(),
+            running: RefCell::default(),
+            generations: Cell::default(),
+            prompts: Cell::default(),
+            starts,
+            early: RefCell::default(),
+            settled: Cell::new(Instant::now()),
+        }
+    }
+
     fn is_idle(&self) -> bool {
         self.open.borrow().is_empty()
     }
@@ -268,14 +322,15 @@ impl State {
             payload,
             user,
             answer,
+            sender,
         } = incoming;
-        if self.early.borrow_mut().take(&payload.request_id) {
-            let _ = answer.send(Err(End::ByAuthority.error()));
+        // The agent gave up its place, or polkitd was replaced, while the names were looked up.
+        if !self.authority.is(&sender) {
+            let _ = answer.send(Err(End::AuthorityGone.error()));
             return;
         }
-        // The agent gave up its place while the names were looked up.
-        if !self.authority.is_known() {
-            let _ = answer.send(Err(End::AuthorityGone.error()));
+        if self.early.borrow_mut().take(&payload.request_id) {
+            let _ = answer.send(Err(End::ByAuthority.error()));
             return;
         }
         let id = RequestId::new(payload.request_id.as_str());
@@ -302,10 +357,21 @@ impl State {
         self.carry_out(effects, &Ok(()));
     }
 
+    /// polkitd cancels a request.
+    fn on_cancel(&self, cookie: String, sender: &OwnedUniqueName) {
+        if self.authority.is(sender) && !self.end(RequestId::new(cookie.as_str()), End::ByAuthority)
+        {
+            self.early.borrow_mut().keep(cookie);
+        }
+    }
+
     /// Ends one request. `false` if there is no such request.
     fn end(&self, id: RequestId, why: End) -> bool {
         let effects = self.reducer.borrow_mut().apply(why.input(id));
         let known = !effects.is_empty();
+        if known && matches!(why, End::ByUser | End::ByAuthority) {
+            self.settled.set(Instant::now() + SETTLE);
+        }
         self.carry_out(effects, &Err(why));
         known
     }
@@ -469,10 +535,36 @@ impl State {
         prompt_id
     }
 
-    /// Ends the request of a helper that is gone or takes too long. Does nothing if it is over.
-    fn on_lost(&self, generation: u64, why: End) {
+    /// Ends the request of a helper that is gone. Does nothing if it is over.
+    fn on_lost(&self, generation: u64) {
         if let Some(id) = self.request_of(generation) {
-            self.end(id, why);
+            self.end(id, End::HelperLost);
+        }
+    }
+
+    /// Ends everything because a helper hangs. The next one would most likely hang too, and each
+    /// could count as an attempt.
+    fn on_hung(&self, generation: u64) {
+        if self.request_of(generation).is_some() {
+            self.end_all(End::TimedOut);
+        }
+    }
+
+    /// Waits until a helper may start: somebody watches, and no cancellation has just come. Returns
+    /// only then; the service stopping ends the request.
+    async fn cleared(&self) {
+        let mut watched = self.ctx.follow_watched();
+        loop {
+            let settled = self.settled.get();
+            if !watched.catch_up() {
+                if watched.changed().await.is_err() {
+                    pending::<()>().await;
+                }
+            } else if settled > Instant::now() {
+                sleep_until(settled).await;
+            } else {
+                return;
+            }
         }
     }
 
@@ -513,65 +605,20 @@ async fn run(ctx: ServiceCtx, mut commands: Commands, options: Options) -> Servi
     conn.object_server()
         .at(OBJECT_PATH, Agent::new(authority.clone(), to_calls))
         .await?;
-    let state = Rc::new(State {
-        ctx,
-        options,
-        authority,
-        registration: RefCell::default(),
-        reducer: RefCell::default(),
-        open: RefCell::default(),
-        running: RefCell::default(),
-        generations: Cell::default(),
-        prompts: Cell::default(),
-        starts: to_starts,
-        early: RefCell::default(),
-    });
+    let state = Rc::new(State::new(ctx, options, authority, to_starts));
     // One task per helper. They end with this function, and that ends the helpers.
     let mut helpers = JoinSet::new();
-    let mut generations = HashMap::new();
     let result = {
-        let mut follower = pin!(agent::follow(&conn, &state, watched));
-        loop {
-            tokio::select! {
-                Err(err) = &mut follower => break Err(err.into()),
-                command = commands.recv() => match command {
-                    Some(command) if command.channel() == RESPOND => respond(&state, command),
-                    Some(command) => cancel(&state, command),
-                    None => break Ok(()),
-                },
-                Some(call) = calls.recv() => match call {
-                    Call::Begin(incoming) => state.arrive(incoming),
-                    Call::Cancel(cookie) => {
-                        if !state.end(RequestId::new(cookie.as_str()), End::ByAuthority) {
-                            state.early.borrow_mut().keep(cookie);
-                        }
-                    }
-                },
-                Some(start) = starts.recv() => {
-                    let generation = start.generation;
-                    if helpers.len() >= MAX_HELPERS {
-                        tracing::warn!("too many polkit helpers are still running");
-                        state.on_lost(generation, End::HelperLost);
-                    } else {
-                        let task = helpers.spawn_local(attend(Rc::clone(&state), start));
-                        generations.insert(task.id(), generation);
-                    }
-                }
-                Some(done) = helpers.join_next_with_id(), if !helpers.is_empty() => {
-                    let task = match done {
-                        Ok((task, ())) => task,
-                        Err(err) => {
-                            tracing::error!("a polkit request's task failed: {err}");
-                            err.id()
-                        }
-                    };
-                    if let Some(generation) = generations.remove(&task) {
-                        // Finds a request only if the task failed.
-                        state.on_lost(generation, End::HelperLost);
-                    }
-                }
-            }
-        }
+        let follower = agent::follow(&conn, &state, watched);
+        serve(
+            &state,
+            &mut commands,
+            &mut calls,
+            &mut starts,
+            &mut helpers,
+            follower,
+        )
+        .await
     };
     state.end_all(End::Stopping);
     // The helpers that were given an answer get to record it.
@@ -582,6 +629,56 @@ async fn run(ctx: ServiceCtx, mut commands: Commands, options: Options) -> Servi
     })
     .await;
     result
+}
+
+/// Handles everything that comes in, until the service is asked to stop or `follower` fails.
+async fn serve(
+    state: &Rc<State>,
+    commands: &mut Commands,
+    calls: &mut UnboundedReceiver<Call>,
+    starts: &mut UnboundedReceiver<Start>,
+    helpers: &mut JoinSet<()>,
+    follower: impl Future<Output = zbus::Result<Infallible>>,
+) -> ServiceResult {
+    let mut generations = HashMap::new();
+    let mut follower = pin!(follower);
+    loop {
+        tokio::select! {
+            Err(err) = &mut follower => break Err(err.into()),
+            command = commands.recv() => match command {
+                Some(command) if command.channel() == RESPOND => respond(state, command),
+                Some(command) => cancel(state, command),
+                None => break Ok(()),
+            },
+            Some(call) = calls.recv() => match call {
+                Call::Begin(incoming) => state.arrive(incoming),
+                Call::Cancel { cookie, sender } => state.on_cancel(cookie, &sender),
+            },
+            Some(start) = starts.recv() => {
+                let generation = start.generation;
+                if helpers.len() >= MAX_HELPERS {
+                    tracing::warn!("too many polkit helpers are still running");
+                    state.on_lost(generation);
+                } else {
+                    let task = helpers.spawn_local(attend(Rc::clone(state), start));
+                    generations.insert(task.id(), generation);
+                }
+            }
+            Some(done) = helpers.join_next_with_id(), if !helpers.is_empty() => {
+                let task = match done {
+                    Ok((task, ())) => task,
+                    Err(err) => {
+                        tracing::error!("a polkit request's task failed: {err}");
+                        err.id()
+                    }
+                };
+                if let Some(generation) = generations.remove(&task) {
+                    // Finds a request only if the task failed.
+                    state.on_lost(generation);
+                }
+            }
+        }
+    }
 }
 
 fn respond(state: &State, command: Command) {
@@ -616,19 +713,24 @@ async fn attend(state: Rc<State>, start: Start) {
         cookie,
         mut answers,
     } = start;
-    // Cancelled before its turn came. Starting the helper could count as an attempt.
-    if answers.is_closed() {
-        return;
+    // `None`: the request ended before its helper started, and starting it could count as an attempt.
+    // There is no answer before a question, so nothing else comes.
+    tokio::select! {
+        biased;
+        _ = answers.recv() => return,
+        () = state.cleared() => {}
     }
     let mut helper = match state.options.launcher.start(&user, &cookie).await {
         Ok(helper) => helper,
         Err(err) => {
             tracing::warn!("polkit's helper could not be started: {err}");
-            return state.on_lost(generation, End::HelperLost);
+            return state.on_lost(generation);
         }
     };
     // Whether PAM was given an answer, or is done.
     let mut engaged = false;
+    // Whether it waits for the user, which has no time limit.
+    let mut asking = false;
     let mut deadline = Instant::now() + state.options.idle;
     loop {
         tokio::select! {
@@ -637,8 +739,9 @@ async fn attend(state: Rc<State>, start: Start) {
             answer = answers.recv() => match answer {
                 Some(answer) => {
                     engaged = true;
+                    asking = false;
                     if helper.answer(answer).await.is_err() {
-                        state.on_lost(generation, End::HelperLost);
+                        state.on_lost(generation);
                     }
                 }
                 None => break,
@@ -646,16 +749,17 @@ async fn attend(state: Rc<State>, start: Start) {
             line = helper.line() => match line {
                 Ok(line) => {
                     engaged |= matches!(line, Line::Verdict(_));
+                    asking |= matches!(line, Line::Prompt { .. });
                     state.on_line(generation, line);
                 }
                 Err(lost) => {
                     if lost == Lost::Garbage {
                         tracing::warn!("polkit's helper sent something unexpected");
                     }
-                    state.on_lost(generation, End::HelperLost);
+                    state.on_lost(generation);
                 }
             },
-            () = sleep_until(deadline) => state.on_lost(generation, End::TimedOut),
+            () = sleep_until(deadline), if !asking => state.on_hung(generation),
         }
         deadline = Instant::now() + state.options.idle;
     }

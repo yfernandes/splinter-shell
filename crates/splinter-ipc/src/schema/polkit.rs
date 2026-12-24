@@ -11,7 +11,7 @@
 //!
 //! The cost is that a page that reloads while a dialog is open loses it. So the service publishes the
 //! open requests and the open prompt again when the channels are watched after a moment without a
-//! subscriber, and cancels a request that nobody reacts to.
+//! subscriber, and cancels them if nobody comes back.
 //!
 //! `polkit.respond` carries the user's secret, so it is handled like `auth.respond`.
 

@@ -32,9 +32,11 @@
 //! - **Child process:** the real user id stays ours, so we may kill it. Before any answer
 //!   that records nothing.
 //! - **Socket:** there is no process we could signal. The helper sees the end of its input, its PAM
-//!   conversation fails, and the stack runs to its end. With the usual `pam_faillock` lines **that is a
-//!   recorded failure**, if the service may write the records, **although nobody typed anything**. The
-//!   helper offers no other way to stop, and every agent built on libpolkit-agent does the same.
+//!   conversation fails, and the stack runs to its end. With the usual `pam_faillock` lines **that is
+//!   recorded as a wrong password, although nobody typed anything**. Three within 15 minutes lock
+//!   the account by default, `sudo` and the login included. The helper offers no other way to stop,
+//!   and every agent built on libpolkit-agent does the same. So nothing may close an open prompt that
+//!   doesn't have to: see "What counts as a wrong password" in [`super`].
 //!
 //! After an answer both get time to finish: see [`hang_up`](Helper::hang_up).
 

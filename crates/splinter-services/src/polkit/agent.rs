@@ -67,12 +67,17 @@ pub(super) struct Incoming {
     /// Whose password is asked for.
     pub user: String,
     pub answer: Answer,
+    /// The polkitd that sent it. A new one may have taken its place since.
+    pub sender: OwnedUniqueName,
 }
 
 /// What the object passes to the service.
 pub(super) enum Call {
     Begin(Incoming),
-    Cancel(String),
+    Cancel {
+        cookie: String,
+        sender: OwnedUniqueName,
+    },
 }
 
 /// The owner of the authority's name, while the agent is registered with it.
@@ -84,21 +89,22 @@ impl Authority {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn set(&self, owner: Option<OwnedUniqueName>) {
+    pub fn set(&self, owner: Option<OwnedUniqueName>) {
         *self.lock() = owner;
     }
 
-    pub fn is_known(&self) -> bool {
-        self.lock().is_some()
+    /// Whether the agent is registered with `sender`.
+    pub fn is(&self, sender: &OwnedUniqueName) -> bool {
+        self.lock().as_ref() == Some(sender)
     }
 
-    fn check(&self, header: &Header<'_>) -> Result<(), Error> {
-        let sent_by_it = match (header.sender(), &*self.lock()) {
-            (Some(sender), Some(owner)) => sender == owner.inner(),
-            _ => false,
-        };
-        if sent_by_it {
-            return Ok(());
+    /// Returns the caller, if it is polkitd.
+    fn check(&self, header: &Header<'_>) -> Result<OwnedUniqueName, Error> {
+        if let Some(sender) = header.sender() {
+            let sender = OwnedUniqueName::from(sender.to_owned());
+            if self.is(&sender) {
+                return Ok(sender);
+            }
         }
         tracing::warn!("polkit: refused a call that didn't come from polkitd");
         Err(Error::NotAuthorized(
@@ -141,7 +147,7 @@ impl Agent {
         cookie: String,
         identities: Vec<Identity<'_>>,
     ) -> Result<(), Error> {
-        self.authority.check(&header)?;
+        let sender = self.authority.check(&header)?;
         // Goes to the helper as a line of its own.
         if cookie.len() > MAX_COOKIE || !is_one_word(&cookie) {
             return Err(Error::Failed("the cookie is malformed".into()));
@@ -172,6 +178,7 @@ impl Agent {
             payload,
             user,
             answer,
+            sender,
         }))?;
         answered.await.unwrap_or_else(|_| Err(stopped()))
     }
@@ -181,11 +188,11 @@ impl Agent {
         #[zbus(header)] header: Header<'_>,
         cookie: String,
     ) -> Result<(), Error> {
-        self.authority.check(&header)?;
+        let sender = self.authority.check(&header)?;
         if cookie.len() > MAX_COOKIE {
             return Err(Error::Failed("the cookie is malformed".into()));
         }
-        self.pass_on(Call::Cancel(cookie))
+        self.pass_on(Call::Cancel { cookie, sender })
     }
 }
 
@@ -256,7 +263,7 @@ pub(super) struct Registration {
     session: String,
 }
 
-/// Keeps the agent registered while somebody watches the `polkit.*` channels. Returns only when
+/// Keeps the agent registered while somebody watches [`NEEDED`](super::NEEDED). Returns only when
 /// the bus connection fails.
 ///
 /// It tries when the first subscriber comes, when polkitd or logind appears, and whenever polkitd sends

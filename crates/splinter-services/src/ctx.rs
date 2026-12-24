@@ -137,7 +137,9 @@ impl Origin {
 #[derive(Clone)]
 pub struct ServiceCtx {
     origin: Arc<Origin>,
-    /// Whether any of the service's channels is watched. The sender being gone means stop.
+    /// Whether any of the service's channels is watched, or all that it needs: see
+    /// [`Service::watched_when_all`](crate::runtime::Service::watched_when_all). The sender being
+    /// gone means stop.
     watched: watch::Receiver<bool>,
 }
 
