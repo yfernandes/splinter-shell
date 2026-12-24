@@ -1,14 +1,14 @@
 ---
 id: w3-11-polkit-request-reducer
 title: W3-11 Polkit request reducer
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w3-parity, c1, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -64,6 +64,9 @@ Files:
 
 ### Commits
 
+- `d15d4b0e89af` feat(w3-11): polkit request reducer
+<!-- docket:commit hash=d15d4b0e89afdf23519f146d00556701466e0749 -->
+
 ### Implementation Notes
 
 #### 2026-12-24 19:18 UTC — comment — claude
@@ -82,5 +85,8 @@ Files:
 
 - 2026-12-24T18:49:10.535Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T18:49:10.535Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->

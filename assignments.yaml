@@ -1571,7 +1571,7 @@
   lease_until: 2026-12-24T23:47:55.202Z
   released_at: 2026-12-24T19:18:56.738Z
 - task_id: w3-11-polkit-request-reducer
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1581,7 +1581,7 @@
   base_commit: fb22be1c6ec2a0c30dea5eeb9c9723cf9d6f3c6b
   claimed_at: 2026-12-24T18:49:10.535Z
   lease_until: 2026-12-24T23:49:10.511Z
-  released_at: null
+  released_at: 2026-12-24T19:18:56.820Z
 - task_id: w3-13-greetd-reducer
   status: released
   owner: claude
