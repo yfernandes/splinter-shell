@@ -1,14 +1,14 @@
 ---
 id: w1-20-icon-paths-and-pixmap-files
 title: W1-20 Icon paths and pixmap files
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w1-services, c2, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -66,6 +66,9 @@ Files:
 
 ### Commits
 
+- `f67bccefaf58` feat(w1-20): icon name lookup and pixmap-to-PNG helper
+<!-- docket:commit hash=f67bccefaf58c5e32e2128c80e82672699ec08bd -->
+
 ### Implementation Notes
 
 #### 2026-12-24 01:24 UTC — comment — claude
@@ -84,5 +87,8 @@ PNGs go to <cache dir>/pixmaps/<hash>.png, pruned to 512 files and 64 MiB. Every
 
 - 2026-12-24T00:57:51.303Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T00:57:51.303Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
