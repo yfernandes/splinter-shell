@@ -1,11 +1,11 @@
 ---
 id: w2-11-hello-plugin-example
 title: W2-11 Hello plugin example
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w2-surfaces-ext, c1, docs]
 created_at: 2026-12-17
 closed_at: null
@@ -77,5 +77,8 @@ SPP planning update (docs/plugins.md). After W2-10 and W2-16. Replace the stdout
 
 - 2026-12-17T02:54:03.115Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:03.115Z -->
+
+- 2026-12-24T12:49:02.256Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T12:49:02.256Z -->
 
 <!-- docket:task-log:end -->

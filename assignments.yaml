@@ -1378,3 +1378,15 @@
   claimed_at: 2026-12-24T11:52:01.599Z
   lease_until: 2026-12-24T16:52:01.592Z
   released_at: 2026-12-24T12:16:20.060Z
+- task_id: w2-11-hello-plugin-example
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w2-11
+  branch: w2-11-hello-plugin-example
+  claim_id: a056b11f-3af2-4218-8058-0ddc46836464
+  base_commit: e690c58722f33d90718a6c9cbd2b513caf2727b4
+  claimed_at: 2026-12-24T12:49:02.256Z
+  lease_until: 2026-12-24T17:49:02.247Z
+  released_at: null
