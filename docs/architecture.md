@@ -61,7 +61,7 @@ an extra surface at 8–11 MiB on Vello CPU, so contexts are not shared.
 | Kind  | Protocol                                           | Used for                                           |
 | ----- | -------------------------------------------------- | -------------------------------------------------- |
 | layer | `zwlr_layer_shell_v1`                              | bar, border, drawers, OSD, launcher, notifications |
-| popup | `xdg_popup` on a layer surface **(open, PORT-02)** | tray menus, bar popouts                            |
+| popup | `xdg_popup` on a layer surface, no grab, over a layer surface that catches presses outside (D-10) | tray menus, bar popouts                            |
 | lock  | `ext_session_lock_v1`                              | lock screen, one per output                        |
 
 - Surfaces are declared in `shell.toml` (see [config.md](config.md)); one instance per matching

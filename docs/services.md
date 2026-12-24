@@ -56,7 +56,7 @@ stop     → on shutdown or last unsubscriber (polling services only)
 | -------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---- |
 | outputs  | `shell.monitors`           |                                                                                                                          | 0    |
 | surfaces |                            | `shell.surface.set_exclusive_zone`, `.set_input_region`, `.claim_edge`, `.set_keyboard_mode` (new), `.set_visible` (new) | 0–2  |
-| popups   |                            | `shell.popup.open`, `.close`, `.toggle` → reshaped by PORT-02                                                            | 2    |
+| popups   |                            | `shell.popup.open`, `.close`, `.toggle` → an `xdg_popup` next to an anchor (D-10)                                              | 2    |
 | ui state | `ui.<key>` (shell-defined) | `ui.set`, `ui.toggle` (new)                                                                                              | 0    |
 
 - `shell.popup.*` in zig opened a separate WebView by URL. In the port a popup is a named
