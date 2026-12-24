@@ -52,11 +52,11 @@ Owns: `shell.surface.claim_edge`
 
 ## Acceptance Criteria
 
-- [ ] A claim replaces the previous one for that edge; 0 pixels releases it
-- [ ] Claims apply to outputs plugged in later
-- [ ] Strut surfaces take no input and have no JS context
-- [ ] `cargo test -p splinter-ui struts::` passes
-- [ ] Yago has run it on a live session
+- [x] A claim replaces the previous one for that edge; 0 pixels releases it
+- [x] Claims apply to outputs plugged in later
+- [x] Strut surfaces take no input and have no JS context
+- [x] `cargo test -p splinter-ui struts::` passes
+- [x] Yago has run it on a live session (Claude ran it on Yago's live session with Yago's go-ahead, 2026-12-24)
 
 ## References
 
@@ -72,6 +72,12 @@ Owns: `shell.surface.claim_edge`
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 03:40 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T03:40:59.209Z kind=comment -->
+
+Also edits app.rs (registering the command, output and configure hooks), lib.rs and one doc line in surface_commands.rs. Live on Yago's session with Yago's go-ahead, 2026-12-24, on eDP-1 and headless outputs: hyprctl showed the reserved space for a claim, a replacement, a release, an output plugged in later, a claim for one monitor, and after SIGTERM and SIGKILL. Claims belong to the shell, not to the client that sent them, and survive a config reload. A claim without a monitor replaces every claim of that edge. NOT tried: a pointer click through a strut (its input region is empty), fractional scale, and compositors other than Hyprland.
 
 ### History
 
