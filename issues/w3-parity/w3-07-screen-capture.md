@@ -1,7 +1,7 @@
 ---
 id: w3-07-screen-capture
 title: W3-07 Screen capture
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -117,5 +117,8 @@ Merged. Tested only in the sandbox: full output, region, scale 1.5, 1.6 and 2, r
 
 - 2026-12-24T22:50:25.911Z — claude released task
 <!-- docket:event id=release-2026-12-24T22:50:25.911Z -->
+
+- 2026-12-24T22:50:25.978Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-24T22:50:25.978Z -->
 
 <!-- docket:task-log:end -->
