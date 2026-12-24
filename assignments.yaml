@@ -1438,3 +1438,15 @@
   claimed_at: 2026-12-24T13:26:25.243Z
   lease_until: 2026-12-24T18:26:25.236Z
   released_at: 2026-12-24T14:01:05.830Z
+- task_id: w2-12-svelte-shell-popouts-and-tray-menus
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/svelte-shell
+  branch: null
+  claim_id: 24f8f8f4-9dc7-4365-bce9-09d729617cb6
+  base_commit: 3ffe3c8730ffb867415b3e44055b0606f8cbd58f
+  claimed_at: 2026-12-24T14:01:05.888Z
+  lease_until: 2026-12-24T19:01:05.882Z
+  released_at: null

@@ -1,11 +1,11 @@
 ---
 id: w2-12-svelte-shell-popouts-and-tray-menus
 title: W2-12 Svelte-shell popouts and tray menus
-status: open
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w2-surfaces-ext, c2, live-session, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -91,5 +91,8 @@ Port-log, added/removed lines: Network 34/17, Bluetooth 12/7, ActiveWindow 9/2, 
 
 - 2026-12-24T14:01:05.830Z — claude released task
 <!-- docket:event id=release-2026-12-24T14:01:05.830Z -->
+
+- 2026-12-24T14:01:05.888Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T14:01:05.888Z -->
 
 <!-- docket:task-log:end -->
