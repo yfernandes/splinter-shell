@@ -29,6 +29,7 @@
 //! shifting after a resume) triggers a rescan. Readings run through a [`Probe`] off the services
 //! thread.
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -96,8 +97,9 @@ struct Scanner {
     cards: Vec<Card>,
     rescan: Rescan,
     scanned: bool,
-    /// Whether the last failure of each kind was logged: usage, memory, temperature.
-    failing: [bool; 3],
+    /// Failures already logged: the card's number, and usage (0), total memory (1), temperature (2) or
+    /// used memory (3).
+    failing: HashSet<(u32, u8)>,
 }
 
 impl Scanner {
@@ -108,7 +110,7 @@ impl Scanner {
             cards: Vec::new(),
             rescan: Rescan::default(),
             scanned: false,
-            failing: [false; 3],
+            failing: HashSet::new(),
         }
     }
 
@@ -163,17 +165,17 @@ impl Scanner {
 
 /// Reads the figures of an awake card, and whether a file it had at the scan is gone. Only files
 /// that existed at the scan are read, so a driver without a figure never counts as a failure.
-fn read(card: &Card, failing: &mut [bool; 3]) -> (Readings, bool) {
+fn read(card: &Card, failing: &mut HashSet<(u32, u8)>) -> (Readings, bool) {
     let mut gone = false;
-    let mut note = |kind: usize, result: Result<f64, Unreadable>| match result {
+    let mut note = |kind: u8, result: Result<f64, Unreadable>| match result {
         Ok(value) => {
-            failing[kind] = false;
+            failing.remove(&(card.number, kind));
             Some(value)
         }
         Err(err) => {
             gone |= err.gone;
             // Once per failure, not once per sample.
-            if !err.gone && !std::mem::replace(&mut failing[kind], true) {
+            if !err.gone && failing.insert((card.number, kind)) {
                 tracing::warn!("{}: skipped: {}", card.id, err.reason);
             }
             None
@@ -193,7 +195,7 @@ fn read(card: &Card, failing: &mut [bool; 3]) -> (Readings, bool) {
             .and_then(bytes),
         vram_used: card
             .has_vram
-            .then(|| note(1, read_number(&card.dir.join("mem_info_vram_used"))))
+            .then(|| note(3, read_number(&card.dir.join("mem_info_vram_used"))))
             .flatten()
             .and_then(bytes),
         celsius: card
