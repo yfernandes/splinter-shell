@@ -1,11 +1,11 @@
 ---
 id: w3-12-polkit-agent
 title: W3-12 Polkit agent
-status: in-progress
+status: open
 priority: P2
-owner: claude
-owner_type: agent
-agent_id: claude
+owner: human
+owner_type: human
+agent_id: null
 tags: [w3-parity, c3, live-session, services]
 created_at: 2026-12-17
 closed_at: null
@@ -143,5 +143,8 @@ Merged after an opus security review (merge after fixes; fixes checked by the co
 
 - 2026-12-24T20:26:22.140Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T20:26:22.140Z -->
+
+- 2026-12-24T22:16:34.403Z — claude released task
+<!-- docket:event id=release-2026-12-24T22:16:34.403Z -->
 
 <!-- docket:task-log:end -->

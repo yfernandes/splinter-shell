@@ -1655,7 +1655,7 @@
   lease_until: 2026-12-25T01:05:06.543Z
   released_at: 2026-12-24T20:26:20.674Z
 - task_id: w3-12-polkit-agent
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1665,7 +1665,7 @@
   base_commit: 7aad2e42887f94a0d6c6370df09d1d09785ebcb6
   claimed_at: 2026-12-24T20:26:22.140Z
   lease_until: 2026-12-25T01:26:22.133Z
-  released_at: null
+  released_at: 2026-12-24T22:16:34.403Z
 - task_id: w3-28-per-app-audio-streams
   status: released
   owner: claude
