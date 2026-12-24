@@ -13,7 +13,7 @@ use std::os::fd::AsRawFd;
 use std::os::unix::net::UnixListener;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Arc, Mutex, mpsc};
+use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -28,6 +28,7 @@ use super::child::{HELPER_ARG, Launcher, Lost, requested};
 use super::proto::{ChildFrame, ResponseFrame, Secret};
 use super::{Authenticated, Options, declare};
 use crate::runtime::Services;
+use crate::test_log::capture;
 
 /// Names the private PAM directory for the helper. Only read in tests.
 pub(super) const CONFDIR: &str = "SPLINTER_TEST_PAM_CONFDIR";
@@ -1005,31 +1006,9 @@ fn a_frame_over_the_limit_is_refused() {
     });
 }
 
-/// Collects everything the services log, at every level.
-#[derive(Clone, Default)]
-struct Log(Arc<Mutex<Vec<u8>>>);
-
-impl std::io::Write for Log {
-    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-        self.0.lock().unwrap().extend_from_slice(bytes);
-        Ok(bytes.len())
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
 #[test]
 fn an_answer_is_never_logged_or_published() {
-    let log = Log::default();
-    let writer = log.clone();
-    let subscriber = tracing_subscriber::fmt()
-        .with_max_level(tracing::Level::TRACE)
-        .with_writer(move || writer.clone())
-        .finish();
-    // For all threads, because the service has its own. The other tests may log here, too.
-    tracing::subscriber::set_global_default(subscriber).unwrap();
+    let log = capture();
     let pam = Pam::asking();
     let mut bus = Bus::new(pam.options());
     for (answer, ok) in [(WRONG, false), (RIGHT, true)] {
@@ -1042,7 +1021,7 @@ fn an_answer_is_never_logged_or_published() {
     }
     // The client subscribed to `auth.*`, as `ctl sub` would.
     let seen = serde_json::to_string(&bus.main.received).unwrap();
-    let logged = String::from_utf8_lossy(&log.0.lock().unwrap()).into_owned();
+    let logged = log.text();
     assert!(logged.contains("started"), "the log is captured: {logged}");
     for secret in [RIGHT, WRONG] {
         assert!(!seen.contains(secret));
