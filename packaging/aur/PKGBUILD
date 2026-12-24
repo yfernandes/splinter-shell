@@ -9,7 +9,7 @@ url='https://github.com/yfernandes/splinter-shell'
 license=()
 depends=(
   'fontconfig'   # linked (libfontconfig.so.1)
-  'gcc-libs'     # linked (libgcc_s.so.1)
+  'libgcc'       # linked (libgcc_s.so.1)
   'glibc'        # linked
   'libpipewire'  # linked (libpipewire-0.3.so.0): audio service
   'libxkbcommon' # linked (libxkbcommon.so.0)
