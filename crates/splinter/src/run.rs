@@ -240,16 +240,16 @@ impl ConfigReload {
         services: &mut Services,
         plugins: &mut Plugins,
     ) {
-        let (requests, loaded) = match self.waiting.take() {
+        let (requests, loaded, vms) = match self.waiting.take() {
             Some(waiting) => match self.answer(&waiting) {
-                Some(result) => (waiting.requests, result),
+                Some(result) => (waiting.requests, result, Vms::New),
                 None => {
                     self.waiting = Some(waiting);
                     return;
                 }
             },
             None => match self.begin() {
-                Begun::Done(requests, result) => (requests, result),
+                Begun::Done(requests, result, vms) => (requests, result, vms),
                 Begun::Waiting(waiting) => {
                     self.waiting = Some(waiting);
                     return;
@@ -258,7 +258,7 @@ impl ConfigReload {
         };
         let result = loaded.and_then(|new| self.apply(app, broker, new));
         if result.is_ok() {
-            self.lua.adopt();
+            self.keep(vms);
             plugins.apply(&self.running, services, broker);
         } else {
             self.lua.discard();
@@ -287,16 +287,25 @@ impl ConfigReload {
         }
     }
 
+    /// The reload was applied: its VMs are the running ones and the old ones end.
+    fn keep(&mut self, vms: Vms) {
+        match vms {
+            Vms::New => self.lua.adopt(),
+            // The thread ends by itself and drops the VMs of the files that are gone.
+            Vms::Gone => self.lua.abandon(),
+        }
+    }
+
     /// Reads the TOML layers, which is quick, and sends the Lua files on their way.
     fn begin(&mut self) -> Begun {
         self.signalled.set(false);
         let requests: Vec<RequestId> = self.requests.borrow_mut().drain(..).collect();
         let layers = match load_layers(&self.env, &self.shell) {
             Ok(layers) => layers,
-            Err(err) => return Begun::Done(requests, Err(err)),
+            Err(err) => return Begun::Done(requests, Err(err), Vms::New),
         };
         if layers.lua.is_empty() {
-            return Begun::Done(requests, strict(&layers, &self.env, &[]));
+            return Begun::Done(requests, strict(&layers, &self.env, &[]), Vms::Gone);
         }
         self.reloads += 1;
         let id = self.reloads;
@@ -311,7 +320,7 @@ impl ConfigReload {
                 requests,
                 give_up: Instant::now() + CONFIG_BUDGET + GRACE,
             }),
-            Err(err) => Begun::Done(requests, Err(err)),
+            Err(err) => Begun::Done(requests, Err(err), Vms::New),
         }
     }
 
@@ -404,10 +413,19 @@ impl ConfigReload {
     }
 }
 
+/// Which VMs belong to the config a reload loaded.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Vms {
+    /// The ones its scripts just ran in.
+    New,
+    /// None: the shell has no Lua files any more.
+    Gone,
+}
+
 /// How a reload began.
 enum Begun {
     /// It is over already, with this result for these requests.
-    Done(Vec<RequestId>, Result<Loaded, String>),
+    Done(Vec<RequestId>, Result<Loaded, String>, Vms),
     /// It waits for the Lua thread.
     Waiting(Waiting),
 }
@@ -1123,6 +1141,26 @@ mod tests {
     }
 
     #[test]
+    fn a_reload_without_the_lua_files_ends_their_thread() {
+        let shell = Shell::new("");
+        shell.write("config/luatest/shell.lua", "return {}");
+        let event_loop = calloop::EventLoop::<()>::try_new().unwrap();
+        let mut reload = reload_for(&shell, &event_loop);
+        reload.lua.configure_and_wait(shell.layers().lua).unwrap();
+        reload.lua.adopt();
+        assert!(reload.lua.is_running());
+
+        std::fs::remove_file(shell.root.join("config/luatest/shell.lua")).unwrap();
+        let Begun::Done(_, result, vms) = reload.begin() else {
+            panic!("without Lua files there is nothing to wait for");
+        };
+        assert!(result.is_ok());
+        assert_eq!(vms, Vms::Gone);
+        reload.keep(vms);
+        assert!(!reload.lua.is_running());
+    }
+
+    #[test]
     fn a_reload_with_an_endless_script_fails_and_keeps_the_running_config() {
         let shell = Shell::new("lua = \"shell.lua\"");
         shell.write("shell/shell.lua", "while true do end");
@@ -1205,7 +1243,7 @@ mod tests {
         let event_loop = calloop::EventLoop::<()>::try_new().unwrap();
         let mut reload = reload_for(&shell, &event_loop);
         reload.signalled.set(true);
-        let Begun::Done(requests, result) = reload.begin() else {
+        let Begun::Done(requests, result, _) = reload.begin() else {
             panic!("no Lua, no waiting");
         };
         assert!(requests.is_empty());

@@ -125,8 +125,8 @@ impl LuaHost {
         }
     }
 
-    /// Lets go of a thread that doesn't answer. It is stuck in a native function and ends when that
-    /// returns; a request after this starts a new thread.
+    /// Lets go of the thread without waiting. An idle one ends at once and drops its VMs; one that
+    /// is stuck in a native function ends when that returns. A request after this starts a new one.
     pub fn abandon(&mut self) {
         self.thread = None;
     }
