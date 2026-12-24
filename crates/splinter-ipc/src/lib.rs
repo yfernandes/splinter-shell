@@ -9,6 +9,7 @@ pub mod envelope;
 pub mod interest;
 pub mod plugin;
 pub mod schema;
+pub mod secret;
 pub mod types;
 pub mod ui_state;
 

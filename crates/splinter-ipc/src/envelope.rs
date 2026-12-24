@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::channel;
+use crate::schema::is_secret_command;
 use crate::schema::plugins::RESOLVE;
 
 /// Current wire protocol version.
@@ -129,7 +130,8 @@ pub struct Envelope {
 }
 
 impl fmt::Debug for Envelope {
-    // What plugins send can be sensitive, their key names included.
+    // What plugins send can be sensitive, their key names included, and some commands carry a
+    // password.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let channel = self.channel.as_deref();
         let mut out = f.debug_struct("Envelope");
@@ -137,7 +139,9 @@ impl fmt::Debug for Envelope {
             .field("kind", &self.kind)
             .field("id", &self.id)
             .field("channel", &channel.map(channel::for_diagnostics));
-        if channel.is_some_and(|c| channel::is_plugin_channel(c) || c == RESOLVE) {
+        if channel
+            .is_some_and(|c| channel::is_plugin_channel(c) || c == RESOLVE || is_secret_command(c))
+        {
             out.finish_non_exhaustive()
         } else {
             out.field("payload", &self.payload).finish()
@@ -233,6 +237,18 @@ mod tests {
     use serde_json::{Value, json};
 
     use super::{Envelope, Error, ErrorCode, ErrorPayload, MessageType, VERSION};
+
+    #[test]
+    fn debug_hides_the_payload_of_a_secret_command() {
+        let mut envelope = Envelope::new(MessageType::Command);
+        envelope.payload = json!({ "response": "hunter2" });
+        for channel in ["auth.respond", "polkit.respond", "greetd.respond"] {
+            envelope.channel = Some(channel.to_owned());
+            assert!(!format!("{envelope:?}").contains("hunter2"), "{channel}");
+        }
+        envelope.channel = Some("auth.cancel".to_owned());
+        assert!(format!("{envelope:?}").contains("hunter2"));
+    }
 
     #[test]
     fn event_envelope_parses_validates_and_encodes_with_opaque_payload() {

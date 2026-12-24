@@ -39,7 +39,7 @@ shell authors need, not by what one shell uses.
 | Brightness                    | brightness/*                  | zbus_systemd 0.26201 (login1)                                         | Read sysfs, write via Session.SetBrightness (no udev rule)                                                  |
 | Volume, sinks, sources        | audio/pipewire.c              | pipewire 0.10                                                         | libpulse-binding as fallback                                                                                |
 | Audio capture                 | audio/capture.c               | pipewire 0.10                                                         | Stream API                                                                                                  |
-| PAM (lock screen)             | auth/pam_child.c              | pam-client 0.5                                                        | Keep forked child                                                                                           |
+| PAM (lock screen)             | auth/pam_child.c              | pam-sys 1.0.0-alpha5                                                  | Helper process: the binary re-executes itself. pam-client lacks pam_start_confdir                           |
 | greetd                        | greetd/*                      | greetd_ipc 0.10 (tokio-codec)                                         |                                                                                                             |
 | App launcher                  | apps/*                        | freedesktop-desktop-entry 0.8 + freedesktop-icons 0.4 + rusqlite 0.44 | rusqlite bundled                                                                                            |
 | Image cache                   | image/*                       | image 0.25 + fast_image_resize 6.2                                    | Lossless WebP or PNG; drops gdk-pixbuf                                                                      |
@@ -64,7 +64,7 @@ wayland-protocols = { version = "0.32", features = ["client", "staging", "unstab
 wayland-protocols-wlr = { version = "0.3", features = ["client"] }
 libwayshot = "0.10"
 pipewire = "0.10"
-pam-client = "0.5"
+pam-sys = "1.0.0-alpha5"         # not pam-client: no pam_start_confdir, unwiped response copies
 greetd_ipc = { version = "0.10", features = ["tokio-codec"] }
 freedesktop-desktop-entry = "0.8"
 freedesktop-icons = "0.4"
