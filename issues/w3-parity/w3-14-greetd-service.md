@@ -55,11 +55,11 @@ Owns: `greetd.state`, `greetd.authenticate`, `greetd.respond`, `greetd.start`, `
 
 ## Acceptance Criteria
 
-- [ ] Framing and messages come from `greetd_ipc`; `greetd/ipc.zig` is not ported
-- [ ] Tests with a fake greetd socket cover success, wrong password, cancel and a closed socket
-- [ ] Without `$GREETD_SOCK` the service stays off
-- [ ] Responses are never logged
-- [ ] `cargo build && cargo test -p splinter-services greetd::` passes
+- [x] Framing and messages come from `greetd_ipc`; `greetd/ipc.zig` is not ported
+- [x] Tests with a fake greetd socket cover success, wrong password, cancel and a closed socket
+- [x] Without `$GREETD_SOCK` the service stays off
+- [x] Responses are never logged
+- [x] `cargo build && cargo test -p splinter-services greetd::` passes
 
 ## References
 
@@ -76,6 +76,12 @@ Owns: `greetd.state`, `greetd.authenticate`, `greetd.respond`, `greetd.start`, `
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 19:37 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T19:37:57.920Z kind=comment -->
+
+Tested only against a fake socket: 19 new tests, no run through a live shell and none against the real greetd (that is Yago's part of W3-34). Connects on greetd.authenticate and reconnects on the next one after any failure; the only timer is a 60 s deadline while a reply is owed. After a successful start the service stays in 'done' and does not quit the shell, as in zig: the greeter page has to close itself when greetd.state says done. The password is wiped inside this module; copies in the bus (JSON text, broker Value, the args clone in ctx::Command) are not, and Command's Debug prints its args, so never format a Command. W3-09 is looking at those bus copies. Beyond the file list: Cargo.toml (tokio io-util, tracing-subscriber for tests), run.rs. Merged on the agent's green full workspace run of this same tree, plus my review of the diff.
 
 ### History
 
