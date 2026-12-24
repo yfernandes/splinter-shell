@@ -1,0 +1,4 @@
+root_pid=3009121
+command=/home/yago/Projects/personal/incubating/caelestia-zig/splinter/target/release/splinter-shell /home/yago/Projects/personal/incubating/caelestia-zig/briefings/w3-gate/shell
+interval=5.0
+started_at=2026-12-24T19:58:28-0300

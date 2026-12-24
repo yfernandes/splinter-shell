@@ -1,0 +1,16 @@
+app_id=splinter-w334 2026-12-24T22:58:28.207615Z  INFO splinter_shell::run: starting
+app_id=splinter-w334 2026-12-24T22:58:28.208276Z  INFO splinter_shell::run: serving the bus on /run/user/1000/splinter-w334/ipc.sock
+app_id=splinter-w334 2026-12-24T22:58:28.210103Z  INFO splinter_services::hyprland: connected to Hyprland in /run/user/1000/hypr/11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947_1797003123_310484764
+app_id=splinter-w334 2026-12-24T22:58:28.211245Z  INFO splinter_services::brightness: brightness: screen backlight is amdgpu_bl1
+app_id=splinter-w334 2026-12-24T22:58:28.211268Z  INFO splinter_services::brightness: brightness: no keyboard backlight
+app_id=splinter-w334 2026-12-24T22:58:28.215505Z  WARN splinter_services::notifications: org.freedesktop.Notifications is owned by :1.14; waiting in the queue to take over when it exits
+app_id=splinter-w334 2026-12-24T22:58:28.346680Z  INFO surface{name=bar output=W334}: splinter_ui::surface: first frame after 138.4 ms, 48x505 at scale 2 (96x1010), vello_cpu (wl_shm)
+app_id=splinter-w334 2026-12-24T22:58:28.479315Z  INFO surface{name=bar output=eDP-1}: splinter_ui::surface: first frame after 271.0 ms, 48x1165 at scale 1 (48x1165), vello_cpu (wl_shm)
+app_id=splinter-w334 2026-12-24T22:58:28.590501Z  INFO surface{name=osd output=W334}: splinter_ui::surface: first frame after 382.2 ms, 68x404 at scale 2 (136x808), vello_cpu (wl_shm)
+app_id=splinter-w334 2026-12-24T22:58:28.699455Z  INFO surface{name=osd output=eDP-1}: splinter_ui::surface: first frame after 491.1 ms, 68x404 at scale 1 (68x404), vello_cpu (wl_shm)
+app_id=splinter-w334 2026-12-24T22:58:28.806982Z  INFO surface{name=dashboard output=W334}: splinter_ui::surface: first frame after 598.7 ms, 878x680 at scale 2 (1756x1360), vello_cpu (wl_shm)
+app_id=splinter-w334 2026-12-24T22:58:28.845286Z  INFO splinter_shell::plugins: running plugin=example/hello
+app_id=splinter-w334 2026-12-24T23:18:31.609445Z  INFO splinter_shell::run: received SIGTERM, shutting down
+app_id=splinter-w334 2026-12-24T23:18:31.660383Z  INFO splinter_shell::plugins: stopping: shutdown plugin=example/hello
+app_id=splinter-w334 2026-12-24T23:18:31.682584Z  INFO splinter_shell::plugins: stopped: exit status: 0 plugin=example/hello
+app_id=splinter-w334 2026-12-24T23:18:31.695433Z  INFO splinter_shell::run: stopped
