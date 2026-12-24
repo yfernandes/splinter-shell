@@ -1,7 +1,7 @@
 ---
 id: w2-14-merged-shape-element
 title: W2-14 Merged shape element
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -103,5 +103,8 @@ Recommendation: accept it for now. It has no visible cost at 60 Hz, and the GPU 
 
 - 2026-12-24T12:49:30.883Z — claude released task
 <!-- docket:event id=release-2026-12-24T12:49:30.883Z -->
+
+- 2026-12-24T12:49:30.937Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-24T12:49:30.937Z -->
 
 <!-- docket:task-log:end -->
