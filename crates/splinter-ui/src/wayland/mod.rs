@@ -28,11 +28,13 @@ use smithay_client_toolkit::reexports::client::{
 use splinter_ipc::broker::{Broker, Outcome, RequestId};
 use splinter_ipc::envelope::{ErrorCode, ErrorPayload};
 use splinter_ipc::schema::SchemaError;
+use splinter_ipc::schema::shell::MonitorList;
 
 use crate::app::App;
 
 pub(crate) mod idle;
 pub(crate) mod idle_inhibitor;
+pub(crate) mod screencopy;
 pub(crate) mod toplevels;
 
 /// Every protocol bound for the shell, in one place.
@@ -40,6 +42,7 @@ pub(crate) struct Wayland {
     pub toplevels: toplevels::Toplevels,
     pub idle: idle::Idle,
     pub idle_inhibitor: idle_inhibitor::IdleInhibitor,
+    pub screencopy: screencopy::Screencopy,
 }
 
 impl Wayland {
@@ -48,28 +51,33 @@ impl Wayland {
             toplevels: toplevels::Toplevels::bind(globals, qh),
             idle: idle::Idle::bind(globals, qh, idle::DEFAULT_TIMEOUTS_MS),
             idle_inhibitor: idle_inhibitor::IdleInhibitor::bind(globals, qh),
+            screencopy: screencopy::Screencopy::bind(globals, qh),
         }
     }
 
     /// Handle the commands of each protocol on `broker`.
     pub fn register(&self, broker: &mut Broker) -> Result<(), SchemaError> {
         self.toplevels.register(broker)?;
-        self.idle_inhibitor.register(broker)
+        self.idle_inhibitor.register(broker)?;
+        self.screencopy.register(broker)
     }
 
     /// Run the queued commands, answer them and publish what changed. Returns whether it did
     /// anything, which means the broker has something to deliver. `seat` is asked for only by a
     /// command that needs one.
-    /// `mapped` are the visible layer surfaces, in order of preference.
+    /// `mapped` are the visible layer surfaces, in order of preference. `monitors` lists the
+    /// connected outputs and is asked for only by a command that needs it.
     pub fn pump(
         &mut self,
         broker: &mut Broker,
         seat: impl Fn() -> Option<WlSeat>,
         mapped: &[WlSurface],
+        monitors: impl Fn() -> MonitorList,
     ) -> bool {
         self.toplevels.pump(broker, &seat)
             | self.idle.pump(broker)
             | self.idle_inhibitor.pump(broker, mapped)
+            | self.screencopy.pump(broker, &monitors)
     }
 }
 
