@@ -1,7 +1,11 @@
-//! Reads `shell.toml` and `config.toml` into partial config layers.
+//! Reads `shell.toml` and `config.toml` into partial config layers, and all of a shell's config
+//! at once with [`load_shell`].
 
-use super::types::PartialConfig;
+use super::packages::{self, PluginPlan};
+use super::paths::{self, Env};
+use super::types::{Config, PartialConfig};
 use super::validate::{ConfigError, is_valid_app_id};
+use std::ffi::OsStr;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -55,6 +59,54 @@ impl std::error::Error for LoadError {
             Self::Parse { .. } | Self::DisallowedField { .. } => None,
         }
     }
+}
+
+/// A shell's whole config: every layer merged and validated, and its plugin packages resolved.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Loaded {
+    pub config: Config,
+    pub plugins: PluginPlan,
+    /// For the log. They name files and keys, never values.
+    pub warnings: Vec<String>,
+}
+
+/// Resolves `shell` and loads, merges and validates its config layers and plugin packages.
+/// Startup and reload both read the config this way.
+pub fn load_shell(env: &Env, shell: &OsStr) -> Result<Loaded, String> {
+    let manifest_path = paths::resolve_shell(env, shell).map_err(|e| e.to_string())?;
+    let mut merged = load_manifest(&manifest_path).map_err(|e| e.to_string())?;
+
+    let mut warnings = Vec::new();
+    if let Some(app_id) = merged.app_id.as_deref()
+        && let Some(user_path) = paths::user_config_path(env, app_id)
+    {
+        let user = load_user_config(&user_path).map_err(|e| e.to_string())?;
+        let result = super::merge::merge_user(merged, user);
+        for (kind, names) in [
+            ("surface", &result.unknown_surfaces),
+            ("plugin", &result.unknown_plugins),
+        ] {
+            warnings.extend(names.iter().map(|name| {
+                format!(
+                    "{}: {kind} `{name}` is not in the shell's manifest, adding it",
+                    user_path.display()
+                )
+            }));
+        }
+        merged = result.config;
+    }
+    // The Lua layer (docs/config.md → Layering, step 4) arrives with W2-06.
+    let config = merged
+        .resolve()
+        .map_err(|e| format!("{}: {e}", manifest_path.display()))?;
+    let (plugins, more) =
+        packages::resolve(env, &config.app_id, &config.plugins).map_err(|e| e.to_string())?;
+    warnings.extend(more);
+    Ok(Loaded {
+        config,
+        plugins,
+        warnings,
+    })
 }
 
 /// Loads and validates a shell manifest (`shell.toml`) from disk.
@@ -142,7 +194,7 @@ pub fn parse_user_config(source: &str, path: &Path) -> Result<PartialConfig, Loa
 }
 
 /// Like `read_to_string`, but the error names the line and column of the first bad byte.
-fn decode_utf8(bytes: Vec<u8>, path: &Path) -> Result<String, LoadError> {
+pub(super) fn decode_utf8(bytes: Vec<u8>, path: &Path) -> Result<String, LoadError> {
     String::from_utf8(bytes).map_err(|err| {
         let valid = err.utf8_error().valid_up_to();
         let prefix = std::str::from_utf8(&err.as_bytes()[..valid]).unwrap_or_default();
@@ -172,24 +224,37 @@ fn find_null(value: &serde_json::Value, at: &str) -> Option<String> {
 }
 
 fn parse_toml(source: &str, path: &Path) -> Result<PartialConfig, LoadError> {
-    let mut partial: PartialConfig = toml::from_str(source).map_err(|err| {
-        let (line, column) = match err.span() {
-            Some(span) => {
-                let (l, c) = line_col_from_offset(source, span.start);
-                (Some(l), Some(c))
-            }
-            None => (None, None),
-        };
-        LoadError::Parse {
-            path: path.to_path_buf(),
-            line,
-            column,
-            message: err.message().to_owned(),
-        }
-    })?;
+    let mut partial: PartialConfig =
+        toml::from_str(source).map_err(|err| toml_error(source, path, &err))?;
 
-    for (key, value) in &partial.settings {
-        if let Some(at) = find_null(value, &format!("settings.{key}")) {
+    check_and_normalize(&mut partial.settings, "settings", path)?;
+    for (name, plugin) in &mut partial.plugins {
+        let at = format!("plugins.{name}.settings");
+        check_and_normalize(plugin.settings.expose_mut(), &at, path)?;
+    }
+
+    Ok(partial)
+}
+
+/// A TOML error with its line and column, without the source line that `Display` would quote.
+pub(super) fn toml_error(source: &str, path: &Path, err: &toml::de::Error) -> LoadError {
+    let position = err.span().map(|s| line_col_from_offset(source, s.start));
+    LoadError::Parse {
+        path: path.to_path_buf(),
+        line: position.map(|(line, _)| line),
+        column: position.map(|(_, column)| column),
+        message: err.message().to_owned(),
+    }
+}
+
+/// Rejects numbers JSON can't hold and turns TOML dates into strings.
+fn check_and_normalize(
+    settings: &mut serde_json::Map<String, serde_json::Value>,
+    at: &str,
+    path: &Path,
+) -> Result<(), LoadError> {
+    for (key, value) in settings {
+        if let Some(at) = find_null(value, &format!("{at}.{key}")) {
             return Err(LoadError::Parse {
                 path: path.to_path_buf(),
                 line: None,
@@ -197,12 +262,9 @@ fn parse_toml(source: &str, path: &Path) -> Result<PartialConfig, LoadError> {
                 message: format!("{at}: inf and nan are not supported"),
             });
         }
-    }
-    for value in partial.settings.values_mut() {
         normalize_toml_datetimes(value);
     }
-
-    Ok(partial)
+    Ok(())
 }
 
 fn resolve_shared_paths(partial: &mut PartialConfig, base_dir: &Path) {
@@ -218,6 +280,12 @@ fn resolve_shared_paths(partial: &mut PartialConfig, base_dir: &Path) {
     if let Some(fonts) = partial.fonts.as_mut() {
         for p in fonts {
             *p = resolve_relative_path(base_dir, p);
+        }
+    }
+    for plugin in partial.plugins.values_mut() {
+        // An empty path is reported as missing later, not taken as `base_dir`.
+        if let Some(package) = plugin.package.as_mut().filter(|p| !p.is_empty()) {
+            *package = resolve_relative_path(base_dir, package);
         }
     }
 }
@@ -391,11 +459,9 @@ mod tests {
 
         let sysload = &cfg.plugins["sysload"];
         assert!(sysload.enabled);
-        assert_eq!(sysload.command, vec!["python3", "plugins/sysload.py"]);
-        assert_eq!(sysload.events, vec!["ext.sysload.load"]);
-        assert!(sysload.commands.is_empty());
-        assert_eq!(sysload.subscribe, vec!["hyprland.*"]);
+        assert_eq!(sysload.package, "/shells/caelestia/plugins/sysload");
         assert!(sysload.restart_on_exit);
+        assert_eq!(sysload.settings.expose()["interval"], serde_json::json!(5));
 
         assert_eq!(cfg.settings.get("bar_count"), Some(&serde_json::json!(20)));
         assert_eq!(
@@ -549,7 +615,7 @@ width = 0
 height = 0
 
 [plugins.sysload]
-command = ["python3", "plugins/sysload.py"]
+package = "plugins/sysload"
 "#;
         let p = parse_manifest(toml, Path::new("/shells/minimal/shell.toml")).unwrap();
         assert_eq!(p.log_level, None);
@@ -557,8 +623,8 @@ command = ["python3", "plugins/sysload.py"]
         assert_eq!(p.css, None);
         assert_eq!(p.fonts, None);
         assert_eq!(
-            p.plugins["sysload"].command,
-            Some(vec!["python3".to_owned(), "plugins/sysload.py".to_owned()])
+            p.plugins["sysload"].package.as_deref(),
+            Some("/shells/minimal/plugins/sysload")
         );
     }
 
@@ -609,7 +675,7 @@ css = ["extra.css", "/abs/theme.css"]
 fonts = ["my.ttf"]
 
 [plugins.helper]
-command = ["bin/helper", "--flag"]
+package = "plugins/helper"
 "#,
         );
         let p = load_user_config(&cfg_path).unwrap();
@@ -626,8 +692,8 @@ command = ["bin/helper", "--flag"]
             Some(vec![dir.join("my.ttf").to_string_lossy().into_owned()])
         );
         assert_eq!(
-            p.plugins["helper"].command,
-            Some(vec!["bin/helper".to_owned(), "--flag".to_owned()])
+            p.plugins["helper"].package.as_deref(),
+            dir.join("plugins/helper").to_str()
         );
     }
 
@@ -683,6 +749,25 @@ command = ["bin/helper", "--flag"]
         let msg = err.to_string();
         assert!(msg.starts_with("/etc/shell/config.toml:3:"), "msg: {msg}");
         assert!(msg.contains("nonsense"), "msg: {msg}");
+    }
+
+    #[test]
+    fn legacy_plugin_keys_say_what_replaced_them() {
+        let source = "[plugins.sysload]\nenabled = false\ncommand = [\"python3\", \"x.py\"]\n";
+        let err = parse_user_config(source, Path::new("/etc/shell/config.toml")).unwrap_err();
+        let msg = err.to_string();
+        assert!(msg.starts_with("/etc/shell/config.toml:3:"), "msg: {msg}");
+        assert!(msg.contains("set `package` to a directory"), "msg: {msg}");
+    }
+
+    #[test]
+    fn plugin_settings_dates_become_strings() {
+        let source = "[plugins.a.settings]\nday = 2026-12-17\n";
+        let p = parse_user_config(source, Path::new("/tmp/config.toml")).unwrap();
+        assert_eq!(
+            p.plugins["a"].settings.expose()["day"],
+            serde_json::json!("2026-12-17")
+        );
     }
 
     #[test]

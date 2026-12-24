@@ -38,35 +38,82 @@ keyboard = "on_demand"
 input = "none"
 visible = false
 
-[plugins.sysload]             # current parser, before W2-15
-enabled = true                # false = never started
-command = ["python3", "plugins/sysload.py"]
-events = ["ext.sysload.load"]
-commands = []
-subscribe = ["hyprland.*"]
+[plugins.sysload]             # the table key is the alias: one channel segment, ext.sysload.*
+enabled = true                # false = never started; its package may be missing
+package = "plugins/sysload"   # required; directory with a plugin.toml
 restart_on_exit = true
+
+[plugins.sysload.settings]    # private to the plugin; never in `config.settings`
+interval = 5
 
 [settings]                    # free-form, shell-owned; published to the UI as `config.settings`
 bar_count = 20
 favourite_apps = ["firefox", "foot"]
 ```
 
-### Plugin packages (Wave 2)
+### Plugin packages
 
-W2-15 replaces the pre-supervisor command and channel lists above with a package path.
-This is the proposed target syntax. The current parser still requires `command`.
+`package` names a directory with a `plugin.toml`. Like `css`, it is relative to the file that
+sets it: `shell.toml` or the user's `config.toml`. Splinter merges the layers first, then reads
+the package of every enabled plugin. The result is a checked launch plan. Starting the plugins is
+the supervisor's job (W2-10); until it lands, packages are checked but not started.
+
+The alias names the public channels, while the package id identifies the service. See
+[package rules](plugins.md#package-and-identity). Two enabled plugins can't share an id.
+
+The old `command`, `events`, `commands` and `subscribe` keys are errors, even on a disabled
+plugin. To migrate, move the program into a package and declare its keys there.
 
 ```toml
-[plugins.hello]
-enabled = true
-package = "plugins/hello"    # directory relative to the shell
-restart_on_exit = true
+id = "example/hello"               # required; <namespace>/<name> in [a-z0-9_-]
+name = "Hello"
+version = "1.0.0"
+spec = 1                           # required; the only supported version
+requires = []                      # capabilities it can't run without, like "system.exec@1"
+optional = ["shell.notify@1"]
+
+[service]                          # required
+runtime = "exec"                   # the only supported runtime
+entry = "hello.py"                 # executable file inside the package
+
+[[provides]]                       # a key in no public capability is private
+capability = "example.hello@1"
+visibility = "public"              # required; public | private
+sensitive = false
+state = ["greeting"]
+events = ["greeted"]
+commands = ["greet"]
+
+[[setting]]
+key = "greeting"
+type = "string"                    # string | bool | int | select | folder | glyph
+default = "hi"
+
+[[setting]]
+key = "volume"
+type = "int"
+default = 5
+min = 0
+max = 10
 ```
 
-Keep named overrides and merge before validation. Disabled entries need no installed
-package. Resolve the package's `plugin.toml` separately. The alias names public channels,
-while the package id identifies the service. Keep plugin settings separate from the
-shell's public `config.settings`. See [package rules](plugins.md#package-and-identity).
+This is a subset of the [SPP Draft 1.2 package](reference/spp/draft-1.2.md#package):
+
+- **Entry.** The path is relative, has no `..`, and may not lead outside the package through a
+  symlink. It needs its executable bit.
+- **Capabilities** are checked for form only. Whether the host grants them is decided when the
+  plugin connects. A package can't provide one under `bus`, `plugin`, `shell` or `system`, nor
+  a key called `config`, which holds its private settings.
+- **Settings.** The user's values go on top of the defaults and must match the declared type,
+  `min`, `max` and `options`. A setting without either is absent. A value for a setting the
+  package doesn't declare is dropped with a warning.
+- **Accepted but unused:** `license`, `system_deps`, `service.interface`, `[ext.*]`, and any other
+  key in `[[setting]]`, such as `visible_when`.
+- **Unknown keys** are errors in `[[provides]]`, so a misspelled `sensitive` can't expose
+  anything. At the top level and in `[service]` they are warnings.
+
+Plugin settings stay out of `config.settings`, the bus, logs and error messages. Errors name the
+setting and what was expected, not the value.
 
 ### Changes from zig-shell `shell.yaml`
 
@@ -78,7 +125,7 @@ shell's public `config.settings`. See [package rules](plugins.md#package-and-ide
 | `passthrough_input`, `input_region_*`       | `input = "full" \| "none"` + runtime `shell.surface.set_input_region` | Static rects never matched animated UI                      |
 | `bars_count`, `favourite_apps` at top level | `[settings]` table                                                    | Shell-specific data had leaked into the framework schema    |
 | `surfaces` and `plugins` lists              | named tables, plus `enabled` and `order`                              | Users override one field without copying the list           |
-| `binary` + `args`, nested `channels`        | `command = [...]`, flat `events`/`commands`                           | Flatter TOML                                                |
+| `binary` + `args`, nested `channels`        | `package`, with the entry and keys in its `plugin.toml`               | The package describes itself; the shell only picks it       |
 | `min_core_version` in plugin config         | SPP spec and capability majors in Wave 2                              | Independent versioning                                       |
 | —                                           | `renderer`, `visible`, `singleton`                                    | New                                                         |
 
@@ -120,6 +167,8 @@ enabled = false
 | user config                             | `$XDG_CONFIG_HOME/<app_id>/config.toml`, `shell.lua`                    |
 | socket                                  | `$XDG_RUNTIME_DIR/<app_id>/ipc.sock`, fallback `/tmp/<app_id>/ipc.sock` |
 | caches (images, lyrics)                 | `$XDG_CACHE_HOME/<app_id>/`                                             |
+| plugin data                             | `$XDG_DATA_HOME/<app_id>/plugins/<id>/`                                 |
+| plugin caches                           | `$XDG_CACHE_HOME/<app_id>/plugins/<id>/`                                |
 | state (app launch counts, lyrics prefs) | `$XDG_STATE_HOME/<app_id>/`                                             |
 
 ## Reload
@@ -128,5 +177,8 @@ enabled = false
 
 - `[settings]` changed → publish `config.settings`.
 - surfaces changed → recreate only the changed surfaces.
-- plugins changed → compute a pure diff. Wave 2 applies the [plugin lifecycle](plugins.md#lifecycle).
-- invalid config → keep the running config, log the error, publish `config.error`.
+- plugins changed → a diff of plugins to start, stop, replace, or only give new settings. The
+  supervisor (W2-10) will apply it by the [plugin lifecycle](plugins.md#lifecycle). Packages are
+  compared by their `plugin.toml` and `[plugins.*]` table, so an edited script alone isn't noticed:
+  bump the package's `version`.
+- invalid config or plugin package → keep the running config, log the error, publish `config.error`.

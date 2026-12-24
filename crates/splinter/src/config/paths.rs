@@ -16,6 +16,7 @@ pub struct Env {
     pub xdg_runtime_dir: Option<OsString>,
     pub xdg_cache_home: Option<OsString>,
     pub xdg_state_home: Option<OsString>,
+    pub xdg_data_home: Option<OsString>,
     pub home: Option<OsString>,
     pub cwd: PathBuf,
 }
@@ -29,6 +30,7 @@ impl Env {
             xdg_runtime_dir: std::env::var_os("XDG_RUNTIME_DIR"),
             xdg_cache_home: std::env::var_os("XDG_CACHE_HOME"),
             xdg_state_home: std::env::var_os("XDG_STATE_HOME"),
+            xdg_data_home: std::env::var_os("XDG_DATA_HOME"),
             home: std::env::var_os("HOME"),
             cwd: std::env::current_dir()?,
         })
@@ -137,6 +139,24 @@ pub fn state_dir(env: &Env, app_id: &str) -> Option<PathBuf> {
         &[".local", "state"],
         app_id,
     )
+}
+
+/// Returns `$XDG_DATA_HOME/<app_id>/plugins/<id>` (falling back to `$HOME/.local/share`).
+///
+/// `id` is a validated `<namespace>/<name>`, so it is two directories.
+pub fn plugin_data_dir(env: &Env, app_id: &str, id: &str) -> Option<PathBuf> {
+    xdg_app_dir(
+        env.xdg_data_home.as_deref(),
+        env.home.as_deref(),
+        &[".local", "share"],
+        app_id,
+    )
+    .map(|dir| dir.join("plugins").join(id))
+}
+
+/// Returns `<cache_dir>/plugins/<id>`, with `id` as in [`plugin_data_dir`].
+pub fn plugin_cache_dir(env: &Env, app_id: &str, id: &str) -> Option<PathBuf> {
+    cache_dir(env, app_id).map(|dir| dir.join("plugins").join(id))
 }
 
 /// Returns `$XDG_RUNTIME_DIR/<app_id>/ipc.sock`, falling back to `/tmp/<app_id>/ipc.sock`.
@@ -301,6 +321,25 @@ mod tests {
     }
 
     #[test]
+    fn plugin_dirs_are_per_shell_and_per_id() {
+        let env = Env {
+            xdg_data_home: os("/data"),
+            xdg_cache_home: os("/cache"),
+            home: os("/home/user"),
+            ..Default::default()
+        };
+        assert_eq!(
+            plugin_data_dir(&env, "myshell", "a/b"),
+            Some(PathBuf::from("/data/myshell/plugins/a/b"))
+        );
+        assert_eq!(
+            plugin_cache_dir(&env, "myshell", "a/b"),
+            Some(PathBuf::from("/cache/myshell/plugins/a/b"))
+        );
+        assert_eq!(plugin_data_dir(&Env::default(), "myshell", "a/b"), None);
+    }
+
+    #[test]
     fn user_config_path_xdg_config_home_takes_priority() {
         let env = Env {
             xdg_config_home: os("/run/user/1000"),
@@ -444,6 +483,7 @@ mod tests {
             xdg_runtime_dir: os("/run/user/1000"),
             xdg_cache_home: os("/home/alice/.cache"),
             xdg_state_home: os("/home/alice/.local/state"),
+            xdg_data_home: os("/home/alice/.local/share"),
             home: os("/home/alice"),
             cwd: tmp.path().to_path_buf(),
         };

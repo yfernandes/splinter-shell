@@ -21,8 +21,7 @@ Draft 1.2 (2026-12-21) replaces 1.1 as the baseline. What it adds, and where it 
 ## What changes when
 
 Waves 0 and 1 keep Envelope v1, Rust schemas, generated TypeScript, the Unix socket,
-the SDK and fixture-based development. The current config parser accepts a command and
-channel lists. No plugin supervisor ships yet. Continue the runtime and bar work now.
+the SDK and fixture-based development. The config parser resolves [plugin packages](config.md#plugin-packages). No plugin supervisor ships yet. Continue the runtime and bar work now.
 
 Wave 2 hosts a **trusted executable service** with a Splinter frontend. The first
 end-to-end example is a Python package using the standard library. It must work headlessly
@@ -43,7 +42,7 @@ must never block drawing or another service.
 
 ## Package and identity
 
-The proposed [shell config](config.md#plugin-packages-wave-2) selects a package directory.
+The [shell config](config.md#plugin-packages) selects a package directory.
 Its table name is a local alias. The package's `plugin.toml` supplies its stable id,
 spec, service runtime and entry, requirements, optional capabilities, exports and settings.
 Validate before replacing a running instance. Reject duplicate active ids, invalid aliases,
