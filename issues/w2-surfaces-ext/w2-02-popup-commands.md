@@ -1,7 +1,7 @@
 ---
 id: w2-02-popup-commands
 title: W2-02 Popup commands
-status: needs-info
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
@@ -83,5 +83,8 @@ Owns: `shell.popup.open`, `shell.popup.close`, `shell.popup.toggle`
 
 - 2026-12-17T02:54:01.857Z — task triaged needs-triage -> needs-info
 <!-- docket:event id=triage-2026-12-17T02:54:01.857Z -->
+
+- 2026-12-24T12:56:22.014Z — task triaged needs-info -> ready-for-agent
+<!-- docket:event id=triage-2026-12-24T12:56:22.014Z -->
 
 <!-- docket:task-log:end -->
