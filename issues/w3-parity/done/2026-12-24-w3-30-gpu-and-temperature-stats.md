@@ -1,14 +1,14 @@
 ---
 id: w3-30-gpu-and-temperature-stats
 title: W3-30 GPU and temperature stats
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w3-parity, c2, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -76,6 +76,9 @@ Owns: `system.gpu`, `system.temps`
 
 ### Commits
 
+- `dfa7ca800737` feat(w3-30): GPU and temperature stats from sysfs
+<!-- docket:commit hash=dfa7ca800737ccb96320f9b44b7914e9e1986353 -->
+
 ### Implementation Notes
 
 #### 2026-12-24 22:08 UTC — comment — claude
@@ -94,5 +97,8 @@ Own services sysstat-gpu and sysstat-temps, because a service watches all of its
 
 - 2026-12-24T20:35:41.937Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T20:35:41.937Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
