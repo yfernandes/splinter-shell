@@ -1,11 +1,11 @@
 ---
 id: w3-14-greetd-service
 title: W3-14 Greetd service
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c2, services]
 created_at: 2026-12-17
 closed_at: null
@@ -84,5 +84,8 @@ Owns: `greetd.state`, `greetd.authenticate`, `greetd.respond`, `greetd.start`, `
 
 - 2026-12-17T02:54:04.851Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:04.851Z -->
+
+- 2026-12-24T19:11:08.708Z — claude claimed task
+<!-- docket:event id=claim-2026-12-24T19:11:08.708Z -->
 
 <!-- docket:task-log:end -->
