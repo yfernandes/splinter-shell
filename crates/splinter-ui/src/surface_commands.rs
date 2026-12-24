@@ -5,7 +5,7 @@
 //! `false` when no surface matches. What is pure lives here: finding the target instances and
 //! turning the UI's rects into an input region.
 //!
-//! `claim_edge` is W2-03 and stays unregistered.
+//! `claim_edge` lives in [`struts`](crate::struts).
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
