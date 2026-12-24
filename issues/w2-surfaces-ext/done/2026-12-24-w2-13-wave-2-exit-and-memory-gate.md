@@ -1,14 +1,14 @@
 ---
 id: w2-13-wave-2-exit-and-memory-gate
 title: W2-13 Wave 2 exit and memory gate
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w2-surfaces-ext, human, live-session, docs]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -58,6 +58,9 @@ Files:
 
 ### Commits
 
+- `6f95788e8c60` docs(w2-13): wave 2 memory gate on the laptop
+<!-- docket:commit hash=6f95788e8c604a1eb66e16d4c308549eed84ac6c -->
+
 ### Implementation Notes
 
 #### 2026-12-21 18:17 UTC — spp-scope — codex
@@ -94,5 +97,8 @@ Yago ran the bar, popouts and suspend/resume on the live session, 2026-12-24. Al
 
 - 2026-12-24T18:02:46.613Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T18:02:46.613Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
