@@ -1,14 +1,14 @@
 ---
 id: w2-03-edge-claim-command
 title: W2-03 Edge claim command
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w2-surfaces-ext, c2, live-session, ui]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -71,6 +71,9 @@ Owns: `shell.surface.claim_edge`
 
 ### Commits
 
+- `d80869e531c1` feat(w2-03): shell.surface.claim_edge struts
+<!-- docket:commit hash=d80869e531c1a7538f37c7650e2afbed05b527cc -->
+
 ### Implementation Notes
 
 #### 2026-12-24 03:40 UTC — comment — claude
@@ -89,5 +92,8 @@ Also edits app.rs (registering the command, output and configure hooks), lib.rs 
 
 - 2026-12-24T03:19:43.792Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T03:19:43.792Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->

@@ -1295,7 +1295,7 @@
   lease_until: 2026-12-24T08:02:31.489Z
   released_at: 2026-12-24T03:21:30.078Z
 - task_id: w2-03-edge-claim-command
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1305,4 +1305,4 @@
   base_commit: 9b2b4378e1feed7a182f215102b166bb7d5a4496
   claimed_at: 2026-12-24T03:19:43.792Z
   lease_until: 2026-12-24T08:19:43.785Z
-  released_at: null
+  released_at: 2026-12-24T03:40:59.306Z
