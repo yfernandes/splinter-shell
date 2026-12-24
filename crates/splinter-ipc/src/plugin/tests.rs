@@ -11,9 +11,10 @@ use super::{
     Capability, Code, HostInfo, InstanceToken, Kind, Limits, Line, LineSplitter, Message,
     PluginDirs, PluginHost, PluginPackage, PluginPolicy, Provide, Visibility, key,
 };
-use crate::broker::Broker;
+use crate::broker::{Broker, ClientId, Delivery, Outbound, TRANSIENT_QUEUE};
 use crate::envelope::{Envelope, ErrorCode, MessageType};
 use crate::interest::Edge;
+use crate::schema::plugins::PluginKeyKind;
 
 const REC: &str = "example/rec";
 const VIEW: &str = "example/viewer";
@@ -912,36 +913,6 @@ fn get_distinguishes_absent_from_null() {
 }
 
 #[test]
-fn keys_that_are_not_channels_work_between_plugins_but_are_not_projected() {
-    let mut h = PluginHost::new(default_info(), Limits::default());
-    let mut p = pkg(REC, "rec");
-    p.provides[0].state.push("Timer.State".into());
-    let registered = h.add_plugin(p).unwrap();
-    assert_eq!(registered.unprojected, vec!["Timer.State".to_owned()]);
-    let mut b = Broker::new();
-    let rec = up(&mut h, REC, 1);
-    send(
-        &mut h,
-        rec,
-        msg(
-            "set",
-            json!({"key": "plugin.example/rec.Timer.State", "payload": 1}),
-        ),
-    );
-    h.sync(&mut b, ms(0));
-    assert_eq!(
-        h.read_state(&Consumer::Public, "plugin.example/rec.Timer.State")
-            .unwrap(),
-        Some(&json!(1))
-    );
-    assert_eq!(
-        key::split_plugin_key("plugin.example/rec.Timer.State"),
-        Some((REC, "Timer.State"))
-    );
-    assert!(b.drain_one().is_none());
-}
-
-#[test]
 fn config_is_host_owned_private_and_survives_restarts() {
     let mut h = host();
     let rec = up(&mut h, REC, 1);
@@ -1713,7 +1684,7 @@ fn transient_events_bypass_the_broker_cache_and_private_ones_stay_off_the_bus() 
     let rec = up(&mut h, REC, 1);
     h.sync(&mut b, ms(0));
     let ui = b.connect();
-    b.subscribe(ui, "ext.rec.saved").unwrap();
+    b.subscribe(ui, "ext-event.rec.saved").unwrap();
     for key in ["saved", "leak"] {
         send(
             &mut h,
@@ -1723,16 +1694,16 @@ fn transient_events_bypass_the_broker_cache_and_private_ones_stay_off_the_bus() 
     }
     h.sync(&mut b, ms(0));
     let got = b.drain_one().unwrap();
-    assert_eq!(got.envelope.channel.as_deref(), Some("ext.rec.saved"));
+    assert_eq!(got.envelope.channel.as_deref(), Some("ext-event.rec.saved"));
     assert_eq!(got.envelope.payload, json!({"k": "saved"}));
     assert!(b.drain_one().is_none());
     assert_eq!(
-        b.last_value("ext.rec.saved"),
+        b.last_value("ext-event.rec.saved"),
         None,
         "events are not retained"
     );
     let late = b.connect();
-    b.subscribe(late, "ext.rec.saved").unwrap();
+    b.subscribe(late, "ext-event.rec.saved").unwrap();
     assert!(b.drain_one().is_none(), "a late subscriber gets no replay");
 }
 
@@ -1903,13 +1874,7 @@ fn too_many_inflight_calls_overload_the_handler() {
 
 // ---- typed bus integration ----------------------------------------------------------------
 
-fn bus_command(
-    b: &mut Broker,
-    client: crate::broker::ClientId,
-    id: &str,
-    channel: &str,
-    payload: Value,
-) {
+fn bus_command(b: &mut Broker, client: ClientId, id: &str, channel: &str, payload: Value) {
     let env = Envelope {
         v: 1,
         kind: MessageType::Command,
@@ -2105,7 +2070,7 @@ fn native_identify_grants_no_authority() {
 // ---- demand hooks -------------------------------------------------------------------------
 
 #[test]
-fn watcher_edges_on_exported_channels_become_demand_for_w2_16() {
+fn watcher_edges_on_exported_channels_become_demand() {
     let mut h = host();
     let mut b = Broker::new();
     h.sync(&mut b, ms(0));
@@ -2124,16 +2089,17 @@ fn watcher_edges_on_exported_channels_become_demand_for_w2_16() {
     );
     // A second watcher of the same channel and a second channel for the same plugin.
     b.subscribe(c, "ext.rec.status").unwrap();
-    b.subscribe(a, "ext.rec.saved").unwrap();
+    b.subscribe(a, "ext-event.rec.saved").unwrap();
     assert_eq!(
         edges(&mut b, &mut h),
-        [("ext.rec.saved".into(), Edge::First, None)]
+        [("ext-event.rec.saved".into(), Edge::First, None)]
     );
     b.unsubscribe(a, "ext.rec.status").unwrap();
     assert!(edges(&mut b, &mut h).is_empty(), "c still watches status");
     // A wildcard subscription counts every exported channel, per plugin once.
     let w = b.connect();
     b.subscribe(w, "ext.viewer.*").unwrap();
+    b.subscribe(w, "ext-event.viewer.*").unwrap();
     let got = edges(&mut b, &mut h);
     assert_eq!(got.len(), 2);
     assert_eq!(got.iter().filter(|g| g.2 == Some(Edge::First)).count(), 1);
@@ -2146,11 +2112,11 @@ fn watcher_edges_on_exported_channels_become_demand_for_w2_16() {
     assert_eq!(
         got,
         [
-            ("ext.rec.saved".into(), Edge::Last, None),
+            ("ext-event.rec.saved".into(), Edge::Last, None),
             ("ext.rec.status".into(), Edge::Last, Some(Edge::Last)),
         ]
     );
-    assert_eq!(b.watchers("ext.rec.saved"), 0);
+    assert_eq!(b.watchers("ext-event.rec.saved"), 0);
 }
 
 #[test]
@@ -2190,6 +2156,9 @@ fn only_declared_namespaces_can_be_declared_on_the_broker() {
     assert!(b.declare_channel("bus.service.a", false).is_ok());
     assert!(b.register_remote_command("audio.set_volume").is_err());
     assert!(b.register_remote_command("ext.a.go").is_ok());
+    assert!(b.register_remote_command("plugins.resolve").is_ok());
+    assert!(b.declare_channel("ext-event.a.b", true).is_ok());
+    assert!(b.declare_channel("ext-other.a.b", true).is_err());
 }
 
 #[test]
@@ -2233,4 +2202,651 @@ fn diagnostics_never_carry_keys_or_payloads() {
     }
     seen.push_str(&format!("{h:?} {:?}", h.drain_action()));
     assert!(!seen.contains(marker), "{seen}");
+}
+
+// ---- frontend bridge ----------------------------------------------------------------------
+
+/// `rec` with one name used for every kind, and keys that are no channels.
+fn bridge_pkg() -> PluginPackage {
+    let mut p = pkg(REC, "rec");
+    let public = &mut p.provides[0];
+    public.state.extend(["sync".into(), "Timer.State".into()]);
+    public.events.extend(["sync".into(), "Timer.Done".into()]);
+    public
+        .commands
+        .extend(["sync".into(), "Timer.Start".into()]);
+    p.provides[1].state.push("Vault.Key".into());
+    p
+}
+
+fn bridge() -> (PluginHost, Broker) {
+    let mut h = PluginHost::new(default_info(), Limits::default());
+    h.add_plugin(bridge_pkg()).unwrap();
+    let mut b = Broker::new();
+    h.sync(&mut b, ms(0));
+    (h, b)
+}
+
+fn set(h: &mut PluginHost, c: ConnId, local: &str, payload: Value) {
+    send(
+        h,
+        c,
+        msg("set", json!({"key": rec_key(local), "payload": payload})),
+    );
+}
+
+fn emit(h: &mut PluginHost, c: ConnId, local: &str, payload: Value) {
+    send(
+        h,
+        c,
+        msg("emit", json!({"key": rec_key(local), "payload": payload})),
+    );
+}
+
+/// What the broker has queued: channel and payload.
+fn events(b: &mut Broker) -> Vec<(String, Value)> {
+    std::iter::from_fn(|| b.drain_one())
+        .map(|o| (o.envelope.channel.unwrap_or_default(), o.envelope.payload))
+        .collect()
+}
+
+fn resolve(
+    h: &mut PluginHost,
+    b: &mut Broker,
+    client: ClientId,
+    plugin: &str,
+    kind: &str,
+    key: &str,
+) -> Envelope {
+    let args = json!({"plugin": plugin, "kind": kind, "key": key});
+    bus_command(b, client, "r", "plugins.resolve", args);
+    h.sync(b, ms(0));
+    let reply = b.drain_one().unwrap();
+    assert_eq!(reply.client, client);
+    reply.envelope
+}
+
+fn present(value: Value) -> Value {
+    json!({"present": true, "value": value})
+}
+
+#[test]
+fn state_events_and_commands_with_one_name_do_not_mix() {
+    let (mut h, mut b) = bridge();
+    let rec = up(&mut h, REC, 1);
+    send(&mut h, rec, msg("handle", json!({"key": rec_key("sync")})));
+    h.sync(&mut b, ms(0));
+    let (state, event) = (b.connect(), b.connect());
+    b.subscribe(state, "ext.rec.sync").unwrap();
+    b.subscribe(event, "ext-event.rec.sync").unwrap();
+    assert_eq!(
+        events(&mut b),
+        [("ext.rec.sync".into(), json!({"present": false}))]
+    );
+    set(&mut h, rec, "sync", json!("state"));
+    emit(&mut h, rec, "sync", json!("event"));
+    h.sync(&mut b, ms(0));
+    let got: Vec<_> = std::iter::from_fn(|| b.drain_one())
+        .map(|o| (o.client, o.envelope.payload))
+        .collect();
+    assert_eq!(
+        got,
+        [(state, present(json!("state"))), (event, json!("event"))]
+    );
+    assert_eq!(b.last_value("ext-event.rec.sync"), None);
+    bus_command(&mut b, state, "c", "ext.rec.sync", json!(1));
+    h.sync(&mut b, ms(0));
+    assert_eq!(drain(&mut h, rec)[0].kind, Kind::Call);
+}
+
+#[test]
+fn every_kind_alias_and_key_has_a_channel_of_its_own() {
+    let mut seen = std::collections::BTreeMap::new();
+    let keys = [
+        "a",
+        "A",
+        "a.b",
+        "a.B",
+        "A.b",
+        "a-b",
+        "a_b",
+        "a b",
+        "event.a",
+        "Event.a",
+        "\u{e9}",
+        "x41",
+        "state.x41",
+        "_a",
+        "a.*",
+        "*",
+    ];
+    for alias in ["rec", "rec-2", "event", "state"] {
+        for key in keys {
+            for kind in [
+                PluginKeyKind::State,
+                PluginKeyKind::Event,
+                PluginKeyKind::Command,
+            ] {
+                let channel = key::export_channel(kind, alias, key);
+                assert!(crate::channel::is_valid_channel(&channel), "{channel}");
+                assert!(crate::channel::is_plugin_channel(&channel), "{channel}");
+                // Commands are told apart from state by the envelope's type.
+                let command = kind == PluginKeyKind::Command;
+                let old = seen.insert((command, channel), (kind, alias, key));
+                assert_eq!(old, None, "{kind:?} {alias} {key}");
+            }
+        }
+    }
+}
+
+#[test]
+fn keys_that_are_not_channels_are_reached_through_a_resolve_request() {
+    let mut h = PluginHost::new(default_info(), Limits::default());
+    let registered = h.add_plugin(bridge_pkg()).unwrap();
+    assert_eq!(
+        registered.unprojected,
+        ["Timer.State", "Timer.Done", "Timer.Start"]
+    );
+    let mut b = Broker::new();
+    let rec = up(&mut h, REC, 1);
+    send(
+        &mut h,
+        rec,
+        msg("handle", json!({"key": rec_key("Timer.Start")})),
+    );
+    set(&mut h, rec, "Timer.State", json!(7));
+    h.sync(&mut b, ms(0));
+    let ui = b.connect();
+    let mut channel = |kind, key| {
+        let reply = resolve(&mut h, &mut b, ui, "rec", kind, key);
+        assert_eq!(reply.kind, MessageType::Reply);
+        reply.payload["channel"].as_str().unwrap().to_owned()
+    };
+    assert_eq!(channel("state", "status"), "ext.rec.status");
+    assert_eq!(channel("event", "saved"), "ext-event.rec.saved");
+    let state = channel("state", "Timer.State");
+    let done = channel("event", "Timer.Done");
+    let start = channel("command", "Timer.Start");
+
+    b.subscribe(ui, &state).unwrap();
+    b.subscribe(ui, &done).unwrap();
+    assert_eq!(events(&mut b), [(state, present(json!(7)))]);
+    emit(&mut h, rec, "Timer.Done", json!("ding"));
+    bus_command(&mut b, ui, "c", &start, json!({"s": 60}));
+    h.sync(&mut b, ms(0));
+    assert_eq!(events(&mut b), [(done, json!("ding"))]);
+    let call = drain(&mut h, rec).remove(0);
+    assert_eq!(call.key, Some(rec_key("Timer.Start")));
+    assert_eq!(call.payload, Some(json!({"s": 60})));
+    send(&mut h, rec, msg("result", json!({"id": call.id})));
+    h.sync(&mut b, ms(0));
+    assert_eq!(b.drain_one().unwrap().envelope.kind, MessageType::Reply);
+}
+
+#[test]
+fn private_keys_are_refused_before_anything_reaches_the_service() {
+    let (mut h, mut b) = bridge();
+    let rec = up(&mut h, REC, 1);
+    for local in ["wipe", "sync"] {
+        send(&mut h, rec, msg("handle", json!({"key": rec_key(local)})));
+    }
+    let ui = b.connect();
+    // Subscribed before anything private is written, with every wildcard there is.
+    for pattern in ["ext.*", "ext.rec.*", "ext-event.*", "ext-key.*", "bus.*"] {
+        b.subscribe(ui, pattern).unwrap();
+    }
+    for local in ["secret", "Vault.Key", "undeclared"] {
+        set(&mut h, rec, local, json!("PRIVATE"));
+    }
+    emit(&mut h, rec, "leak", json!("PRIVATE"));
+    h.set_config(REC, Some(json!("PRIVATE")));
+    h.sync(&mut b, ms(0));
+    let late = b.connect();
+    b.subscribe(late, "ext.*").unwrap();
+    b.subscribe(late, "ext-key.*").unwrap();
+    let seen = events(&mut b);
+    assert!(!seen.is_empty());
+    assert!(
+        !format!("{seen:?}").contains("PRIVATE"),
+        "live or replayed: {seen:?}"
+    );
+
+    // By name: no difference between a private key and one that doesn't exist.
+    for (kind, key) in [
+        ("state", "secret"),
+        ("state", "Vault.Key"),
+        ("state", "config"),
+        ("state", "nothing"),
+        ("event", "leak"),
+        ("command", "wipe"),
+        // Public, but as another kind.
+        ("event", "status"),
+        ("command", "saved"),
+    ] {
+        let e = resolve(&mut h, &mut b, ui, "rec", kind, key);
+        assert_eq!(e.kind, MessageType::Error, "{kind} {key}");
+        assert_eq!(e.payload["message"], json!("denied: access denied"));
+    }
+    let unknown = resolve(&mut h, &mut b, ui, "nobody", "state", "a");
+    assert_eq!(
+        unknown.payload["message"],
+        json!("not_found: no such plugin")
+    );
+    for (kind, local) in [
+        (PluginKeyKind::State, "secret"),
+        (PluginKeyKind::State, "Vault.Key"),
+        (PluginKeyKind::Event, "leak"),
+    ] {
+        let channel = key::export_channel(kind, "rec", local);
+        assert!(b.subscribe(ui, &channel).is_err(), "{channel}");
+    }
+    let wipe = key::export_channel(PluginKeyKind::Command, "rec", "wipe");
+    bus_command(&mut b, ui, "w", &wipe, json!(1));
+    h.sync(&mut b, ms(0));
+    assert_eq!(b.drain_one().unwrap().envelope.kind, MessageType::Error);
+    assert!(drain(&mut h, rec).is_empty(), "nothing was dispatched");
+}
+
+#[test]
+fn clients_cannot_write_state_emit_events_or_register_handlers() {
+    let (mut h, mut b) = bridge();
+    let rec = up(&mut h, REC, 1);
+    set(&mut h, rec, "status", json!("mine"));
+    h.sync(&mut b, ms(0));
+    let (ui, other) = (b.connect(), b.connect());
+    b.subscribe(other, "ext.*").unwrap();
+    b.subscribe(other, "ext-event.*").unwrap();
+    events(&mut b);
+    for (kind, channel) in [
+        ("event", "ext.rec.status"),
+        ("event", "ext-event.rec.saved"),
+        ("reply", "ext.rec.start"),
+    ] {
+        let forged = json!({"type": kind, "id": "1", "channel": channel, "payload": "forged"});
+        b.handle(ui, serde_json::from_value(forged).unwrap())
+            .unwrap();
+        let answer = b.drain_one().unwrap();
+        assert_eq!(
+            (answer.client, answer.envelope.kind),
+            (ui, MessageType::Error)
+        );
+    }
+    // SPP's own message types don't exist on the native bus.
+    for kind in ["set", "handle", "emit", "hello"] {
+        assert!(serde_json::from_value::<Envelope>(json!({"type": kind})).is_err());
+    }
+    // Asking for access grants none, whatever the client says it is for.
+    let hello = json!({"type": "identify", "id": "i", "payload": {"role": "frontend", "for": REC}});
+    b.handle(ui, serde_json::from_value(hello).unwrap())
+        .unwrap();
+    assert_eq!(b.drain_one().unwrap().envelope.kind, MessageType::Error);
+    let denied = resolve(&mut h, &mut b, ui, "rec", "state", "secret");
+    assert_eq!(denied.kind, MessageType::Error);
+    assert!(events(&mut b).is_empty(), "nobody saw a forged event");
+    assert_eq!(
+        b.last_value("ext.rec.status"),
+        Some(&present(json!("mine")))
+    );
+}
+
+#[test]
+fn a_watch_survives_restarts_and_a_replaced_package() {
+    let (mut h, mut b) = bridge();
+    let ui = b.connect();
+    let odd = key::export_channel(PluginKeyKind::State, "rec", "Timer.State");
+    b.subscribe(ui, "ext.rec.status").unwrap();
+    b.subscribe(ui, &odd).unwrap();
+    let absent = json!({"present": false});
+    assert_eq!(
+        events(&mut b),
+        [
+            ("ext.rec.status".into(), absent.clone()),
+            (odd.clone(), absent.clone())
+        ]
+    );
+    for token in 1..=2 {
+        let rec = up(&mut h, REC, token);
+        set(&mut h, rec, "status", json!(null));
+        set(&mut h, rec, "status", json!(null));
+        set(&mut h, rec, "Timer.State", json!({}));
+        h.disconnect(rec, ms(1));
+        h.sync(&mut b, ms(1));
+        let seen = events(&mut b);
+        let of = |channel: &str| -> Vec<Value> {
+            seen.iter()
+                .filter(|(c, _)| c == channel)
+                .map(|(_, p)| p.clone())
+                .collect()
+        };
+        assert_eq!(
+            of("ext.rec.status"),
+            [present(json!(null)), absent.clone()],
+            "deep-equal writes are sent once"
+        );
+        assert_eq!(of(&odd), [present(json!({})), absent.clone()]);
+    }
+    // The same client goes on watching when the package itself is replaced.
+    h.remove_plugin(REC).unwrap();
+    h.add_plugin(bridge_pkg()).unwrap();
+    let rec = up(&mut h, REC, 3);
+    set(&mut h, rec, "status", json!(9));
+    h.sync(&mut b, ms(2));
+    let last = events(&mut b).pop().unwrap();
+    assert_eq!(last, ("ext.rec.status".into(), present(json!(9))));
+    assert_eq!(b.watchers("ext.rec.status"), 1);
+}
+
+#[test]
+fn an_overflowing_client_loses_the_oldest_events_and_is_told_how_many() {
+    let (mut h, mut b) = bridge();
+    let rec = up(&mut h, REC, 1);
+    send(&mut h, rec, msg("handle", json!({"key": rec_key("start")})));
+    h.sync(&mut b, ms(0));
+    let (ui, bystander) = (b.connect(), b.connect());
+    b.subscribe(ui, "ext-event.rec.*").unwrap();
+    b.subscribe(ui, "ext.rec.status").unwrap();
+    b.subscribe(bystander, "ext.rec.status").unwrap();
+    events(&mut b);
+
+    let extra = 5;
+    set(&mut h, rec, "status", json!("before"));
+    emit(&mut h, rec, "saved", json!(0));
+    bus_command(&mut b, ui, "c", "ext.rec.start", json!(1));
+    h.sync(&mut b, ms(0));
+    let call = drain(&mut h, rec).remove(0);
+    send(&mut h, rec, msg("result", json!({"id": call.id})));
+    for n in 1..TRANSIENT_QUEUE + extra {
+        emit(&mut h, rec, "saved", json!(n));
+    }
+    set(&mut h, rec, "status", json!("after"));
+    h.sync(&mut b, ms(0));
+
+    let got: Vec<Outbound> = std::iter::from_fn(|| b.drain_one()).collect();
+    let (mine, others): (Vec<_>, Vec<_>) = got.into_iter().partition(|o| o.client == ui);
+    assert_eq!(others.len(), 2, "state only, and no notice");
+    // State, the notice where the first event was, the reply, the events that are left, state.
+    assert_eq!(mine[0].envelope.payload, present(json!("before")));
+    assert_eq!(mine[1].envelope.channel.as_deref(), Some("bus.dropped"));
+    assert_eq!(mine[1].envelope.payload, json!({"count": extra}));
+    assert_eq!(mine[1].delivery, Delivery::Dropped(extra as u64));
+    assert_eq!(mine[2].envelope.kind, MessageType::Reply);
+    assert_eq!(mine[3].envelope.payload, json!(extra));
+    assert_eq!(mine.len(), 4 + TRANSIENT_QUEUE);
+    assert_eq!(
+        mine.last().unwrap().envelope.payload,
+        present(json!("after"))
+    );
+
+    // The count starts over once the queue has drained.
+    emit(&mut h, rec, "saved", json!("next"));
+    h.sync(&mut b, ms(0));
+    assert_eq!(
+        events(&mut b),
+        [("ext-event.rec.saved".into(), json!("next"))]
+    );
+}
+
+#[test]
+fn state_and_builtin_events_are_never_dropped_for_a_slow_client() {
+    let (mut h, mut b) = bridge();
+    let rec = up(&mut h, REC, 1);
+    h.sync(&mut b, ms(0));
+    let ui = b.connect();
+    b.subscribe(ui, "ext.rec.status").unwrap();
+    b.subscribe(ui, "dev.changed").unwrap();
+    events(&mut b);
+    let sent = TRANSIENT_QUEUE + 10;
+    for n in 0..sent {
+        set(&mut h, rec, "status", json!(n));
+        b.publish("dev.changed", json!({"paths": []})).unwrap();
+    }
+    h.sync(&mut b, ms(0));
+    let got: Vec<Outbound> = std::iter::from_fn(|| b.drain_one()).collect();
+    assert_eq!(got.len(), 2 * sent);
+    assert!(got.iter().all(|o| o.delivery == Delivery::Reliable));
+}
+
+#[test]
+fn demand_names_the_kind_and_covers_resolved_channels() {
+    let (mut h, mut b) = bridge();
+    let ui = b.connect();
+    let odd = key::export_channel(PluginKeyKind::Event, "rec", "Timer.Done");
+    b.subscribe(ui, &odd).unwrap();
+    b.subscribe(ui, "ext.rec.sync").unwrap();
+    b.disconnect(ui);
+    let edges: Vec<_> = std::iter::from_fn(|| b.drain_transition())
+        .filter_map(|t| h.demand(&t))
+        .map(|d| (d.kind, d.key, d.edge, d.plugin_edge))
+        .collect();
+    let (state, event) = (PluginKeyKind::State, PluginKeyKind::Event);
+    assert_eq!(
+        edges,
+        [
+            (event, "Timer.Done".into(), Edge::First, Some(Edge::First)),
+            (state, "sync".into(), Edge::First, None),
+            (event, "Timer.Done".into(), Edge::Last, None),
+            (state, "sync".into(), Edge::Last, Some(Edge::Last)),
+        ]
+    );
+}
+
+#[test]
+fn bridge_diagnostics_never_carry_plugin_keys_or_payloads() {
+    // Valid as a channel segment, so it goes the direct way too.
+    let marker = "synthetic-marker-7f3a";
+    let odd = format!("Odd.{marker}");
+    let mut p = pkg(REC, "rec");
+    let public = &mut p.provides[0];
+    public.sensitive = true;
+    for keys in [&mut public.state, &mut public.events, &mut public.commands] {
+        keys.extend([marker.to_owned(), odd.clone()]);
+    }
+    let mut h = PluginHost::new(default_info(), Limits::default());
+    h.add_plugin(p).unwrap();
+    let mut b = Broker::new();
+    let rec = up(&mut h, REC, 1);
+    send(&mut h, rec, msg("handle", json!({"key": rec_key(marker)})));
+    h.sync(&mut b, ms(0));
+    let ui = b.connect();
+    let mut seen = String::new();
+    let mut note = |text: String| seen.push_str(&text);
+
+    b.subscribe(ui, &format!("ext.rec.{marker}")).unwrap();
+    b.subscribe(ui, &format!("ext-event.rec.{marker}")).unwrap();
+    for local in [marker, odd.as_str()] {
+        set(&mut h, rec, local, json!(marker));
+        emit(&mut h, rec, local, json!(marker));
+    }
+    let args = json!({"plugin": "rec", "kind": "state", "key": odd});
+    let resolve =
+        json!({"type": "command", "id": "r", "channel": "plugins.resolve", "payload": args});
+    let resolve: Envelope = serde_json::from_value(resolve).unwrap();
+    note(format!("{resolve:?}"));
+    bus_command(&mut b, ui, "c", &format!("ext.rec.{marker}"), json!(marker));
+    let call = b.drain_remote_call().unwrap();
+    note(format!("{call:?}"));
+    h.broker_call(call, ms(0));
+    h.sync(&mut b, ms(0));
+    note(format!("{b:?} {h:?}"));
+    while let Some(transition) = b.drain_transition() {
+        note(format!("{transition:?} {:?}", h.demand(&transition)));
+    }
+    let mut delivered = 0;
+    while let Some(out) = b.drain_one() {
+        delivered += usize::from(out.envelope.encode_string().unwrap().contains(marker));
+        note(format!("{out:?}"));
+    }
+    assert!(delivered >= 2, "the client itself gets everything");
+
+    // What the transports log when a request can't be answered.
+    for pattern in [
+        format!("ext.nobody.{marker}"),
+        format!("ext-event.rec.{marker}.x"),
+        format!("ext-key.rec.state.{marker}"),
+    ] {
+        for kind in ["subscribe", "command"] {
+            let request = json!({"type": kind, "channel": pattern, "payload": marker});
+            let refused = b
+                .handle(ui, serde_json::from_value(request).unwrap())
+                .unwrap_err();
+            note(refused.message);
+        }
+        note(
+            b.declare_channel(&format!("{pattern}.*"), true)
+                .unwrap_err()
+                .message,
+        );
+        note(b.publish(&pattern, json!(marker)).unwrap_err().message);
+    }
+    for line in [
+        format!(r#"{{"type":"{marker}"}}"#),
+        format!(r#"{{"type":"event","{marker}":1}}"#),
+        format!(r#"{{"v":"{marker}","type":"event"}}"#),
+        format!("{{{marker}"),
+    ] {
+        let e = serde_json::from_str::<Envelope>(&line).unwrap_err();
+        note(crate::envelope::describe_json_error(&e));
+    }
+    assert!(!seen.contains(marker), "{seen}");
+}
+
+/// Envelopes as the SDK gets them, taken from the real host and broker. The SDK's tests replay
+/// them (`packages/sdk/test/plugin.test.ts`).
+#[test]
+fn the_sdk_fixture_is_what_the_bridge_sends() {
+    let (mut h, mut b) = bridge();
+    let ui = b.connect();
+    let odd = key::export_channel(PluginKeyKind::State, "rec", "Timer.State");
+    let mut steps = serde_json::Map::new();
+    let mut record = |name: &str, b: &mut Broker| {
+        let sent: Vec<Value> = std::iter::from_fn(|| b.drain_one())
+            .take(3)
+            .map(|o| serde_json::from_str(&o.envelope.encode_string().unwrap()).unwrap())
+            .collect();
+        while b.drain_one().is_some() {}
+        assert!(steps.insert(name.into(), sent.into()).is_none(), "{name}");
+    };
+    let start = |h: &mut PluginHost, token, at| {
+        let rec = h.open(REC, InstanceToken(token), ms(at)).unwrap();
+        let hello = hello_json(h, REC);
+        send(h, rec, hello);
+        send(h, rec, msg("handle", json!({"key": rec_key("start")})));
+        rec
+    };
+    let ready = |h: &mut PluginHost, rec, value| {
+        set(h, rec, "status", value);
+        send(h, rec, msg("ready", json!({})));
+        drain(h, rec);
+    };
+
+    b.subscribe(ui, "ext.rec.status").unwrap();
+    b.subscribe(ui, "ext-event.rec.saved").unwrap();
+    record("absent", &mut b);
+    b.subscribe(ui, "bus.service.rec").unwrap();
+    bus_command(&mut b, ui, "cmd-1", "ext.rec.start", json!(null));
+    record("call_not_running", &mut b);
+
+    let rec = start(&mut h, 1, 10);
+    h.sync(&mut b, ms(10));
+    record("service_starting", &mut b);
+    ready(&mut h, rec, json!(null));
+    h.sync(&mut b, ms(20));
+    record("ready_with_null", &mut b);
+    set(&mut h, rec, "status", json!({"text": "hello"}));
+    h.sync(&mut b, ms(20));
+    record("value", &mut b);
+    emit(&mut h, rec, "saved", json!({"n": 1}));
+    h.sync(&mut b, ms(20));
+    record("event", &mut b);
+    let late = b.connect();
+    b.subscribe(late, "ext.rec.status").unwrap();
+    b.subscribe(late, "ext-event.rec.saved").unwrap();
+    record("late_subscriber", &mut b);
+    b.disconnect(late);
+
+    let outcomes = [
+        ("call_ok", "result", json!({"payload": {"ok": 1}})),
+        (
+            "call_failed",
+            "error",
+            json!({"payload": {"code": "conflict", "message": "already: started"}}),
+        ),
+    ];
+    for (name, kind, extra) in outcomes {
+        bus_command(&mut b, ui, "cmd-1", "ext.rec.start", json!(1));
+        h.sync(&mut b, ms(20));
+        let call = drain(&mut h, rec).remove(0);
+        let mut answer = msg(kind, extra);
+        answer["id"] = json!(call.id);
+        send(&mut h, rec, answer);
+        h.sync(&mut b, ms(20));
+        record(name, &mut b);
+    }
+    bus_command(&mut b, ui, "cmd-1", "ext.rec.start", json!(1));
+    h.sync(&mut b, ms(20));
+    h.tick(ms(40_000));
+    h.sync(&mut b, ms(40_000));
+    record("call_timeout", &mut b);
+
+    for (name, key) in [("resolve_ok", "Timer.State"), ("resolve_denied", "secret")] {
+        let args = json!({"plugin": "rec", "kind": "state", "key": key});
+        bus_command(&mut b, ui, "cmd-1", "plugins.resolve", args);
+        h.sync(&mut b, ms(40_000));
+        record(name, &mut b);
+    }
+    set(&mut h, rec, "Timer.State", json!(60));
+    h.sync(&mut b, ms(40_000));
+    b.subscribe(ui, &odd).unwrap();
+    record("resolved_value", &mut b);
+
+    for n in 0..TRANSIENT_QUEUE + 2 {
+        emit(&mut h, rec, "saved", json!({"n": n}));
+    }
+    h.sync(&mut b, ms(40_000));
+    record("dropped", &mut b);
+
+    h.disconnect(rec, ms(50_000));
+    h.sync(&mut b, ms(50_000));
+    record("crashed", &mut b);
+    let rec = start(&mut h, 2, 51_000);
+    ready(&mut h, rec, json!({"text": "again"}));
+    h.sync(&mut b, ms(51_000));
+    record("restarted", &mut b);
+
+    // Which keys the SDK may turn into a channel itself.
+    let channels: Vec<Value> = [
+        "status",
+        "timer.state",
+        "a-b_2",
+        "Timer.State",
+        "_a",
+        "a..b",
+        "a.*",
+    ]
+    .into_iter()
+    .flat_map(|key| {
+        [PluginKeyKind::State, PluginKeyKind::Event, PluginKeyKind::Command].map(|kind| {
+                json!({"kind": kind, "key": key, "channel": key::export_channel(kind, "rec", key)})
+            })
+    })
+    .collect();
+    let fixture = json!({
+        "about": "Generated by the_sdk_fixture_is_what_the_bridge_sends in crates/splinter-ipc. Update with UPDATE_FIXTURES=1.",
+        "channels": channels,
+        "steps": steps,
+    });
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../packages/sdk/test/plugin-bridge.json"
+    );
+    if std::env::var_os("UPDATE_FIXTURES").is_some() {
+        let mut text = serde_json::to_string_pretty(&fixture).unwrap();
+        text.push('\n');
+        std::fs::write(path, text).unwrap();
+    }
+    let saved: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    assert!(
+        saved == fixture,
+        "stale: run UPDATE_FIXTURES=1 cargo test -p splinter-ipc sdk_fixture"
+    );
 }

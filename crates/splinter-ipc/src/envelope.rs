@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::channel;
+use crate::schema::plugins::RESOLVE;
 
 /// Current wire protocol version.
 pub const VERSION: u32 = 1;
@@ -107,7 +108,7 @@ pub struct ErrorPayload {
 }
 
 /// Versioned IPC message envelope.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Envelope {
     /// Wire protocol version; defaults to [`VERSION`] when omitted.
@@ -125,6 +126,34 @@ pub struct Envelope {
     /// Opaque JSON payload; defaults to `null` when omitted.
     #[serde(default)]
     pub payload: Value,
+}
+
+impl fmt::Debug for Envelope {
+    // What plugins send can be sensitive, their key names included.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let channel = self.channel.as_deref();
+        let mut out = f.debug_struct("Envelope");
+        out.field("v", &self.v)
+            .field("kind", &self.kind)
+            .field("id", &self.id)
+            .field("channel", &channel.map(channel::for_diagnostics));
+        if channel.is_some_and(|c| channel::is_plugin_channel(c) || c == RESOLVE) {
+            out.finish_non_exhaustive()
+        } else {
+            out.field("payload", &self.payload).finish()
+        }
+    }
+}
+
+/// Where and how `err` failed, without the text it quotes from the input.
+pub fn describe_json_error(err: &serde_json::Error) -> String {
+    let kind = match err.classify() {
+        serde_json::error::Category::Io => "read error",
+        serde_json::error::Category::Syntax => "not valid JSON",
+        serde_json::error::Category::Data => "not an envelope",
+        serde_json::error::Category::Eof => "incomplete JSON",
+    };
+    format!("{kind} at line {} column {}", err.line(), err.column())
 }
 
 impl Envelope {

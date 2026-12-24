@@ -194,12 +194,14 @@ pub(crate) fn register_type<T: TS + 'static>(
 
 /// Generates the full `packages/sdk/src/ipc-types.ts` source from the registered schema.
 pub fn typescript() -> Result<String, TypesError> {
-    render(schema::events(), schema::commands())
+    render_with(schema::events(), schema::commands(), schema::plugins::TYPES)
 }
 
-fn render<'a>(
+/// `types` are exported without belonging to a channel.
+fn render_with<'a>(
     events: impl IntoIterator<Item = &'a EventSpec>,
     commands: impl IntoIterator<Item = &'a CommandSpec>,
+    types: &[RegisterTypeFn],
 ) -> Result<String, TypesError> {
     let cfg = Config::new().with_large_int("number");
     let mut collector = TypeCollector::new(&cfg);
@@ -221,6 +223,9 @@ fn render<'a>(
             return Err(TypesError::DuplicateChannel(spec.channel.to_owned()));
         }
         command_replies.insert(spec.channel, reply_ts);
+    }
+    for register in types {
+        register(&cfg, &mut collector);
     }
 
     if let Some(err) = collector.error {
@@ -510,7 +515,7 @@ mod tests {
     use serde_json::Value;
     use ts_rs::TS;
 
-    use super::{ALL_ERROR_CODES, FIXED_EXPORTS, TypesError, render, typescript};
+    use super::{ALL_ERROR_CODES, FIXED_EXPORTS, TypesError, render_with, typescript};
     use crate::envelope::VERSION;
     use crate::schema::{self, command, event};
 
@@ -597,7 +602,7 @@ mod tests {
     #[test]
     fn shell_defined_names_become_an_index_signature() {
         let specs = [event::<Value>("ui.*")];
-        let generated = render(&specs, &[]).unwrap();
+        let generated = render_with(&specs, &[], &[]).unwrap();
         assert!(
             generated.contains("  [key: `ui.${string}`]: unknown;"),
             "{generated}"
@@ -616,7 +621,7 @@ mod tests {
         }
 
         let specs = [event::<CounterSnapshot>("test.counters")];
-        let generated = render(&specs, &[]).unwrap();
+        let generated = render_with(&specs, &[], &[]).unwrap();
 
         assert!(
             !generated.contains("bigint"),
@@ -648,7 +653,7 @@ mod tests {
         }
 
         let specs = [event::<BatteryReport>("test.battery")];
-        let generated = render(&specs, &[]).unwrap();
+        let generated = render_with(&specs, &[], &[]).unwrap();
 
         assert!(generated.contains("percent?: number | null"));
         assert!(generated.contains("label?: string | null"));
@@ -691,7 +696,7 @@ mod tests {
             event::<alpha::DuplicatePayload>("test.alpha"),
             event::<beta::DuplicatePayload>("test.beta"),
         ];
-        let err = render(&dup_specs, &[]).unwrap_err();
+        let err = render_with(&dup_specs, &[], &[]).unwrap_err();
         assert!(matches!(
             &err,
             TypesError::DuplicateTypeName { name, .. } if name == "DuplicatePayload"
@@ -699,7 +704,7 @@ mod tests {
         assert!(err.to_string().contains("DuplicatePayload"));
 
         let reserved_specs = [event::<EventPayloads>("test.reserved")];
-        let reserved_err = render(&reserved_specs, &[]).unwrap_err();
+        let reserved_err = render_with(&reserved_specs, &[], &[]).unwrap_err();
         assert!(matches!(
             &reserved_err,
             TypesError::ReservedTypeName { name, .. } if name == "EventPayloads"
@@ -729,7 +734,7 @@ mod tests {
             event::<Page<Sink>>("test.sinks"),
             event::<Page<Source>>("test.sources"),
         ];
-        let generated = render(&specs, &[]).unwrap();
+        let generated = render_with(&specs, &[], &[]).unwrap();
 
         assert_eq!(generated.matches("export type Page<T> =").count(), 1);
         assert!(
@@ -760,7 +765,7 @@ mod tests {
             event::<UiKv>("test.kv"),
         ];
         let commands = [command::<Value, Vec<Value>>("test.echo")];
-        let generated = render(&events, &commands).unwrap();
+        let generated = render_with(&events, &commands, &[]).unwrap();
 
         assert!(!generated.contains("JsonValue"));
         assert!(extract_map_block(&generated, "EventPayloads").contains("'test.value': unknown;"));

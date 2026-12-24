@@ -37,6 +37,7 @@ schema_modules!(
     media,
     network,
     notifications,
+    plugins,
     power,
     session,
     system,
@@ -323,7 +324,10 @@ pub fn validate_event(channel: &str, payload: &Value) -> Result<(), SchemaError>
     let message = if is_command_channel(channel) {
         format!("channel '{channel}' is a command, not an event")
     } else {
-        format!("unknown event channel '{channel}'")
+        format!(
+            "unknown event channel '{}'",
+            channel::for_diagnostics(channel)
+        )
     };
     Err(SchemaError {
         code: ErrorCode::UnknownChannel,
@@ -339,7 +343,7 @@ pub fn validate_command(channel: &str, payload: &Value) -> Result<(), SchemaErro
     let message = if is_event_channel(channel) {
         format!("channel '{channel}' is an event, not a command")
     } else {
-        format!("unknown command '{channel}'")
+        format!("unknown command '{}'", channel::for_diagnostics(channel))
     };
     Err(SchemaError {
         code: ErrorCode::UnknownCommand,
@@ -355,7 +359,7 @@ pub fn validate_reply(channel: &str, payload: &Value) -> Result<(), SchemaError>
     let message = if is_event_channel(channel) {
         format!("channel '{channel}' is an event, not a command")
     } else {
-        format!("unknown command '{channel}'")
+        format!("unknown command '{}'", channel::for_diagnostics(channel))
     };
     Err(SchemaError {
         code: ErrorCode::UnknownCommand,
@@ -1054,6 +1058,7 @@ mod tests {
         assert_eq!(
             names,
             [
+                "bus.dropped",
                 "dev.changed",
                 "fs.changed",
                 "image.ready",

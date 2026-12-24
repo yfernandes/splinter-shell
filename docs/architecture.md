@@ -101,10 +101,11 @@ services.
 - **Envelope v1**, newline-delimited JSON on the socket: `{v, type, id?, channel?, payload?}`.
   Types: `subscribe`, `unsubscribe`, `event`, `command`, `reply`, `error`, `identify`.
 - **Channels** are dotted, service-first (`hyprland.workspaces`). A trailing `.*` subscribes to a
-  prefix. The SPP adapter controls public `ext.<alias>.*` projections.
+  prefix. The SPP adapter controls the public plugin channels, `ext.<alias>.*` for state and commands
+  and `ext-event.<alias>.*` for events ([scheme](plugins.md#mapping-to-the-typed-bus)).
 - **Native state events** are last-value cached; a new subscriber gets the cached value at once.
 - **Ephemeral events** report something that happened: `notifications.posted`,
-  `notifications.closed`, `image.ready`, `fs.changed`, `dev.changed`. The schema marks them. Only
+  `notifications.closed`, `image.ready`, `fs.changed`, `dev.changed`, `bus.dropped`. The schema marks them. Only
   current subscribers get them, and nothing is published on them when their service fails (decided
   2026-12-21).
 - **Commands** are request/reply with a correlation id; the SDK times out after 5 s.
