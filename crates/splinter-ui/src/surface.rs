@@ -13,10 +13,7 @@ use blitz_traits::shell::{ColorScheme, Viewport};
 use smithay_client_toolkit::{
     compositor::{CompositorState, FrameCallbackData, Region},
     reexports::client::{Proxy, QueueHandle, protocol::wl_output, protocol::wl_surface},
-    shell::{
-        WaylandSurface,
-        wlr_layer::{Anchor, KeyboardInteractivity, Layer, LayerSurface},
-    },
+    shell::wlr_layer::{Anchor, KeyboardInteractivity, Layer, LayerSurface},
 };
 use splinter_ipc::Envelope;
 use splinter_ipc::broker::ClientId;
@@ -29,6 +26,7 @@ use crate::frames::{Frame, FrameStats};
 use crate::ime::{Edit, Field};
 use crate::input::{Clock, CursorIcon, ShellBridge};
 use crate::js::{Bus, JsPage, new_document, transformed_rect};
+use crate::popup::Role;
 use crate::reload::PageSource;
 use crate::scale::{Mode, Scale};
 use crate::surface_commands::{Change, InputRect, clip_input, clip_rects};
@@ -170,7 +168,8 @@ pub(crate) struct ShellSurface {
     entered: Option<wl_output::WlOutput>,
     /// Destroyed before the surface.
     scale_objects: Option<SurfaceScale>,
-    layer: LayerSurface,
+    /// A layer surface, or an `xdg_popup` in the popup prototype.
+    role: Role,
     /// Logical pixels.
     width: u32,
     height: u32,
@@ -183,23 +182,44 @@ impl ShellSurface {
         output: Option<wl_output::WlOutput>,
         output_name: Option<String>,
     ) -> Self {
+        let role = Role::Layer(Self::layer_role(app, &spec, output.as_ref()));
+        Self::with_role(app, spec, output, output_name, role)
+    }
+
+    /// A layer surface as `spec` says, not committed yet.
+    pub fn layer_role(
+        app: &App,
+        spec: &SurfaceSpec,
+        output: Option<&wl_output::WlOutput>,
+    ) -> LayerSurface {
         let layer = app.layer_shell.create_layer_surface(
             &app.qh,
             app.compositor.create_surface(&app.qh),
             spec.layer,
             Some(spec.namespace.clone()),
-            output.as_ref(),
+            output,
         );
         layer.set_anchor(spec.anchor);
         layer.set_size(spec.width, spec.height);
         layer.set_exclusive_zone(spec.exclusive_zone);
         layer.set_keyboard_interactivity(spec.keyboard);
+        layer
+    }
+
+    /// The initial commit of `role`, and everything drawn on it.
+    pub fn with_role(
+        app: &App,
+        spec: SurfaceSpec,
+        output: Option<wl_output::WlOutput>,
+        output_name: Option<String>,
+        role: Role,
+    ) -> Self {
         let scale_objects = app
             .fractional
             .as_ref()
-            .map(|globals| globals.attach(layer.wl_surface(), &app.qh));
+            .map(|globals| globals.attach(role.wl_surface(), &app.qh));
         let scale = app.initial_scale(output.as_ref());
-        layer.commit();
+        role.commit();
 
         // At the error level, so a stricter log filter still names the surface.
         let span = tracing::error_span!(
@@ -225,7 +245,7 @@ impl ShellSurface {
             frames: 0,
             stats: app.config.frame_stats.then(FrameStats::default),
             last_frame: None,
-            backend: Backend::new(app.config.renderer, &app.shm, layer.wl_surface()),
+            backend: Backend::new(app.config.renderer, &app.shm, role.wl_surface()),
             page: None,
             stopped: None,
             crashes: CrashCount::default(),
@@ -237,7 +257,7 @@ impl ShellSurface {
             mode: Mode::new(scale_objects.is_some()),
             entered: None,
             scale_objects,
-            layer,
+            role,
             width: 0,
             height: 0,
         }
@@ -253,22 +273,45 @@ impl ShellSurface {
         self.output_name.as_deref()
     }
 
+    pub fn spec(&self) -> &SurfaceSpec {
+        &self.spec
+    }
+
+    pub fn role(&self) -> &Role {
+        &self.role
+    }
+
+    /// Logical pixels, 0 until configured.
+    pub fn size(&self) -> (u32, u32) {
+        (self.width, self.height)
+    }
+
+    /// Whether it is configured and not hidden.
+    pub fn is_shown(&self) -> bool {
+        !self.hidden && self.width > 0 && self.height > 0
+    }
+
+    /// The size to draw at when the compositor leaves it to us.
+    pub fn set_spec_size(&mut self, (width, height): (u32, u32)) {
+        (self.spec.width, self.spec.height) = (width, height);
+    }
+
     /// Apply a `shell.surface.*` command. Layer state is double-buffered: while hidden it
     /// waits for the commit that maps the surface again.
     pub fn apply(&mut self, change: &Change, qh: &QueueHandle<App>, compositor: &CompositorState) {
         match change {
             Change::ExclusiveZone(zone) => {
                 self.spec.exclusive_zone = *zone;
-                self.layer.set_exclusive_zone(*zone);
+                self.role.set_exclusive_zone(*zone);
                 if !self.hidden {
-                    self.layer.commit();
+                    self.role.commit();
                 }
             }
             Change::Keyboard(mode) => {
                 self.spec.keyboard = *mode;
-                self.layer.set_keyboard_interactivity(*mode);
+                self.role.set_keyboard_interactivity(*mode);
                 if !self.hidden {
-                    self.layer.commit();
+                    self.role.commit();
                 }
             }
             Change::InputRegion(rects) => {
@@ -290,22 +333,23 @@ impl ShellSurface {
     /// surface to its state before the first commit; a commit without a buffer brings a new
     /// configure, which presents.
     fn set_visible(&mut self, visible: bool) {
-        if visible != self.hidden {
+        // A popup is closed instead of hidden.
+        if visible != self.hidden || self.role.is_popup() {
             return;
         }
         self.hidden = !visible;
         // A callback still outstanding stays so: the compositor fires it once the surface is
         // mapped again, and asking for another would start a second frame loop.
-        let surface = self.layer.wl_surface();
+        let surface = self.role.wl_surface();
         if !visible {
             surface.attach(None, 0, 0);
         }
-        self.layer.commit();
+        self.role.commit();
         tracing::debug!(parent: &self.span, "{}", if visible { "shown" } else { "hidden" });
     }
 
     pub fn wl_surface(&self) -> &wl_surface::WlSurface {
-        self.layer.wl_surface()
+        self.role.wl_surface()
     }
 
     pub fn on_configure(
@@ -333,8 +377,8 @@ impl ShellSurface {
         }
 
         if !self.backend.is_active() {
-            let surface = NonNull::new(self.layer.wl_surface().id().as_ptr().cast())
-                .expect("null wl_surface");
+            let surface =
+                NonNull::new(self.role.wl_surface().id().as_ptr().cast()).expect("null wl_surface");
             let handle = SurfaceHandle { display, surface };
             self.backend.resume(handle, buffer_width, buffer_height);
         }
@@ -378,7 +422,7 @@ impl ShellSurface {
     fn apply_scale(&mut self) {
         let (width, height) = self.buffer_size((self.width, self.height));
         self.backend.set_size(width, height);
-        let surface = self.layer.wl_surface();
+        let surface = self.role.wl_surface();
         match &self.scale_objects {
             Some(objects) => objects
                 .viewport
@@ -501,7 +545,7 @@ impl ShellSurface {
         self.stopped = None;
         self.check_input_selector();
         if std::mem::take(&mut self.keyboard_released) {
-            self.layer.set_keyboard_interactivity(self.spec.keyboard);
+            self.role.set_keyboard_interactivity(self.spec.keyboard);
         }
         self.input_rects = None;
         self.timer_backoff = Backoff::default();
@@ -599,7 +643,7 @@ impl ShellSurface {
         error_page(&mut doc, crash);
         self.stopped = Some(Rc::new(RefCell::new(doc)));
         if self.spec.keyboard != KeyboardInteractivity::None {
-            self.layer
+            self.role
                 .set_keyboard_interactivity(KeyboardInteractivity::None);
             self.keyboard_released = true;
         }
@@ -694,7 +738,7 @@ impl ShellSurface {
         for &(x, y, width, height) in &rects {
             region.add(x, y, width, height);
         }
-        self.layer
+        self.role
             .wl_surface()
             .set_input_region(Some(region.wl_region()));
         tracing::debug!(parent: &self.span, "input region {rects:?}");
@@ -704,7 +748,7 @@ impl ShellSurface {
     /// Ask for a frame callback, unless one is outstanding. The caller commits.
     fn request_frame(&mut self, qh: &QueueHandle<App>) {
         if !self.hidden && self.callback.request() {
-            let surface = self.layer.wl_surface();
+            let surface = self.role.wl_surface();
             surface.frame(qh, FrameCallbackData(surface.clone()));
         }
     }
@@ -803,7 +847,7 @@ impl ShellSurface {
             && self.frame_backoff.allows(self.clock.elapsed())
         {
             self.request_frame(qh);
-            self.layer.commit();
+            self.role.commit();
         }
     }
 

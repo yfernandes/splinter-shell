@@ -13,6 +13,7 @@ mod ime;
 mod input;
 mod js;
 mod outputs;
+mod popup;
 mod reload;
 mod scale;
 mod seat;

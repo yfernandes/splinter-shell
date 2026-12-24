@@ -48,6 +48,7 @@ use crate::ime::Edit;
 use crate::input::{self, Clock};
 use crate::js::{Bundle, Bus};
 use crate::outputs::{OutputRecord, monitor_list, monitors_payload};
+use crate::popup::Popups;
 use crate::scale::Scale;
 use crate::seat::SeatInput;
 use crate::struts::{self, Struts};
@@ -87,7 +88,7 @@ pub struct App {
     // Fields drop in order: the surfaces and their renderers go before the connection.
     pub(crate) surfaces: Vec<ShellSurface>,
     /// The configured surfaces, in creation order. Instances follow the outputs.
-    configs: Vec<SurfaceConfig>,
+    pub(crate) configs: Vec<SurfaceConfig>,
     /// `(surface name, output)` instances the shell or the compositor closed. They stay closed
     /// until their output goes away.
     dismissed: Vec<(String, wl_output::WlOutput)>,
@@ -95,6 +96,8 @@ pub struct App {
     commands: surface_commands::Queue,
     /// The edge claims and their strut surfaces (`shell.surface.claim_edge`).
     struts: Struts,
+    /// The popup prototype. `None` unless `SPLINTER_POPUP` turns it on.
+    pub(crate) popups: Option<Popups>,
 
     pub(crate) config: AppConfig,
     pub(crate) qh: QueueHandle<App>,
@@ -156,6 +159,7 @@ impl App {
         });
         let text_input_manager = bind_manager(&globals, &qh);
         let fractional = FractionalGlobals::bind(&globals, &qh);
+        let popups = Popups::from_env(&globals, &qh);
         let display_ptr =
             NonNull::new(conn.backend().display_ptr().cast()).expect("null wl_display");
 
@@ -165,6 +169,7 @@ impl App {
             dismissed: Vec::new(),
             commands: Default::default(),
             struts: Struts::default(),
+            popups,
             config,
             registry_state: RegistryState::new(&globals),
             output_state: OutputState::new(&globals, &qh),
@@ -269,7 +274,11 @@ impl App {
     /// [`pump_bus`](Self::pump_bus).
     pub fn register_commands(&mut self, broker: &mut Broker) -> Result<(), String> {
         surface_commands::register(broker, &self.commands).map_err(|e| e.message)?;
-        struts::register(broker, &self.struts.queue).map_err(|e| e.message)
+        struts::register(broker, &self.struts.queue).map_err(|e| e.message)?;
+        match &mut self.popups {
+            Some(popups) => popups.subscribe(broker),
+            None => Ok(()),
+        }
     }
 
     /// Make the struts match the claims on the outputs now present, leaving out `gone`, an
@@ -364,6 +373,17 @@ impl App {
             }
             _ => {}
         }
+        let targets = self.command_targets(name, monitor);
+        if command.change == Change::Visible(false) {
+            let leaving: Vec<_> = targets
+                .iter()
+                .map(|&index| self.surfaces[index].wl_surface().clone())
+                .collect();
+            for surface in &leaving {
+                self.popup_parent_leaves(surface);
+            }
+        }
+        // Closing a popup moves the others up.
         let targets = self.command_targets(name, monitor);
         for &index in &targets {
             self.surfaces[index].apply(&command.change, &self.qh, &self.compositor);
@@ -545,8 +565,13 @@ impl App {
         mut others: impl FnMut(Outbound),
     ) {
         loop {
-            let surfaces = &mut self.surfaces;
+            let (surfaces, popups) = (&mut self.surfaces, &mut self.popups);
             self.bus_behind = self.bus.pump(broker, &mut settle, |outbound| {
+                if let Some(popups) = popups
+                    && popups.receive(outbound.client, &outbound.envelope)
+                {
+                    return;
+                }
                 let client = Some(outbound.client);
                 match surfaces.iter_mut().find(|s| s.bus_client() == client) {
                     Some(surface) => surface.receive(&outbound.envelope),
@@ -557,13 +582,28 @@ impl App {
                 surface.finish_bus(&self.qh, &self.compositor);
             }
             // Their replies go out on the next round.
-            let answered = self.run_commands(broker) | self.run_claims(broker);
+            let answered =
+                self.run_commands(broker) | self.run_claims(broker) | self.run_popups(broker);
             // A message can close its surface, which then has to leave the bus.
             self.finish_turn();
             if self.bus_behind || !(answered || self.bus.has_requests()) {
                 return;
             }
         }
+    }
+
+    /// The seat with the keyboard.
+    pub(crate) fn keyboard_seat(&self) -> Option<&wl_seat::WlSeat> {
+        self.keyboard.as_ref().map(|(seat, _)| seat)
+    }
+
+    pub(crate) fn outputs(&self) -> Vec<wl_output::WlOutput> {
+        self.output_state.outputs().collect()
+    }
+
+    /// Logical pixels.
+    pub(crate) fn output_size(&self, output: &wl_output::WlOutput) -> Option<(i32, i32)> {
+        self.output_state.info(output)?.logical_size
     }
 
     fn output_scale(&self, id: u32) -> Option<Scale> {
@@ -670,13 +710,31 @@ impl App {
         self.remove_surface(index);
     }
 
-    fn remove_surface(&mut self, index: usize) {
+    pub(crate) fn remove_surface(&mut self, index: usize) {
+        let surface = self.surfaces[index].wl_surface().clone();
+        self.popup_parent_leaves(&surface);
+        // Closing a popup moves the others up.
+        let Some(index) = self.surface_index(&surface) else {
+            return;
+        };
         let removed = self.surfaces.remove(index);
         self.input.surface_removed(removed.wl_surface());
         if let Some(text_input) = &mut self.text_input
             && text_input.surface.as_ref() == Some(removed.wl_surface())
         {
             text_input.leave();
+        }
+    }
+
+    pub(crate) fn configure_surface(&mut self, surface: &wl_surface::WlSurface, size: (u32, u32)) {
+        if let Some(index) = self.surface_index(surface) {
+            self.surfaces[index].on_configure(
+                &self.qh,
+                &self.compositor,
+                self.display_ptr,
+                &self.config,
+                size,
+            );
         }
     }
 
@@ -728,15 +786,10 @@ impl LayerShellHandler for App {
         {
             return;
         }
-        if let Some(index) = self.surface_index(layer.wl_surface()) {
-            self.surfaces[index].on_configure(
-                &self.qh,
-                &self.compositor,
-                self.display_ptr,
-                &self.config,
-                configure.new_size,
-            );
+        if self.configure_catcher(layer.wl_surface(), configure.new_size) {
+            return;
         }
+        self.configure_surface(layer.wl_surface(), configure.new_size);
     }
 }
 
@@ -924,9 +977,18 @@ impl PointerHandler for App {
         events: &[PointerEvent],
     ) {
         for event in events {
+            let pressed = matches!(event.kind, PointerEventKind::Press { .. });
+            if self.catcher_input(&event.surface, pressed) {
+                continue;
+            }
             let Some(index) = self.surface_index(&event.surface) else {
                 continue;
             };
+            if let (Some(popups), PointerEventKind::Press { serial, .. }) =
+                (&mut self.popups, &event.kind)
+            {
+                popups.pressed(self.pointer.as_ref().map(|(seat, _)| seat), *serial);
+            }
             match event.kind {
                 PointerEventKind::Enter { .. } => self.input.pointer_enter(event.surface.clone()),
                 PointerEventKind::Press { button, .. } => {
