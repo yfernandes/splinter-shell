@@ -333,6 +333,7 @@ fn declared_services(config: &Config) -> Vec<Service> {
         splinter_services::audio::service(),
         splinter_services::power::service(),
         splinter_services::brightness::service(),
+        splinter_services::mpris::service(),
     ];
     if splinter_services::dev::enabled(std::env::var_os("SPLINTER_DEV").as_deref()) {
         let files = std::iter::once(&config.ui)
