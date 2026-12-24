@@ -1,14 +1,14 @@
 ---
 id: w2-05-do-not-disturb-and-clear
 title: W2-05 Do not disturb and clear
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w2-surfaces-ext, c2, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -76,6 +76,9 @@ Owns: `notifications.dnd`, `notifications.set_dnd`, `notifications.clear`
 
 ### Commits
 
+- `baa63c02aa60` feat(w2-05): do not disturb flag and notifications.clear
+<!-- docket:commit hash=baa63c02aa602377c8381bb1aa293bcf13c962f3 -->
+
 ### Implementation Notes
 
 #### 2026-12-24 03:04 UTC — comment — claude
@@ -94,5 +97,8 @@ Also edits crates/splinter-ipc/src/schema/notifications.rs, the generated SDK ty
 
 - 2026-12-24T02:45:05.389Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T02:45:05.389Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->

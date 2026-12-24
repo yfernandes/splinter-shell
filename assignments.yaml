@@ -1271,7 +1271,7 @@
   lease_until: 2026-12-24T07:26:33.541Z
   released_at: null
 - task_id: w2-05-do-not-disturb-and-clear
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1281,7 +1281,7 @@
   base_commit: bb7854b22e04962b31d74ab2433b8bea0aac366d
   claimed_at: 2026-12-24T02:45:05.389Z
   lease_until: 2026-12-24T07:45:05.381Z
-  released_at: null
+  released_at: 2026-12-24T03:04:48.698Z
 - task_id: w2-04-session-actions-service
   status: active
   owner: claude
