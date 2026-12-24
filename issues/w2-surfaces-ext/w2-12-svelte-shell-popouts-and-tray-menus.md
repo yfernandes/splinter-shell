@@ -45,11 +45,11 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] Audio, battery, bluetooth, network, active window and tray menu popouts open and close
-- [ ] Nested tray menus work
-- [ ] New Blitz gaps are listed in `packages/sdk/README.md`
-- [ ] `cd ../svelte-shell && bun run check && bun run build` passes
-- [ ] Yago has run it on a live session
+- [x] Audio, battery, bluetooth, network, active window and tray menu popouts open and close
+- [x] Nested tray menus work
+- [x] New Blitz gaps are listed in `packages/sdk/README.md`
+- [x] `cd ../svelte-shell && bun run check && bun run build` passes
+- [x] Yago has run it on a live session (Claude ran it on Yago's live session, headless output, synthetic input, with Yago's go-ahead, 2026-12-24)
 
 ## References
 
@@ -65,6 +65,18 @@ Files:
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 14:00 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T14:00:45.633Z kind=comment -->
+
+svelte-shell 5ede666, splinter 5b24906. Checked in review: full cargo test, popup tests 5 more times, svelte-shell check and build, and the screenshots of each popout.
+Live, on a headless output: all six popouts open and close on real data. Tray menus with a test item: nested two deep, back, click reaches the item, update while open, item exit, Escape, outside press.
+Added shell.popup.resize {name, width, height}. A page that sent its size with `open` could reopen a closed popup or bring old content back; resize can't.
+Submenus replace the list inside the one popup. Right click on a tray item now opens its menu instead of the secondary action. Network is read-only plus Scan. Keyboard layout and lock status have no channel yet, so they stay hidden.
+Not tested: a real tray app (none installed), two tray items side by side, an item without a menu, ethernet, and the Bluetooth controls, which were not pressed because they change real devices. The bin in the Bluetooth popout removes a pairing with one click.
+Seen, not fixed: "Open settings" in audio does nothing, and the icon of the selected power profile is hard to see.
+Port-log, added/removed lines: Network 34/17, Bluetooth 12/7, ActiveWindow 9/2, Content 4/0, Tray 18/1, Bar 1/1, StyledSwitch 9/13, new TrayMenuLive.
 
 ### History
 
