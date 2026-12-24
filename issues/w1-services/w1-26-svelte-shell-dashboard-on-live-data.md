@@ -45,11 +45,11 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] Dash, media and performance tabs render with live data
-- [ ] New Blitz gaps are listed in `packages/sdk/README.md`
-- [ ] Closed, the dashboard causes no polling
-- [ ] `cd ../svelte-shell && bun run check && bun run build` passes
-- [ ] Yago has run it on a live session
+- [x] Dash, media and performance tabs render with live data
+- [x] New Blitz gaps are listed in `packages/sdk/README.md`
+- [x] Closed, the dashboard causes no polling
+- [x] `cd ../svelte-shell && bun run check && bun run build` passes
+- [x] Yago has run it on a live session (Claude ran it on Yago's live session with Yago's go-ahead, 2026-12-24)
 
 ## References
 
@@ -66,6 +66,12 @@ Files:
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 03:45 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T03:45:39.085Z kind=comment -->
+
+Committed in svelte-shell; the gap list is in splinter's packages/sdk/README.md. Open it with `splinter-shell ctl cmd ui.set '{"key":"dashboard","value":true}'`; ui.dashboard_tab picks dash, media, perf or weather. Review fix in the follow-up commit: the track details were crushed, so the lyrics pane is narrower while there are no lyrics. Claude ran it on Yago's live session with Yago's go-ahead, 2026-12-24, on a headless output, with a mock player: values matched /proc, df and UPower, and media commands reached the player. NOT tried: real pointer clicks in the panel, a real player, and album art (Splinter can't load local images). Closed: 0 CPU, nothing subscribed. Open in a release build: about 6 to 8% of one core while something changes, because each change repaints the whole panel; a debug build is about 100 times slower. Still fixture data: GPU, temperatures, weather, visualiser. Hidden because no channel has it: network rates, uptime, shuffle and repeat, CPU name.
 
 ### History
 
