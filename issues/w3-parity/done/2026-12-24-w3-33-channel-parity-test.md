@@ -1,14 +1,14 @@
 ---
 id: w3-33-channel-parity-test
 title: W3-33 Channel parity test
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w3-parity, c2, ipc, docs]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -60,6 +60,9 @@ Files:
 
 ### Commits
 
+- `043f9200e632` docs(w3-33): classify every Caelestia feature and test it against the registry
+<!-- docket:commit hash=043f9200e632394d78fcb3c1743fc55133307016 -->
+
 ### Implementation Notes
 
 #### 2026-12-21 18:17 UTC — spp-scope — codex
@@ -84,5 +87,8 @@ SPP planning update (docs/plugins.md). For possible-plugin rows identify an exec
 
 - 2026-12-24T22:16:42.236Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T22:16:42.236Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->

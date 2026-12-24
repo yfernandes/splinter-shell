@@ -1751,7 +1751,7 @@
   lease_until: 2026-12-25T03:14:37.722Z
   released_at: null
 - task_id: w3-33-channel-parity-test
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1761,4 +1761,4 @@
   base_commit: 27adc7ee1ce10d50f263aab21943ceba30780c01
   claimed_at: 2026-12-24T22:16:42.236Z
   lease_until: 2026-12-25T03:16:42.229Z
-  released_at: null
+  released_at: 2026-12-24T22:31:29.619Z
