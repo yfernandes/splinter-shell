@@ -1,10 +1,9 @@
 //! Kernel uevents for brightness devices, read from a netlink socket.
 //!
 //! The kernel sends a `change` uevent whenever a backlight or an LED changes its brightness, from
-//! a hardware key as much as from a write to sysfs. That is the one source that needs no polling:
-//! `inotify` on sysfs sees only userspace writes, and `amdgpu_bl*` doesn't notify `poll` on its
-//! attributes. Group 1 of `NETLINK_KOBJECT_UEVENT` carries the kernel's own events, so no udev
-//! daemon is involved.
+//! a hardware key as much as from a write to sysfs. `inotify` on sysfs would see only userspace
+//! writes. Group 1 of `NETLINK_KOBJECT_UEVENT` carries the kernel's own events, so no udev daemon
+//! is involved.
 
 use std::io;
 
