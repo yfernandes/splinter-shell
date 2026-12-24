@@ -150,6 +150,105 @@ volume: number,
 muted: boolean, };
 
 /**
+ * One application audio stream, such as a browser tab playing music or a recorder.
+ *
+ * Every field except `id`, `name`, `kind`, `volume` and `muted` comes from the node's
+ * properties, which applications fill in as they please: any of them can be missing.
+ */
+export type AudioStream = { 
+/**
+ * PipeWire node identifier. Valid for as long as the stream exists: it is the key for
+ * `audio.stream.set_volume` and `audio.stream.set_mute`, and it is not kept across
+ * restarts of the application or of PipeWire.
+ */
+id: number, 
+/**
+ * PipeWire node name. Always present, but often generic (for example `"Playback"`).
+ */
+name: string, 
+/**
+ * Human-readable node description (`node.description`), if set.
+ */
+description?: string | null, 
+/**
+ * Whether the stream plays or records.
+ */
+kind: AudioStreamKind, 
+/**
+ * Application name (`application.name`), if the application set one.
+ */
+app_name?: string | null, 
+/**
+ * Icon name for the application (`application.icon-name`), if set.
+ */
+app_icon?: string | null, 
+/**
+ * Name of the application's executable (`application.process.binary`), if set. A shell
+ * can fall back to it to find a desktop entry when the other fields are missing.
+ */
+binary?: string | null, 
+/**
+ * What the application says it is playing or recording (`media.name`), if set.
+ */
+media_name?: string | null, 
+/**
+ * Perceptual volume, as on `audio.sinks`: 0 is silent, 1 is 100 %, higher is amplified.
+ */
+volume: number, 
+/**
+ * Whether the stream is muted.
+ */
+muted: boolean, 
+/**
+ * Identifier of the node the stream is linked to, as listed on `audio.sinks` or
+ * `audio.sources`. A playback stream links to a sink; a capture stream to a source, or to
+ * a sink when it records that sink's monitor. Absent while the stream is not linked, and
+ * when the link goes to a node on neither list.
+ */
+target_id?: number | null, };
+
+/**
+ * Direction of an application audio stream. Internal stream nodes
+ * (PipeWire media class ending in `Audio/Internal`) are not listed.
+ */
+export type AudioStreamKind = "playback" | "capture";
+
+/**
+ * Snapshot of application audio streams published on `audio.streams`.
+ */
+export type AudioStreamList = { 
+/**
+ * Streams currently known to PipeWire, ordered by `id`.
+ */
+streams: Array<AudioStream>, };
+
+/**
+ * Arguments for `audio.stream.set_mute`.
+ */
+export type AudioStreamSetMuteArgs = { 
+/**
+ * Target stream node identifier, from `audio.streams`.
+ */
+id: number, 
+/**
+ * Whether the stream should be muted.
+ */
+muted: boolean, };
+
+/**
+ * Arguments for `audio.stream.set_volume`.
+ */
+export type AudioStreamSetVolumeArgs = { 
+/**
+ * Target stream node identifier, from `audio.streams`.
+ */
+id: number, 
+/**
+ * Target perceptual volume: 0 is silent, 1 is 100 %, higher is amplified.
+ */
+volume: number, };
+
+/**
  * Arguments for `auth.begin`.
  */
 export type AuthBeginArgs = { 
@@ -746,6 +845,61 @@ export type HyprlandDispatchArgs = {
 cmd: string, };
 
 /**
+ * A keyboard as Hyprland reports it, including virtual ones (for example from a remote
+ * desktop or a key-remapping daemon). Hyprland marks one as `main`.
+ */
+export type HyprlandKeyboard = { 
+/**
+ * Device name. This is what `switchxkblayout` takes, and it identifies the keyboard in
+ * Hyprland's `activelayout` event.
+ */
+name: string, 
+/**
+ * Whether Hyprland treats this as the main keyboard.
+ */
+main: boolean, 
+/**
+ * Configured XKB layouts, comma separated (for example `"us,de"`).
+ */
+layout: string, 
+/**
+ * Configured XKB variants, comma separated and matching `layout`. Empty when none.
+ */
+variant: string, 
+/**
+ * Configured XKB options, comma separated. Empty when none.
+ */
+options: string, 
+/**
+ * Index into `layout` of the layout in use.
+ */
+active_layout_index: number, 
+/**
+ * Display name of the layout in use, as XKB names it (for example `"English (US)"`).
+ */
+active_keymap: string, 
+/**
+ * Caps lock state of this keyboard. Shells normally show the `main` keyboard's. Hyprland
+ * has no lock-key event of its own, so the service reads it again when it learns that a
+ * lock key was used, on a layout change and on config reload. A change made another way
+ * can be missed until the next refresh.
+ */
+caps_lock: boolean, 
+/**
+ * Num lock state of this keyboard, with the same refresh behaviour as `caps_lock`.
+ */
+num_lock: boolean, };
+
+/**
+ * Snapshot of all keyboards published on `hyprland.keyboards`.
+ */
+export type HyprlandKeyboardList = { 
+/**
+ * Keyboards known to Hyprland. Empty when Hyprland is not running.
+ */
+keyboards: Array<HyprlandKeyboard>, };
+
+/**
  * State of a single Hyprland monitor.
  */
 export type HyprlandMonitor = { 
@@ -778,6 +932,21 @@ export type HyprlandMonitorList = {
  * Connected monitors.
  */
 monitors: Array<HyprlandMonitor>, };
+
+/**
+ * Every option Hyprland reports, published on `hyprland.options`. Read on connect and after
+ * each config reload; a runtime change made without a reload may not appear until the next
+ * refresh.
+ */
+export type HyprlandOptions = { 
+/**
+ * Option values keyed by Hyprland's name for the option (for example `"general:gaps_in"`).
+ * A value is a boolean, an integer or float number, or a string. Colours, gradients and
+ * custom values arrive as text. Vectors are space-separated text (`"0 0"`): Hyprland's
+ * JSON gives an array, which the service converts. `general:gaps_in` is a string too
+ * (`"5 5 5 5"`), because it holds one value per side.
+ */
+options: { [key: string]: boolean | number | string }, };
 
 /**
  * State of a single Hyprland workspace.
@@ -2065,6 +2234,75 @@ used_bytes: number,
 percent: number, };
 
 /**
+ * One graphics device. Most figures are optional: which ones exist depends on the kernel
+ * driver, and a device that is powered down is not woken up to read them.
+ */
+export type SystemGpu = { 
+/**
+ * DRM card name (for example `"card1"`). Unique, and stable while the device exists.
+ */
+id: string, 
+/**
+ * Kernel name of the parent device: a PCI address (`0000:04:00.0`), a platform device, or
+ * a name such as `nvme0`. Not guaranteed to be the same after a reboot. Matches `device`
+ * on `system.temps`, which links the GPU to its sensors; `id` can be renumbered between
+ * boots.
+ */
+device?: string | null, 
+/**
+ * Kernel driver bound to the device (for example `"amdgpu"`).
+ */
+driver: string, 
+/**
+ * Maker of the device.
+ */
+vendor: SystemGpuVendor, 
+/**
+ * Product name, if it could be looked up. Sysfs only has PCI ids, so this can be absent
+ * even for a working device.
+ */
+name?: string | null, 
+/**
+ * Whether this is the GPU a single-GPU display should show. Exactly one device is
+ * primary when the list is not empty: the one the firmware booted with (`boot_vga`),
+ * else the first device whose driver exposes a usage figure (whether or not a reading is
+ * available right now), else the first by `id`.
+ */
+primary: boolean, 
+/**
+ * Busy time from 0 to 100, as in `system.cpu`, rounded to one decimal. Absent for drivers that don't expose it
+ * (the proprietary NVIDIA driver, most Intel setups).
+ */
+percent?: number | null, 
+/**
+ * Total video memory in bytes, if the driver reports it.
+ */
+vram_total_bytes?: number | null, 
+/**
+ * Used video memory in bytes, if the driver reports it.
+ */
+vram_used_bytes?: number | null, 
+/**
+ * Temperature in degrees Celsius, rounded to one decimal, if a hwmon sensor is attached to
+ * the device.
+ */
+celsius?: number | null, };
+
+/**
+ * Maker of a graphics device, from its PCI vendor id.
+ */
+export type SystemGpuVendor = "amd" | "nvidia" | "intel" | "other";
+
+/**
+ * Graphics devices published on `system.gpu`.
+ */
+export type SystemGpus = { 
+/**
+ * Devices ordered by `id`. Empty when the machine has no GPU the service can see.
+ */
+gpus: Array<SystemGpu>, };
+
+/**
  * System memory usage snapshot published on `system.memory`.
  */
 export type SystemMemory = { 
@@ -2084,6 +2322,105 @@ used_kb: number,
  * Memory usage from 0 to 100.
  */
 percent: number, };
+
+/**
+ * Traffic of one network interface.
+ */
+export type SystemNetInterface = { 
+/**
+ * Interface name (for example `"wlan0"`).
+ */
+name: string, 
+/**
+ * Download rate in bytes per second, averaged since the previous sample.
+ */
+rx_bytes_per_sec: number, 
+/**
+ * Upload rate in bytes per second, averaged since the previous sample.
+ */
+tx_bytes_per_sec: number, 
+/**
+ * Bytes received since the interface appeared (normally since boot), from the kernel.
+ */
+rx_total_bytes: number, 
+/**
+ * Bytes sent since the interface appeared (normally since boot), from the kernel.
+ */
+tx_total_bytes: number, };
+
+/**
+ * Network traffic published on `system.net_usage`.
+ *
+ * Totals are the kernel's own counters, so they need no storage and are the same after the
+ * shell restarts. Loopback and virtual interfaces are not listed or counted.
+ *
+ * The first snapshot comes after the second sample, since a rate needs two. An interface that
+ * is new or whose counter went backwards reports rate 0 for its first window. A snapshot that
+ * didn't change is not sent again, so a sparkline should sample the cached value on its own
+ * timer.
+ */
+export type SystemNetUsage = { 
+/**
+ * Sum of the download rates of all listed interfaces, in bytes per second.
+ */
+rx_bytes_per_sec: number, 
+/**
+ * Sum of the upload rates of all listed interfaces, in bytes per second.
+ */
+tx_bytes_per_sec: number, 
+/**
+ * Sum of the received bytes of all listed interfaces. Drops when an interface goes away.
+ */
+rx_total_bytes: number, 
+/**
+ * Sum of the sent bytes of all listed interfaces. Drops when an interface goes away.
+ */
+tx_total_bytes: number, 
+/**
+ * Per-interface figures, ordered by name.
+ */
+interfaces: Array<SystemNetInterface>, };
+
+/**
+ * One hwmon temperature sensor.
+ */
+export type SystemTemp = { 
+/**
+ * hwmon chip name (for example `"k10temp"`, `"coretemp"`, `"nvme"`, `"amdgpu"`). Shells
+ * recognise the CPU sensor by chip and label, which differ per vendor.
+ */
+chip: string, 
+/**
+ * Sensor label (for example `"Tctl"` or `"Package id 0"`), if the chip has one.
+ */
+label?: string | null, 
+/**
+ * Kernel name of the parent device: a PCI address (`0000:04:00.0`), a platform device, or
+ * a name such as `nvme0`. Not guaranteed to be the same after a reboot. Tells apart
+ * several chips with the same name, such as two NVMe drives.
+ */
+device?: string | null, 
+/**
+ * Sensor number on the chip (the `N` of `tempN_input`).
+ */
+index: number, 
+/**
+ * Current temperature in degrees Celsius, rounded to one decimal place.
+ */
+celsius: number, 
+/**
+ * Critical threshold in degrees Celsius, if the chip reports one.
+ */
+critical_celsius?: number | null, };
+
+/**
+ * Temperature sensors published on `system.temps`.
+ */
+export type SystemTemps = { 
+/**
+ * Sensors ordered by chip, device, then index. Empty when the machine has none.
+ */
+sensors: Array<SystemTemp>, };
 
 /**
  * One window known through the foreign-toplevel protocol.
@@ -2362,6 +2699,7 @@ export type EventPayloads = {
   'audio.sink.default': AudioSinkDefault;
   'audio.sinks': AudioNodeList;
   'audio.sources': AudioNodeList;
+  'audio.streams': AudioStreamList;
   'auth.prompt': AuthPrompt;
   'auth.result': AuthResult;
   'brightness.keyboard': BrightnessState;
@@ -2377,7 +2715,9 @@ export type EventPayloads = {
   'hyprland.active_window': HyprlandActiveWindow;
   'hyprland.active_workspace': HyprlandActiveWorkspace;
   'hyprland.clients': HyprlandClientList;
+  'hyprland.keyboards': HyprlandKeyboardList;
   'hyprland.monitors': HyprlandMonitorList;
+  'hyprland.options': HyprlandOptions;
   'hyprland.workspaces': HyprlandWorkspaceList;
   'idle.state': IdleState;
   'idle_inhibitor.state': IdleInhibitorState;
@@ -2405,7 +2745,10 @@ export type EventPayloads = {
   'shell.popup': PopupState;
   'system.cpu': SystemCpu;
   'system.disk': SystemDisk;
+  'system.gpu': SystemGpus;
   'system.memory': SystemMemory;
+  'system.net_usage': SystemNetUsage;
+  'system.temps': SystemTemps;
   'toplevels.list': ToplevelList;
   'tray.items': TrayItemList;
   'tray.menu': TrayMenu;
@@ -2417,6 +2760,8 @@ export type CommandArgs = {
   'audio.set_default': AudioSetDefaultArgs;
   'audio.set_mute': AudioSetMuteArgs;
   'audio.set_volume': AudioSetVolumeArgs;
+  'audio.stream.set_mute': AudioStreamSetMuteArgs;
+  'audio.stream.set_volume': AudioStreamSetVolumeArgs;
   'auth.begin': AuthBeginArgs;
   'auth.cancel': AuthCancelArgs;
   'auth.respond': AuthRespondArgs;
@@ -2487,6 +2832,8 @@ export type CommandReplies = {
   'audio.set_default': OkReply;
   'audio.set_mute': OkReply;
   'audio.set_volume': OkReply;
+  'audio.stream.set_mute': OkReply;
+  'audio.stream.set_volume': OkReply;
   'auth.begin': AuthBeginReply;
   'auth.cancel': OkReply;
   'auth.respond': AuthRespondReply;

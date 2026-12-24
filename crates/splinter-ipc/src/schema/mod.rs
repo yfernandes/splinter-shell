@@ -718,7 +718,8 @@ mod tests {
         type Error = InspectError;
 
         fn deserialize_any<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Self::Error> {
-            visitor.visit_unit()
+            // A bool, so that untagged enums have a variant to land on.
+            visitor.visit_bool(false)
         }
 
         fn deserialize_bool<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value, Self::Error> {

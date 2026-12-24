@@ -1,5 +1,7 @@
 //! Built-in `hyprland.*` channel payload types.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -12,6 +14,8 @@ pub(super) const EVENTS: &[EventSpec] = &[
     event::<HyprlandClientList>("hyprland.clients"),
     event::<HyprlandMonitorList>("hyprland.monitors"),
     event::<HyprlandActiveWindow>("hyprland.active_window"),
+    event::<HyprlandKeyboardList>("hyprland.keyboards"),
+    event::<HyprlandOptions>("hyprland.options"),
 ];
 
 pub(super) const COMMANDS: &[CommandSpec] = &[
@@ -110,6 +114,72 @@ pub struct HyprlandActiveWindow {
     pub class: String,
     /// Active window title text.
     pub title: String,
+}
+
+/// A keyboard as Hyprland reports it, including virtual ones (for example from a remote
+/// desktop or a key-remapping daemon). Hyprland marks one as `main`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct HyprlandKeyboard {
+    /// Device name. This is what `switchxkblayout` takes, and it identifies the keyboard in
+    /// Hyprland's `activelayout` event.
+    pub name: String,
+    /// Whether Hyprland treats this as the main keyboard.
+    pub main: bool,
+    /// Configured XKB layouts, comma separated (for example `"us,de"`).
+    pub layout: String,
+    /// Configured XKB variants, comma separated and matching `layout`. Empty when none.
+    pub variant: String,
+    /// Configured XKB options, comma separated. Empty when none.
+    pub options: String,
+    /// Index into `layout` of the layout in use.
+    pub active_layout_index: u32,
+    /// Display name of the layout in use, as XKB names it (for example `"English (US)"`).
+    pub active_keymap: String,
+    /// Caps lock state of this keyboard. Shells normally show the `main` keyboard's. Hyprland
+    /// has no lock-key event of its own, so the service reads it again when it learns that a
+    /// lock key was used, on a layout change and on config reload. A change made another way
+    /// can be missed until the next refresh.
+    pub caps_lock: bool,
+    /// Num lock state of this keyboard, with the same refresh behaviour as `caps_lock`.
+    pub num_lock: bool,
+}
+
+/// Snapshot of all keyboards published on `hyprland.keyboards`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct HyprlandKeyboardList {
+    /// Keyboards known to Hyprland. Empty when Hyprland is not running.
+    pub keyboards: Vec<HyprlandKeyboard>,
+}
+
+/// Value of a Hyprland config option.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(untagged)]
+pub enum HyprlandOptionValue {
+    /// Boolean option.
+    Bool(bool),
+    /// Integer option.
+    Int(i64),
+    /// Floating point option.
+    Float(f64),
+    /// Any other option, as text (see [`HyprlandOptions::options`]).
+    Text(String),
+}
+
+/// Every option Hyprland reports, published on `hyprland.options`. Read on connect and after
+/// each config reload; a runtime change made without a reload may not appear until the next
+/// refresh.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct HyprlandOptions {
+    /// Option values keyed by Hyprland's name for the option (for example `"general:gaps_in"`).
+    /// A value is a boolean, an integer or float number, or a string. Colours, gradients and
+    /// custom values arrive as text. Vectors are space-separated text (`"0 0"`): Hyprland's
+    /// JSON gives an array, which the service converts. `general:gaps_in` is a string too
+    /// (`"5 5 5 5"`), because it holds one value per side.
+    #[ts(type = "{ [key: string]: boolean | number | string }")]
+    pub options: BTreeMap<String, HyprlandOptionValue>,
 }
 
 /// Arguments for `hyprland.dispatch`.
@@ -267,6 +337,68 @@ mod tests {
                 .code,
             ErrorCode::InvalidPayload
         );
+    }
+
+    #[test]
+    fn hyprland_keyboards_validates_and_rejects_invalid() {
+        let valid = json!({
+            "keyboards": [{
+                "name": "example-keyboard",
+                "main": true,
+                "layout": "us,de",
+                "variant": "",
+                "options": "",
+                "active_layout_index": 1,
+                "active_keymap": "German",
+                "caps_lock": false,
+                "num_lock": true
+            }]
+        });
+        assert!(validate_event("hyprland.keyboards", &valid).is_ok());
+        assert!(validate_event("hyprland.keyboards", &json!({ "keyboards": [] })).is_ok());
+
+        let mut camel = valid.clone();
+        camel["keyboards"][0]["capsLock"] = json!(true);
+        let mut negative = valid.clone();
+        negative["keyboards"][0]["active_layout_index"] = json!(-1);
+        let mut missing = valid.clone();
+        missing["keyboards"][0].as_object_mut().unwrap().remove("num_lock");
+        for bad in [camel, negative, missing] {
+            assert_eq!(
+                validate_event("hyprland.keyboards", &bad).unwrap_err().code,
+                ErrorCode::InvalidPayload
+            );
+        }
+    }
+
+    #[test]
+    fn hyprland_options_validates_each_value_type_and_rejects_invalid() {
+        let valid = json!({
+            "options": {
+                "animations:enabled": true,
+                "general:border_size": 2,
+                "decoration:active_opacity": 0.95,
+                "general:layout": "dwindle",
+                "general:col.active_border": "ee33ccff ee00ff99 45deg"
+            }
+        });
+        assert!(validate_event("hyprland.options", &valid).is_ok());
+        assert!(validate_event("hyprland.options", &json!({ "options": {} })).is_ok());
+
+        for bad in [
+            json!({ "options": [] }),
+            json!({ "options": "general:gaps_in" }),
+            json!({ "options": { "general:gaps_in": null } }),
+            json!({ "options": { "general:gaps_in": [5, 5] } }),
+            json!({ "options": { "general:gaps_in": { "css": "5" } } }),
+            json!({ "options": {}, "extra": 1 }),
+            json!({}),
+        ] {
+            assert_eq!(
+                validate_event("hyprland.options", &bad).unwrap_err().code,
+                ErrorCode::InvalidPayload
+            );
+        }
     }
 
     #[test]

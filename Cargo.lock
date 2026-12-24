@@ -4030,6 +4030,7 @@ dependencies = [
  "stylo",
  "tracing",
  "tracing-subscriber",
+ "wayland-protocols-wlr",
  "wgpu",
 ]
 

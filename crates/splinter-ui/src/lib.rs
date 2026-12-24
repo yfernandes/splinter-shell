@@ -26,6 +26,7 @@ mod surface_commands;
 mod surfaces;
 mod text_input;
 mod timers;
+mod wayland;
 
 pub use app::{App, AppConfig};
 pub use backend::Renderer;

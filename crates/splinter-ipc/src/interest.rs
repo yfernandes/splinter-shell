@@ -206,7 +206,14 @@ mod tests {
         let all = Interest::covered(&set(&["system.*"]));
         assert_eq!(
             all.iter().map(String::as_str).collect::<Vec<_>>(),
-            ["system.cpu", "system.disk", "system.memory"]
+            [
+                "system.cpu",
+                "system.disk",
+                "system.gpu",
+                "system.memory",
+                "system.net_usage",
+                "system.temps"
+            ]
         );
         assert_eq!(
             Interest::covered(&set(&["system.cpu"])),
@@ -224,7 +231,10 @@ mod tests {
             [
                 first("system.cpu"),
                 first("system.disk"),
-                first("system.memory")
+                first("system.gpu"),
+                first("system.memory"),
+                first("system.net_usage"),
+                first("system.temps")
             ]
         );
         assert_eq!(broker.watchers("system.cpu"), 1);
@@ -234,7 +244,10 @@ mod tests {
             [
                 last("system.cpu"),
                 last("system.disk"),
-                last("system.memory")
+                last("system.gpu"),
+                last("system.memory"),
+                last("system.net_usage"),
+                last("system.temps")
             ]
         );
         assert_eq!(broker.watchers("system.cpu"), 0);
@@ -268,7 +281,13 @@ mod tests {
         sub(&mut broker, a, "system.cpu");
         assert_eq!(
             unsub(&mut broker, a, "system.*"),
-            [last("system.disk"), last("system.memory")]
+            [
+                last("system.disk"),
+                last("system.gpu"),
+                last("system.memory"),
+                last("system.net_usage"),
+                last("system.temps")
+            ]
         );
         assert_eq!(broker.watchers("system.cpu"), 1);
         assert_eq!(unsub(&mut broker, a, "system.cpu"), [last("system.cpu")]);
@@ -282,7 +301,13 @@ mod tests {
         assert_eq!(sub(&mut broker, a, "system.cpu").len(), 1);
         assert_eq!(
             sub(&mut broker, b, "system.*"),
-            [first("system.disk"), first("system.memory")]
+            [
+                first("system.disk"),
+                first("system.gpu"),
+                first("system.memory"),
+                first("system.net_usage"),
+                first("system.temps")
+            ]
         );
         assert_eq!(broker.watchers("system.cpu"), 2);
 
@@ -293,7 +318,10 @@ mod tests {
             [
                 last("system.cpu"),
                 last("system.disk"),
-                last("system.memory")
+                last("system.gpu"),
+                last("system.memory"),
+                last("system.net_usage"),
+                last("system.temps")
             ]
         );
     }
@@ -367,7 +395,13 @@ mod tests {
         broker.disconnect(a);
         assert_eq!(
             drain(&mut broker),
-            [last("system.cpu"), last("system.memory")]
+            [
+                last("system.cpu"),
+                last("system.gpu"),
+                last("system.memory"),
+                last("system.net_usage"),
+                last("system.temps")
+            ]
         );
         assert_eq!(broker.watchers("system.disk"), 1);
     }
