@@ -3,9 +3,10 @@
 // Builds both packages, packs them into a temporary directory, checks what the tarballs hold, then
 // installs them with npm into projects outside the workspace: one SDK-only (no Svelte may come
 // along), and one built from the README examples plus examples/minimal's component. That project
-// must typecheck and build to the same bundle as the workspace build of examples/minimal.
+// must typecheck and build to the same bundle as the workspace build of examples/minimal. Last, the
+// template in templates/shell is copied out like an author would and built against the tarballs.
 // Needs registry access for svelte, vite and typescript. Nothing is published.
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -145,6 +146,44 @@ try {
 			console.log(run(["diff", "-u", join(tmp, `workspace-${file}`), join(tmp, `installed-${file}`)], tmp).slice(0, 3000));
 		}
 	}
+
+	// 5. templates/shell: a consumer project, outside the workspace. Its dependencies are real
+	// version ranges, which the registry will serve once the packages are published; until then
+	// the tarballs stand in for them, in the copy only.
+	const workspaces = JSON.parse(run(["npm", "pack", "--workspaces", "--dry-run", "--json"], root)) as { name: string }[];
+	check(
+		workspaces.every((pkg) => pkg.name !== JSON.parse(readFileSync(join(root, "templates/shell/package.json"), "utf8")).name),
+		`\`npm pack --workspaces\` leaves templates/shell out (${workspaces.map((pkg) => pkg.name).join(", ")})`,
+	);
+	const template = join(tmp, "shell");
+	cpSync(join(root, "templates/shell"), template, {
+		recursive: true,
+		filter: (path) => !/\/(node_modules|dist|dist-web)$/.test(path),
+	});
+	const shellManifest = JSON.parse(readFileSync(join(template, "package.json"), "utf8"));
+	const versions = Object.fromEntries(packed.map((pkg) => [pkg.name, JSON.parse(run(["tar", "-xzOf", join(tarballs, pkg.filename), "package/package.json"], tmp)).version]));
+	for (const name of ["@splinter-shell/sdk", "@splinter-shell/svelte"]) {
+		check(shellManifest.dependencies?.[name] === `^${versions[name]}`, `the template asks for ${name} ^${versions[name]} (${shellManifest.dependencies?.[name]})`);
+	}
+	check(
+		!existsSync(join(template, "node_modules")) && !existsSync(join(template, "package-lock.json")) && !existsSync(join(template, "bun.lock")),
+		"the template has no lockfile and no installed packages",
+	);
+	const outside = (readdirSync(template, { recursive: true }) as string[])
+		.filter((name) => /\.(ts|svelte|mjs)$/.test(name))
+		.filter((name) => /(from|import)\s*\(?\s*["']\.\.\//.test(readFileSync(join(template, name), "utf8")));
+	check(outside.length === 0, `no file of the template imports from outside its folder (${outside.join(", ") || "none"})`);
+	writeFileSync(
+		join(template, "package.json"),
+		JSON.stringify({ ...shellManifest, dependencies: { "@splinter-shell/sdk": `file:${sdkTarball}`, "@splinter-shell/svelte": `file:${svelteTarball}` } }),
+	);
+	run(["npm", "install", "--no-audit", "--no-fund"], template);
+	run(["npm", "run", "typecheck"], template);
+	check(true, "the template typechecks, .svelte files included (svelte-check)");
+	run(["npm", "run", "build"], template);
+	check(existsSync(join(template, "dist/app.js")) && existsSync(join(template, "dist/app.css")), "the template's `build` writes dist/app.js and dist/app.css, which shell.toml names");
+	run(["npx", "vite", "build"], template);
+	check(existsSync(join(template, "dist-web/index.html")), "the template builds for the browser too (the `dev` configuration)");
 } catch (error) {
 	console.error(error instanceof Error ? error.message : error);
 	failures.push("script error");
