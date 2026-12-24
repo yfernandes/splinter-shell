@@ -89,6 +89,12 @@ Merged to master (d1fb758); NOT closed, because only the shell start and the inh
 Left for Yago: (1) `splinter-shell ctl cmd session.logout '{}'` with work saved. It ends the login session through logind. Under greetd and uwsm, Hyprland runs in user units, so it may outlive the session; if it does, a uwsm stop is needed. (2) session.suspend and a resume: `ctl get session.sleep` should then say sleeping false, with sleeps one higher. (3) If you like, poweroff, reboot and hibernate.
 Done against a mock logind on a private bus: all five commands, a denied and an unsupported action, sleep and resume events, the inhibitor released after about 1 s and taken again on resume, logind missing, late and restarted. The mock is in caelestia-zig/briefings/login1-mock. session.sleep is a cached state with a counter (sleeps), so a shell that was frozen or subscribed late can still tell that the machine slept.
 
+#### 2026-12-24 18:02 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T18:02:46.430Z kind=comment -->
+
+Yago ran session.suspend and resumed on the live session, 2026-12-24: session.sleep is sleeping false, sleeps 1. Left: session.logout (step 1 of the earlier note).
+
 ### History
 
 - 2026-12-17T02:54:02.067Z — task created by human
