@@ -32,7 +32,7 @@ Every Caelestia feature is covered by the core or possible as a plugin, and zig-
 
 In delivery order. `needs-info` tasks name what they wait for. `./task next` does not check dependencies: an agent has to check "After" in the issue before claiming.
 
-- [ ] [W3-01](w3-01-schema-for-toplevels-idle-and-auth.md) Schema for toplevels idle and auth — `c1`, ready-for-agent
+- [x] [W3-01](done/2026-12-24-w3-01-schema-for-toplevels-idle-and-auth.md) Schema for toplevels idle and auth — `c1`, done
 - [x] [W3-02](done/2026-12-18-w3-02-schema-for-desktop-and-media-services.md) Schema for desktop and media services — `c1`, done
 - [ ] [W3-03](w3-03-schema-for-channels-new-in-splinter.md) Schema for channels new in Splinter — `c2`, ready-for-agent
 - [ ] [W3-04](w3-04-toplevels.md) Toplevels — `c2`, `live-session`, ready-for-agent
