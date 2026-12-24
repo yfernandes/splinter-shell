@@ -297,6 +297,8 @@ pub struct Service {
     /// Channels and their unavailable payloads, which ephemeral ones don't have.
     events: Vec<(String, Option<Result<Value, serde_json::Error>>)>,
     commands: Vec<String>,
+    /// Channels that all have to be watched. Empty: any channel will do.
+    needs: Vec<String>,
     restart: Option<Backoff>,
     start: Start,
 }
@@ -371,6 +373,7 @@ impl Service {
             name,
             events: Vec::new(),
             commands: Vec::new(),
+            needs: Vec::new(),
             restart: None,
             start,
         }
@@ -400,6 +403,15 @@ impl Service {
     #[must_use]
     pub fn command(mut self, channel: &str) -> Self {
         self.commands.push(channel.to_owned());
+        self
+    }
+
+    /// Makes the service count as watched only while every one of `channels` is, instead of any of
+    /// its channels. For a service that takes something over from other programs, which must not
+    /// happen for a client that shows only a part. They have to be declared too.
+    #[must_use]
+    pub fn watched_when_all(mut self, channels: &[&str]) -> Self {
+        self.needs = channels.iter().map(|&name| name.to_owned()).collect();
         self
     }
 
@@ -454,6 +466,8 @@ enum Link {
 struct Slot {
     name: &'static str,
     events: Vec<(String, Option<Value>)>,
+    /// See [`Service::watched_when_all`].
+    needs: Vec<String>,
     link: Link,
     /// The current run, or the last one when down.
     origin: Arc<Origin>,
@@ -568,6 +582,7 @@ impl Services {
             name,
             events,
             commands,
+            needs,
             restart,
             start,
         } = service;
@@ -601,6 +616,9 @@ impl Services {
             }
             checked.push((channel, unavailable));
         }
+        if let Some(channel) = needs.iter().find(|name| !seen.contains(*name)) {
+            return Err(error(format!("'{channel}' is needed but not declared")));
+        }
         for channel in &commands {
             if !schema::is_command_channel(channel) {
                 return Err(error(format!("'{channel}' is not a command in the schema")));
@@ -622,6 +640,7 @@ impl Services {
         let slot = Rc::new(RefCell::new(Slot {
             name,
             events: checked,
+            needs,
             link: Link::Starting(Vec::new()),
             origin: Arc::clone(&origin),
             pending: BTreeSet::new(),
@@ -688,8 +707,15 @@ impl Services {
             return true;
         }
         let slot = self.slots[index].borrow();
-        if let Some(edge) = self.owner_watch.apply(slot.name, transition.edge) {
-            let watched = edge == Edge::First;
+        let any = self.owner_watch.apply(slot.name, transition.edge);
+        let change = if slot.needs.is_empty() {
+            any.map(|edge| edge == Edge::First)
+        } else {
+            let mut needs = slot.needs.iter();
+            let all = needs.all(|channel| self.watched_channels.contains(channel));
+            (all != *slot.watched.borrow()).then_some(all)
+        };
+        if let Some(watched) = change {
             slot.watched.send_replace(watched);
             if let Link::Up(inbox) = &slot.link {
                 inbox.watched(watched);
@@ -1777,6 +1803,28 @@ mod tests {
             h.settle().await;
             h.advance(Duration::from_secs(5)).await;
             assert_eq!(count(), 2);
+            assert!(h.stop(GRACE).await.0);
+        });
+    }
+
+    #[test]
+    fn a_service_can_need_all_of_some_channels() {
+        testing::run(async |mut h: Harness| {
+            let polls = Arc::new(AtomicU32::new(0));
+            let count = || polls.load(Ordering::Relaxed);
+            h.register(polling_service(Arc::clone(&polls)).watched_when_all(&[CPU, SCREEN]));
+            h.subscribe(CPU);
+            h.settle().await;
+            h.advance(Duration::from_secs(5)).await;
+            assert_eq!(count(), 0);
+
+            h.subscribe(SCREEN);
+            h.settle().await;
+            assert_eq!(count(), 1);
+            h.unsubscribe(CPU);
+            h.settle().await;
+            h.advance(Duration::from_secs(5)).await;
+            assert_eq!(count(), 1);
             assert!(h.stop(GRACE).await.0);
         });
     }

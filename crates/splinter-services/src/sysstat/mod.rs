@@ -18,6 +18,12 @@
 //! A subscriber that arrives after a pause first gets the last cached snapshots, which can be old.
 //! Memory and disk are refreshed at once, CPU after [`WARMUP`].
 //!
+//! `system.gpu`, `system.temps` and `system.net_usage` are services of their own ([`gpu`],
+//! [`temps`], [`net`]): a service watches all its channels together, and a shell that only wants
+//! temperatures must not pay for CPU sampling. They share [`Probe`] and [`Metric`] with this one,
+//! and the first two [`run_polled`]. `net` has its own loop because its first read is only a
+//! baseline, which `run_polled` can't express.
+//!
 //! Only the mountpoint `/` is reported. The payload carries one disk, so more mountpoints need a
 //! schema change first.
 
@@ -37,6 +43,10 @@ use crate::ctx::{ServiceCtx, ServiceResult};
 use crate::runtime::Service;
 
 pub mod cpu;
+pub mod gpu;
+mod hwmon;
+pub mod net;
+pub mod temps;
 
 use cpu::CpuSample;
 
@@ -252,24 +262,38 @@ fn saturate(value: u64) -> i64 {
     i64::try_from(value).unwrap_or(i64::MAX)
 }
 
-type DiskRead = Arc<dyn Fn() -> Result<SystemDisk, String> + Send + Sync>;
-
-/// Runs a blocking disk read without blocking the caller or piling up threads behind a hang.
-struct DiskProbe {
-    read: DiskRead,
-    /// A read that hasn't returned yet. Kept between calls, and when a call is cancelled.
-    pending: RefCell<Option<JoinHandle<Result<SystemDisk, String>>>>,
+/// Something a polling service reads one snapshot from, so tests can script it.
+trait Reading<T> {
+    /// Must never block the caller, and must return in bounded time.
+    async fn sample(&self) -> Result<T, String>;
 }
 
-impl DiskProbe {
-    fn new(read: DiskRead) -> Self {
+type Read<T> = Arc<dyn Fn() -> Result<T, String> + Send + Sync>;
+
+/// Runs a blocking read without blocking the caller or piling up threads behind a hang.
+///
+/// For reads that can stall on dead hardware: a network mount, a drive in a deep sleep state.
+struct Probe<T> {
+    read: Read<T>,
+    /// What is being read, for the message when it doesn't answer.
+    what: String,
+    /// How long one read gets before the source counts as not answering.
+    limit: Duration,
+    /// A read that hasn't returned yet. Kept between calls, and when a call is cancelled.
+    pending: RefCell<Option<JoinHandle<Result<T, String>>>>,
+}
+
+impl<T: Send + 'static> Probe<T> {
+    fn new(read: Read<T>, what: &str, limit: Duration) -> Self {
         Self {
             read,
+            what: what.to_owned(),
+            limit,
             pending: RefCell::new(None),
         }
     }
 
-    async fn read(&self) -> Result<SystemDisk, String> {
+    async fn read(&self) -> Result<T, String> {
         if self.pending.borrow().is_none() {
             let read = Arc::clone(&self.read);
             *self.pending.borrow_mut() = Some(tokio::task::spawn_blocking(move || read()));
@@ -281,16 +305,66 @@ impl DiskProbe {
             let handle = pending.as_mut().expect("set above");
             Pin::new(handle).poll(cx)
         });
-        match timeout(DISK_TIMEOUT, finished).await {
+        match timeout(self.limit, finished).await {
             Ok(joined) => {
                 *self.pending.borrow_mut() = None;
-                joined.map_err(|err| format!("disk read failed: {err}"))?
+                joined.map_err(|err| format!("{} read failed: {err}", self.what))?
             }
             Err(_) => Err(format!(
-                "{MOUNTPOINT} did not answer within {}s",
-                DISK_TIMEOUT.as_secs()
+                "{} did not answer within {}s",
+                self.what,
+                self.limit.as_secs()
             )),
         }
+    }
+}
+
+impl<T: Send + 'static> Reading<T> for Probe<T> {
+    async fn sample(&self) -> Result<T, String> {
+        self.read().await
+    }
+}
+
+/// Runs one channel of its own service: a sample at once when it gets a subscriber, then one
+/// every `interval`, and nothing at all while it has none.
+///
+/// A service watches all of its channels together, so a channel that must not wake the others
+/// (or be woken by them) is a service by itself, as `gpu` and `temps` are.
+async fn run_polled<T, R>(
+    ctx: ServiceCtx,
+    channel: &str,
+    interval: Duration,
+    source: R,
+) -> ServiceResult
+where
+    T: Serialize + PartialEq,
+    R: Reading<T>,
+{
+    // Kept across pauses, so a resubscribe doesn't republish what is already cached.
+    let mut metric = Metric::<T>::default();
+    loop {
+        ctx.on_first_subscriber().await?;
+        tokio::select! {
+            biased; // Don't sample once more after the last unsubscribe.
+            unwatched = ctx.on_last_unsubscriber() => unwatched?,
+            () = poll(&ctx, channel, interval, &source, &mut metric) => {}
+        }
+    }
+}
+
+async fn poll<T, R>(
+    ctx: &ServiceCtx,
+    channel: &str,
+    interval: Duration,
+    source: &R,
+    metric: &mut Metric<T>,
+) where
+    T: Serialize + PartialEq,
+    R: Reading<T>,
+{
+    loop {
+        metric.update(ctx, channel, source.sample().await.map(Some));
+        sleep(interval).await;
     }
 }
 
@@ -310,13 +384,13 @@ fn read_disk(mountpoint: &str) -> Result<SystemDisk, String> {
 }
 
 struct Procfs {
-    disk: DiskProbe,
+    disk: Probe<SystemDisk>,
 }
 
 impl Procfs {
     fn new() -> Self {
         Self {
-            disk: DiskProbe::new(Arc::new(|| read_disk(MOUNTPOINT))),
+            disk: Probe::new(Arc::new(|| read_disk(MOUNTPOINT)), MOUNTPOINT, DISK_TIMEOUT),
         }
     }
 }
@@ -602,24 +676,40 @@ mod tests {
         assert!(metric.failed());
     }
 
+    /// Waits in real time, up to 10 seconds, for something a blocking thread does.
+    fn wait_real(done: impl Fn() -> bool) {
+        let give_up = std::time::Instant::now() + Duration::from_secs(10);
+        while !done() {
+            assert!(
+                std::time::Instant::now() < give_up,
+                "the thread never got there"
+            );
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+
     #[test]
     fn a_disk_that_does_not_answer_is_waited_for_not_asked_again() {
         testing::run(async |h: Harness| {
             let (release, blocked) = mpsc::channel::<()>();
             let blocked = std::sync::Mutex::new(blocked);
             let started = Arc::new(AtomicU32::new(0));
-            let probe = Rc::new(DiskProbe::new({
-                let started = Arc::clone(&started);
-                Arc::new(move || {
-                    started.fetch_add(1, Relaxed);
-                    blocked
-                        .lock()
-                        .unwrap()
-                        .recv()
-                        .map_err(|err| err.to_string())?;
-                    Ok(disk_snapshot("/", 100, 40))
-                })
-            }));
+            let probe = Rc::new(Probe::new(
+                {
+                    let started = Arc::clone(&started);
+                    Arc::new(move || {
+                        started.fetch_add(1, Relaxed);
+                        blocked
+                            .lock()
+                            .unwrap()
+                            .recv()
+                            .map_err(|err| err.to_string())?;
+                        Ok(disk_snapshot("/", 100, 40))
+                    })
+                },
+                "/",
+                DISK_TIMEOUT,
+            ));
 
             let first = tokio::task::spawn_local({
                 let probe = Rc::clone(&probe);
@@ -641,9 +731,21 @@ mod tests {
             }
             tokio::time::advance(DISK_TIMEOUT + Duration::from_millis(1)).await;
             assert!(second.await.unwrap().is_err());
+            // The blocking thread runs in real time, outside the paused clock, so on a loaded
+            // machine it may not have started yet. Wait for it instead of assuming.
+            wait_real(|| started.load(Relaxed) == 1);
             assert_eq!(started.load(Relaxed), 1);
 
             release.send(()).unwrap();
+            // Same for finishing: a paused clock jumps ahead whenever the runtime is idle, which
+            // it is while the thread works, so a read started now could time out at once.
+            wait_real(|| {
+                probe
+                    .pending
+                    .borrow()
+                    .as_ref()
+                    .is_some_and(|handle| handle.is_finished())
+            });
             let third = probe.read().await.unwrap();
             assert_eq!((third.used_bytes, third.free_bytes), (60, 40));
             assert_eq!(started.load(Relaxed), 1);
