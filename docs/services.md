@@ -44,8 +44,8 @@ stop     → on shutdown or last unsubscriber (polling services only)
 
 - Hyprland 0.55+ dispatch uses the Lua socket syntax (`hl.dsp.*`); see zig-shell
   `docs/hyprland-compat.md`. Keep `hyprland.dispatch` a raw string pass-through.
-- `hyprland.focus` exists in the zig schema but has no handler. Drop it, or implement it as a
-  dispatch helper.
+- `hyprland.focus` was in the zig schema but never had a handler. Dropped (Yago, 2026-12-24):
+  `hyprland.dispatch` covers it.
 - New, from Caelestia's `HyprExtras`/`HyprDevices`: `hyprland.keyboards` (layout, caps/num lock)
   and `hyprland.options`. Wave 3.
 - niri later, through `niri-ipc`, behind the same `wm.*`-shaped data. Not designed yet.
@@ -169,7 +169,8 @@ dismisses it. A dev reload rebuilds both pages and leaves it open.
 | image              | `image.ready`                        | `image.cache`, `.cache_path_for`             | blocking     | image + fast_image_resize                              | 3    |
 | screencopy         | `screen.captured`, `.capture_failed` | `screen.capture`                             | M            | libwayshot                                             | 3    |
 
-- `screen.*` was registered in zig but missing from its schema. Add it.
+- `screen.*` was registered in zig but missing from its schema. Added, with two things zig didn't
+  have: an optional `region` for `screen.capture`, and a `reason` on `screen.capture_failed`.
 - Notifications: image hints arrive as raw pixmaps; hand them to the image cache and publish a
   file path, so payloads stay small.
 - `apps.list` sort order: favourites (patterns from the shell), then launch frequency, then name.
