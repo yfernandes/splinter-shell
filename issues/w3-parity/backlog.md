@@ -40,7 +40,7 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 - [ ] [W3-06](w3-06-idle-inhibitor.md) Idle inhibitor — `c2`, `live-session`, ready-for-agent
 - [ ] [W3-07](w3-07-screen-capture.md) Screen capture — `c2`, `live-session`, ready-for-agent
 - [x] [W3-08](done/2026-12-24-w3-08-pam-conversation-reducer-and-frames.md) PAM conversation reducer and frames — `c1`, done
-- [ ] [W3-09](w3-09-pam-authentication-service.md) PAM authentication service — `c3`, `live-session`, ready-for-agent
+- [ ] [W3-09](w3-09-pam-authentication-service.md) PAM authentication service — `c3`, `live-session`, merged, ready-for-human
 - [ ] [W3-10](w3-10-session-lock.md) Session lock — `c3`, `live-session`, ready-for-agent
 - [x] [W3-11](done/2026-12-24-w3-11-polkit-request-reducer.md) Polkit request reducer — `c1`, done
 - [ ] [W3-12](w3-12-polkit-agent.md) Polkit agent — `c3`, `live-session`, ready-for-agent
