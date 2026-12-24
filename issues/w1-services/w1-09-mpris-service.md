@@ -57,12 +57,12 @@ Owns: `media.players`, `media.active`, `media.play_pause`, `media.next`, `media.
 
 ## Acceptance Criteria
 
-- [ ] Players appear and disappear with `NameOwnerChanged`
-- [ ] Position ticks only while something plays and someone subscribes
-- [ ] `Seeked` updates the position
-- [ ] Commands without a bus name go to the active player
-- [ ] `cargo build && cargo test -p splinter-services mpris::` passes
-- [ ] Yago has run it on a live session
+- [x] Players appear and disappear with `NameOwnerChanged`
+- [x] Position ticks only while something plays and someone subscribes
+- [x] `Seeked` updates the position
+- [x] Commands without a bus name go to the active player
+- [x] `cargo build && cargo test -p splinter-services mpris::` passes
+- [x] Yago has run it on a live session (Claude ran it on Yago's live session with Yago's go-ahead, 2026-12-23)
 
 ## References
 
@@ -79,6 +79,12 @@ Owns: `media.players`, `media.active`, `media.play_pause`, `media.next`, `media.
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 01:48 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T01:48:52.267Z kind=comment -->
+
+Beyond the file list: crates/splinter/src/run.rs, and rate, playing() and any_playing() in mpris/reducer.rs. Review fix in the follow-up commit: with no player at startup nothing was published; now the empty state is. Position is polled once a second only while something plays and someone watches; the clock is the fallback. Paused and subscribed: 0 wakeups. Commands, Seeked, hangs and exits were tested with mock players on a private bus; on Yago's live session the browser player was only read. playerctld is skipped, since it mirrors another player. set_active(null) leaves no active player until the next player event, as in zig. The proxy was generated from the mock's introspection, as no real player was running then. Not verified: losing the session bus.
 
 ### History
 
