@@ -88,6 +88,13 @@ where
                 fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
                     f.write_str("a table")
                 }
+                // The default error quotes the string, which may be a misplaced secret.
+                fn visit_str<E: serde::de::Error>(self, _: &str) -> Result<T, E> {
+                    Err(E::invalid_type(
+                        serde::de::Unexpected::Other("string"),
+                        &self,
+                    ))
+                }
                 fn visit_map<A: serde::de::MapAccess<'de>>(self, map: A) -> Result<T, A::Error> {
                     T::deserialize(serde::de::value::MapAccessDeserializer::new(map))
                 }
@@ -171,14 +178,107 @@ pub struct PartialSurface {
 
 /// Partial plugin configuration deserialized from a single config layer.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
-#[serde(default, deny_unknown_fields)]
+#[serde(from = "RawPlugin")]
 pub struct PartialPlugin {
     pub enabled: Option<bool>,
-    pub command: Option<Vec<String>>,
-    pub events: Option<Vec<String>>,
-    pub commands: Option<Vec<String>>,
-    pub subscribe: Option<Vec<String>>,
+    /// Package directory, relative to the file that names it.
+    pub package: Option<String>,
     pub restart_on_exit: Option<bool>,
+    pub settings: PluginSettings,
+}
+
+/// `[plugins.<alias>]` as written, with the keys that `package` replaced in W2-15.
+#[derive(Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct RawPlugin {
+    #[serde(deserialize_with = "de_plugin_bool")]
+    enabled: Option<bool>,
+    package: Option<String>,
+    #[serde(deserialize_with = "de_plugin_bool")]
+    restart_on_exit: Option<bool>,
+    settings: PluginSettings,
+    #[serde(rename = "command")]
+    _command: Replaced,
+    #[serde(rename = "events")]
+    _events: Replaced,
+    #[serde(rename = "commands")]
+    _commands: Replaced,
+    #[serde(rename = "subscribe")]
+    _subscribe: Replaced,
+}
+
+impl From<RawPlugin> for PartialPlugin {
+    fn from(raw: RawPlugin) -> Self {
+        Self {
+            enabled: raw.enabled,
+            package: raw.package,
+            restart_on_exit: raw.restart_on_exit,
+            settings: raw.settings,
+        }
+    }
+}
+
+/// A key that no longer exists: reading it is always an error that says what to do.
+#[derive(Default)]
+struct Replaced;
+
+impl<'de> Deserialize<'de> for Replaced {
+    fn deserialize<D: Deserializer<'de>>(_: D) -> Result<Self, D::Error> {
+        Err(serde::de::Error::custom(
+            "plugins no longer take `command`, `events`, `commands` or `subscribe`: set \
+             `package` to a directory with a `plugin.toml` that declares them \
+             (docs/config.md, Plugin packages)",
+        ))
+    }
+}
+
+/// Like a plain bool, but the error doesn't quote the value.
+fn de_plugin_bool<'de, D: Deserializer<'de>>(d: D) -> Result<Option<bool>, D::Error> {
+    match serde_json::Value::deserialize(d)? {
+        serde_json::Value::Bool(value) => Ok(Some(value)),
+        _ => Err(serde::de::Error::custom("expected true or false")),
+    }
+}
+
+/// `[plugins.<alias>.settings]`: private to the plugin, unlike the shell's `[settings]`.
+///
+/// Not `Serialize`, and `Debug` shows no contents, so it can't reach the bus or a log by
+/// accident. Reading it takes an explicit [`expose`](Self::expose).
+#[derive(Clone, Default, PartialEq)]
+pub struct PluginSettings(serde_json::Map<String, serde_json::Value>);
+
+impl PluginSettings {
+    pub fn new(values: serde_json::Map<String, serde_json::Value>) -> Self {
+        Self(values)
+    }
+
+    /// The values. Only for the plugin's own `plugin.<id>.config`.
+    pub fn expose(&self) -> &serde_json::Map<String, serde_json::Value> {
+        &self.0
+    }
+
+    pub(super) fn expose_mut(&mut self) -> &mut serde_json::Map<String, serde_json::Value> {
+        &mut self.0
+    }
+
+    pub(super) fn into_exposed(self) -> serde_json::Map<String, serde_json::Value> {
+        self.0
+    }
+}
+
+impl std::fmt::Debug for PluginSettings {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("PluginSettings(private)")
+    }
+}
+
+impl<'de> Deserialize<'de> for PluginSettings {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        match serde_json::Value::deserialize(d)? {
+            serde_json::Value::Object(values) => Ok(Self(values)),
+            _ => Err(serde::de::Error::custom("plugin settings must be a table")),
+        }
+    }
 }
 
 /// Resolved, validated shell configuration.
@@ -219,11 +319,12 @@ pub struct Surface {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Plugin {
     pub enabled: bool,
-    pub command: Vec<String>,
-    pub events: Vec<String>,
-    pub commands: Vec<String>,
-    pub subscribe: Vec<String>,
+    /// Package directory. May be empty when disabled.
+    pub package: String,
     pub restart_on_exit: bool,
+    /// As written; [`super::packages`] checks them against the package and adds its defaults.
+    #[serde(skip)]
+    pub settings: PluginSettings,
 }
 
 #[cfg(test)]
@@ -307,6 +408,12 @@ mod tests {
         let surf_err =
             serde_json::from_str::<PartialSurface>(r#"{"unknown_field": true}"#).unwrap_err();
         assert!(surf_err.to_string().contains("unknown_field"));
+
+        for key in ["command", "events", "commands", "subscribe"] {
+            let json = format!(r#"{{"{key}": ["x"]}}"#);
+            let err = serde_json::from_str::<PartialPlugin>(&json).unwrap_err();
+            assert!(err.to_string().contains("set `package`"), "{key}: {err}");
+        }
 
         let plug_err = serde_json::from_str::<PartialPlugin>(r#"{"extra": "nope"}"#).unwrap_err();
         assert!(plug_err.to_string().contains("extra"));

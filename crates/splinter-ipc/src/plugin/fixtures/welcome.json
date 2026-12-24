@@ -1,0 +1,1 @@
+{"v":1,"type":"welcome","payload":{"host":{"name":"splinter","version":"0.1.0"},"caps":{"shell.notify":1,"system.exec":1},"context":{"plugin":"noctalia/screen_recorder","dirs":{"package":"/pkg","data":"/data","cache":"/cache"},"locale":"pt-BR"}}}

@@ -17,10 +17,13 @@
 //!
 //! # Slow clients
 //!
-//! Each client has a bounded queue of [`OUTBOUND_QUEUE`] lines, filled by the main thread with
-//! `try_send`, which never blocks. A client that stops reading fills it; [`Clients::deliver`]
-//! then drops the client's end, the connection closes and the broker forgets the client when
-//! the connection task reports it gone. Nothing waits for the client.
+//! Each client has a bounded queue of [`OUTBOUND_QUEUE`] lines, which the main thread fills
+//! without blocking. A client that stops reading fills it; [`Clients::deliver`] then drops the
+//! client's end, the connection closes and the broker forgets the client when the connection task
+//! reports it gone. Nothing waits for the client.
+//!
+//! Plugins' transient events are counted apart and never cost a client its connection: the oldest
+//! are dropped, and a `bus.dropped` event says how many.
 //!
 //! The socket gets mode 0600 inside a directory made 0700. Clients are not authenticated beyond
 //! that, and `identify` is the broker's business: it grants nothing.
@@ -34,16 +37,17 @@ use std::path::{Path, PathBuf};
 
 use calloop::channel::{Channel, Sender, channel};
 use serde_json::Value;
-use splinter_ipc::broker::{Broker, ClientId, Outbound};
+use splinter_ipc::broker::{Broker, ClientId, Delivery, Outbound};
+use splinter_ipc::envelope::describe_json_error;
 use splinter_ipc::{Envelope, ErrorCode, ErrorPayload, MessageType};
 use tokio::net::{UnixListener, UnixStream};
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::oneshot;
 use tokio::task::JoinSet;
 
+pub use crate::outbox::LINES as OUTBOUND_QUEUE;
+use crate::outbox::{Outbox, Outgoing, Refused, outbox};
 use crate::runtime::Service;
 
-/// Lines that may wait for one client to read them.
-pub const OUTBOUND_QUEUE: usize = 256;
 /// The longest line a client may send, newline excluded.
 const MAX_LINE: usize = 1 << 20;
 /// The most bytes of error replies that may wait to be written to a client that doesn't read.
@@ -61,7 +65,7 @@ enum Event {
 
 /// The main thread's hold on one connection. Dropping it closes the connection.
 struct Handle {
-    queue: mpsc::Sender<String>,
+    queue: Outbox,
     _close: oneshot::Sender<()>,
 }
 
@@ -178,7 +182,7 @@ async fn accept_loop(listener: UnixListener, events: Sender<SocketEvent>) {
 
 /// One client: reads lines, writes what the main thread queues, and reports to it.
 async fn connection(token: u64, stream: UnixStream, events: Sender<SocketEvent>) {
-    let (queue, outgoing) = mpsc::channel(OUTBOUND_QUEUE);
+    let (queue, outgoing) = outbox();
     let (close, closed) = oneshot::channel();
     let handle = Handle {
         queue,
@@ -202,7 +206,7 @@ async fn talk(
     token: u64,
     stream: &UnixStream,
     events: &Sender<SocketEvent>,
-    mut outgoing: mpsc::Receiver<String>,
+    mut outgoing: Outgoing,
     mut closed: oneshot::Receiver<()>,
 ) -> io::Result<()> {
     let mut input = Vec::new();
@@ -269,7 +273,11 @@ fn take_lines(
                 }
             }
             Err(err) => {
-                tracing::warn!(token, "ipc client sent a bad envelope: {err}");
+                tracing::warn!(
+                    token,
+                    "ipc client sent a bad envelope: {}",
+                    describe_json_error(&err)
+                );
                 // The broker never sees it, so answer here when the line says what to answer to.
                 let id = serde_json::from_slice::<Value>(line)
                     .ok()
@@ -380,13 +388,18 @@ impl Clients {
                 return true;
             }
         };
-        match handle.queue.try_send(line) {
+        let sent = match outbound.delivery {
+            Delivery::Reliable => handle.queue.send(line),
+            Delivery::Transient => handle.queue.send_transient(line),
+            Delivery::Dropped(count) => handle.queue.send_dropped(count),
+        };
+        match sent {
             Ok(()) => {}
-            Err(mpsc::error::TrySendError::Full(_)) => {
+            Err(Refused::Full) => {
                 tracing::warn!(token, "dropping an ipc client that doesn't read");
                 connection.handle = None;
             }
-            Err(mpsc::error::TrySendError::Closed(_)) => connection.handle = None,
+            Err(Refused::Closed) => connection.handle = None,
         }
         true
     }
@@ -783,6 +796,50 @@ mod tests {
         shell.until("the last disconnect", |s| {
             s.broker.watchers("system.cpu") == 0 && s.clients.is_empty()
         });
+    }
+
+    #[test]
+    fn a_client_that_misses_plugin_events_stays_and_is_told_how_many() {
+        let dir = TempDir::new();
+        let path = dir.sock();
+        let mut shell = Shell::start(&path);
+        shell
+            .broker
+            .declare_channel("ext-event.hello.tick", true)
+            .unwrap();
+        let mut slow = shell.connect(&path);
+        slow.send("{\"type\":\"subscribe\",\"channel\":\"ext-event.hello.tick\"}\n");
+        shell.until("the subscription", |s| {
+            s.broker.watchers("ext-event.hello.tick") == 1
+        });
+
+        // More than the socket buffers and the queue hold, while the client doesn't read.
+        let sent = 6_000_u64;
+        let filler = "x".repeat(1024);
+        for n in 0..sent {
+            let payload = json!({ "n": n, "filler": filler });
+            shell
+                .broker
+                .publish("ext-event.hello.tick", payload)
+                .unwrap();
+            shell.turn(Duration::ZERO);
+        }
+        assert_eq!(shell.clients.len(), 1, "it keeps its connection");
+
+        // Every event either arrives in order or is counted.
+        let (mut next, mut dropped) = (0, 0);
+        while next < sent {
+            let event = shell.read(&mut slow);
+            if event.channel.as_deref() == Some("bus.dropped") {
+                let count = event.payload["count"].as_u64().unwrap();
+                dropped += count;
+                next += count;
+            } else {
+                assert_eq!(event.payload["n"], json!(next));
+                next += 1;
+            }
+        }
+        assert!(dropped > 0);
     }
 
     #[test]
