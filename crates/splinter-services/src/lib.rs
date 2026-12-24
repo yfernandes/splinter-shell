@@ -4,6 +4,7 @@
 
 pub mod apps;
 pub mod audio;
+pub mod auth;
 pub mod bluetooth;
 pub mod brightness;
 pub mod ctx;
