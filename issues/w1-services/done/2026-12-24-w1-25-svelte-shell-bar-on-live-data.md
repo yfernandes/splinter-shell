@@ -1,14 +1,14 @@
 ---
 id: w1-25-svelte-shell-bar-on-live-data
 title: W1-25 Svelte-shell bar on live data
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w1-services, c2, live-session, ui]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-24
 ---
 
 ## Context
@@ -65,6 +65,9 @@ Files:
 
 ### Commits
 
+- `25374ea336bb` feat(w1-25): run the svelte-shell bar on live Splinter channels
+<!-- docket:commit hash=25374ea336bb931e48efe42c99f29f6685e42c9e -->
+
 ### Implementation Notes
 
 #### 2026-12-24 02:26 UTC — comment — claude
@@ -83,5 +86,8 @@ Committed in svelte-shell. connectBar(output) in src/lib/shell-ipc/bar-live.ts f
 
 - 2026-12-24T02:14:02.982Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T02:14:02.982Z -->
+
+- 2026-12-24 — task closed by claude
+<!-- docket:event id=close-2026-12-24 -->
 
 <!-- docket:task-log:end -->
