@@ -1,7 +1,7 @@
 ---
 id: w3-09-pam-authentication-service
 title: W3-09 PAM authentication service
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -137,5 +137,8 @@ Merged after an opus security review (first: merge after fixes; second: merge). 
 
 - 2026-12-24T20:01:58.208Z — claude released task
 <!-- docket:event id=release-2026-12-24T20:01:58.208Z -->
+
+- 2026-12-24T20:01:58.263Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-24T20:01:58.263Z -->
 
 <!-- docket:task-log:end -->
