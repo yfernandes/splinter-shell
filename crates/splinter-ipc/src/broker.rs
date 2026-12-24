@@ -470,7 +470,9 @@ impl Broker {
     }
 
     /// Validates and routes an inbound client envelope.
-    pub fn handle(&mut self, client: ClientId, msg: Envelope) -> Result<(), ErrorPayload> {
+    pub fn handle(&mut self, client: ClientId, mut msg: Envelope) -> Result<(), ErrorPayload> {
+        // Before any check, so that a refused password is wiped as well.
+        let payload = Payload::new(msg.payload.take(), msg.channel.as_deref());
         if !self.clients.contains_key(&client) {
             return Err(bad_request("unknown client"));
         }
@@ -520,7 +522,7 @@ impl Broker {
                     Err(err) => self.finish_error(client, msg.id, msg.channel, err),
                 }
             }
-            MessageType::Command => self.handle_command(client, msg),
+            MessageType::Command => self.handle_command(client, msg, payload),
             MessageType::Event
             | MessageType::Reply
             | MessageType::Error
@@ -533,7 +535,12 @@ impl Broker {
         }
     }
 
-    fn handle_command(&mut self, client: ClientId, msg: Envelope) -> Result<(), ErrorPayload> {
+    fn handle_command(
+        &mut self,
+        client: ClientId,
+        msg: Envelope,
+        payload: Payload,
+    ) -> Result<(), ErrorPayload> {
         let Some(envelope_id) = msg.id else {
             return Err(bad_request("missing required correlation id"));
         };
@@ -545,8 +552,6 @@ impl Broker {
                 bad_request("missing required channel"),
             );
         };
-
-        let payload = Payload::new(msg.payload, schema::is_secret_command(&channel));
 
         if self.remote_commands.contains(&channel) {
             let typed = schema::is_command_channel(&channel);

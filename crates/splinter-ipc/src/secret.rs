@@ -9,6 +9,8 @@ use std::sync::atomic::{Ordering, compiler_fence};
 
 use serde_json::Value;
 
+use crate::schema;
+
 /// Zeroes `bytes` with writes the compiler may not drop, unlike a plain `fill(0)` right before a
 /// free.
 pub fn wipe_bytes(bytes: &mut [u8]) {
@@ -37,15 +39,22 @@ pub fn wipe_value(value: &mut Value) {
     *value = Value::Null;
 }
 
-/// A command's arguments, wiped when dropped if the command carries a secret.
+/// An envelope's payload, wiped when dropped unless it is known to hold no secret.
 pub(crate) struct Payload {
     value: Value,
     secret: bool,
 }
 
 impl Payload {
-    pub fn new(value: Value, secret: bool) -> Self {
-        Self { value, secret }
+    /// `channel` is where it was sent. A missing or misspelt one may have been meant for a
+    /// command with a secret.
+    pub fn new(value: Value, channel: Option<&str>) -> Self {
+        let harmless =
+            |channel| schema::is_known_channel(channel) && !schema::is_secret_command(channel);
+        Self {
+            value,
+            secret: !channel.is_some_and(harmless),
+        }
     }
 
     pub fn get(&self) -> &Value {
@@ -77,6 +86,15 @@ mod tests {
         let mut bytes = *b"hunter2";
         wipe_bytes(&mut bytes);
         assert_eq!(bytes, [0; 7]);
+    }
+
+    #[test]
+    fn only_a_harmless_channel_keeps_its_payload() {
+        let secret = |channel| Payload::new(json!(1), channel).secret;
+        assert!(secret(Some("auth.respond")));
+        assert!(secret(Some("auth.respnod")));
+        assert!(secret(None));
+        assert!(!secret(Some("auth.cancel")));
     }
 
     #[test]

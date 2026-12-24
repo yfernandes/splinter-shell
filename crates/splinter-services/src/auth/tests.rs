@@ -2,7 +2,7 @@
 //!
 //! No test can reach an account: see "Testing without touching an account" in
 //! [`child`](super::child). The stacks below use `pam_permit`, `pam_deny`, `pam_echo`,
-//! `pam_faildelay` and `pam_exec`. The last asks for a "Password: " and gives it to a script of ours,
+//! `pam_faildelay`, `pam_ftp` (which only asks and stores the answer) and `pam_exec`. The last asks for a "Password: " and gives it to a script of ours,
 //! which compares it with a fixed word. None of them looks at the user or at faillock's records.
 //!
 //! The helper is this test binary, started again to run [`helper_process`] alone.
@@ -25,7 +25,7 @@ use splinter_ipc::{Envelope, MessageType};
 use tokio::process::Command;
 
 use super::child::{HELPER_ARG, Launcher, Lost, requested};
-use super::proto::ChildFrame;
+use super::proto::{ChildFrame, ResponseFrame, Secret};
 use super::{Authenticated, Options, declare};
 use crate::runtime::Services;
 
@@ -109,6 +109,24 @@ impl Pam {
             let check = script(dir, "check", &format!("[ \"$(tr -d '\\0')\" = {RIGHT} ]"));
             format!(
                 "auth [success=1 default=bad] pam_exec.so quiet quiet_log expose_authtok {check}\n\
+                 auth [default=die] pam_exec.so quiet quiet_log /usr/bin/touch {}\n\
+                 auth required pam_permit.so\n\
+                 account required pam_permit.so\n",
+                dir.join("recorded").display()
+            )
+        })
+    }
+
+    /// Asks twice, like `pam_systemd_home` before `pam_unix`, or a password and then a second
+    /// factor. A first answer that is wrong leads to the second question, not to the record.
+    fn asking_twice() -> Self {
+        Self::new(|dir| {
+            let check = script(dir, "check", &format!("[ \"$(tr -d '\\0')\" = {RIGHT} ]"));
+            // `pam_exec` asks only when no password is stored. `pam_ftp` always asks and stores it.
+            format!(
+                "auth optional pam_ftp.so\n\
+                 auth optional pam_ftp.so\n\
+                 auth [success=1 default=bad] pam_exec.so quiet quiet_log expose_authtok {check}\n\
                  auth [default=die] pam_exec.so quiet quiet_log /usr/bin/touch {}\n\
                  auth required pam_permit.so\n\
                  account required pam_permit.so\n",
@@ -465,6 +483,149 @@ fn cancel_does_not_undo_a_wrong_answer() {
     assert!(!pam.recorded());
     wait_for("the attempt to be recorded", || pam.recorded());
     bus.fails(&id);
+}
+
+/// Answers the first of two questions wrong and returns the second one's id.
+fn wrong_then_asked(bus: &mut Bus, id: &str) -> u32 {
+    let first = bus.asked(id);
+    assert_eq!(bus.respond(id, first, WRONG)["ok"], true);
+    bus.until("a second question", |main| {
+        let prompts = main.events("auth.prompt", id);
+        u32::try_from(prompts.get(1)?["prompt_id"].as_u64()?).ok()
+    })
+}
+
+#[test]
+fn a_second_question_is_answered_like_the_first() {
+    let pam = Pam::asking_twice();
+    let mut bus = Bus::new(pam.options());
+    let id = bus.begin();
+    let second = wrong_then_asked(&mut bus, &id);
+    bus.respond(&id, second, RIGHT);
+    assert_eq!(bus.result(&id)["ok"], true);
+    assert!(!pam.recorded());
+}
+
+#[test]
+fn cancel_at_the_first_of_two_questions_records_nothing() {
+    let pam = Pam::asking_twice();
+    let mut bus = Bus::new(pam.options());
+    let id = bus.begin();
+    bus.asked(&id);
+    bus.cancel(&id);
+    bus.fails(&id);
+    drop(bus);
+    assert!(!pam.recorded());
+}
+
+#[test]
+fn cancel_at_the_second_question_records_the_first_answer() {
+    let pam = Pam::asking_twice();
+    let mut bus = Bus::new(pam.options());
+    let id = bus.begin();
+    wrong_then_asked(&mut bus, &id);
+    assert!(!pam.recorded());
+    let cancelled = Instant::now();
+    bus.cancel(&id);
+    assert_eq!(bus.result(&id)["reason"], "cancelled");
+    assert!(cancelled.elapsed() < Duration::from_millis(400));
+    wait_for("the attempt to be recorded", || pam.recorded());
+    bus.fails(&id);
+}
+
+#[test]
+fn a_timeout_at_the_second_question_records_the_first_answer() {
+    let pam = Pam::asking_twice();
+    let mut options = pam.options();
+    options.idle = Duration::from_millis(1500);
+    let mut bus = Bus::new(options);
+    let id = bus.begin();
+    wrong_then_asked(&mut bus, &id);
+    assert_eq!(bus.fails(&id)["reason"], "timed out");
+    wait_for("the attempt to be recorded", || pam.recorded());
+}
+
+#[test]
+fn replacing_at_the_second_question_records_the_first_answer() {
+    let pam = Pam::asking_twice();
+    let mut bus = Bus::new(pam.options());
+    let id = bus.begin();
+    wrong_then_asked(&mut bus, &id);
+    for _ in 0..4 {
+        let other = bus.begin();
+        bus.asked(&other);
+    }
+    assert_eq!(bus.fails(&id)["reason"], "replaced by a newer conversation");
+    wait_for("the attempt to be recorded", || pam.recorded());
+}
+
+#[test]
+fn stopping_the_service_records_the_first_answer() {
+    let pam = Pam::asking_twice();
+    let mut bus = Bus::new(pam.options());
+    let id = bus.begin();
+    wrong_then_asked(&mut bus, &id);
+    let Main {
+        mut broker,
+        services,
+        ..
+    } = bus.main;
+    assert!(services.shutdown(&mut broker, Duration::from_secs(5)));
+    assert!(pam.recorded());
+}
+
+/// The daemon's end closing altogether, once while the helper waits for the second answer and once
+/// before it even writes the question, which must not end it with SIGPIPE.
+#[test]
+fn a_vanished_daemon_after_an_answer_records_it() {
+    for wait in [true, false] {
+        let pam = Pam::asking_twice();
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let mut helper = Launcher {
+                test: Some(pam.helper()),
+            }
+            .spawn()
+            .unwrap();
+            let Ok(ChildFrame::Prompt(first)) = helper.frame().await else {
+                panic!("no question")
+            };
+            let text = Some(Secret::from_bytes(WRONG.as_bytes()).unwrap());
+            let answer = ResponseFrame { id: first.id, text };
+            helper.answer(answer).await.unwrap();
+            if wait {
+                assert!(matches!(helper.frame().await, Ok(ChildFrame::Prompt(_))));
+            }
+            helper.close_socket();
+            helper.exited().await;
+        });
+        assert!(pam.recorded(), "waiting: {wait}");
+    }
+}
+
+#[test]
+fn an_empty_answer_never_reaches_pam() {
+    let pam = Pam::asking();
+    let mut bus = Bus::new(pam.options());
+    let id = bus.begin();
+    let prompt = bus.asked(&id);
+    for payload in [
+        json!({ "conversation_id": id, "prompt_id": prompt, "response": "" }),
+        json!({ "conversation_id": id, "prompt_id": prompt, "response": null }),
+        json!({ "conversation_id": id, "prompt_id": prompt }),
+    ] {
+        let reply = bus.call("auth.respond", payload);
+        assert_eq!(reply, json!({ "ok": false, "error": "empty response" }));
+    }
+    bus.idle(Duration::from_millis(200));
+    assert!(bus.main.events("auth.result", &id).is_empty());
+    assert!(!pam.recorded());
+    // The prompt is still open.
+    assert_eq!(bus.respond(&id, prompt, RIGHT)["ok"], true);
+    assert_eq!(bus.result(&id)["ok"], true);
 }
 
 /// The daemon's end closing must not look like a wrong answer to PAM.

@@ -203,6 +203,19 @@ async fn connection(token: u64, stream: UnixStream, events: Sender<SocketEvent>)
     let _ = events.send(SocketEvent(Event::Closed { token }));
 }
 
+/// What was read and not handled yet. Wiped as it is consumed, and here for whatever is left when
+/// the connection ends in any way, because a line may carry a password.
+///
+/// The initial capacity keeps an ordinary line from being copied by a reallocation, which would
+/// leave its old bytes behind.
+struct Input(Vec<u8>);
+
+impl Drop for Input {
+    fn drop(&mut self) {
+        wipe_bytes(&mut self.0);
+    }
+}
+
 async fn talk(
     token: u64,
     stream: &UnixStream,
@@ -210,9 +223,7 @@ async fn talk(
     mut outgoing: Outgoing,
     mut closed: oneshot::Receiver<()>,
 ) -> io::Result<()> {
-    // Wiped as it is consumed, because a line may carry a password. The capacity keeps an
-    // ordinary line from being copied by a reallocation, which would leave its old bytes behind.
-    let mut input = Vec::with_capacity(READ_CHUNK);
+    let mut input = Input(Vec::with_capacity(READ_CHUNK));
     // What is being written: one queued line at a time, plus any error replies for bad lines.
     let mut pending: VecDeque<u8> = VecDeque::new();
     let mut chunk = vec![0_u8; READ_CHUNK];
@@ -240,9 +251,9 @@ async fn talk(
                 match stream.try_read(&mut chunk) {
                     Ok(0) => return Ok(()),
                     Ok(n) => {
-                        input.extend_from_slice(&chunk[..n]);
+                        input.0.extend_from_slice(&chunk[..n]);
                         wipe_bytes(&mut chunk[..n]);
-                        take_lines(token, &mut input, events, &mut pending)?;
+                        take_lines(token, &mut input.0, events, &mut pending)?;
                     }
                     Err(err) if err.kind() == io::ErrorKind::WouldBlock => {}
                     Err(err) => return Err(err),
@@ -286,7 +297,7 @@ fn take_lines(
                 let id = serde_json::from_slice::<Value>(line)
                     .ok()
                     .and_then(|mut value| {
-                        let id = value.get("id")?.as_str().map(str::to_owned);
+                        let id = value.get("id").and_then(Value::as_str).map(str::to_owned);
                         wipe_value(&mut value);
                         id
                     });

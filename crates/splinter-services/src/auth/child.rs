@@ -35,8 +35,20 @@
 //! # `pam_faillock`
 //!
 //! `pam_faillock` records a failure when the stack gets to its `authfail` line, also when the
-//! conversation function returned an error. So an abandoned prompt must not make it back to PAM:
-//! when the socket closes, the helper exits on the spot (see [`Channel::ask`]) and nothing is recorded.
+//! conversation function returned an error. What an abandoned prompt does depends on whether PAM
+//! was given an answer before:
+//!
+//! - **No answer yet:** it must not make it back to PAM. The helper exits on the spot when the
+//!   socket closes, and nothing is recorded.
+//! - **An answer was given:** it may have been wrong without `authfail` having been reached, because
+//!   the next module asks first (`pam_systemd_home` asks several times before `pam_unix` gets its turn). This
+//!   question and every later one fail with `PAM_CONV_ERR`, so the stack runs to its end and records
+//!   the attempt. After a right first answer that is a recorded failure too, as when a login is
+//!   abandoned at its second factor.
+//!
+//! This relies on the daemon leaving the helper alive. If the daemon itself is killed, the kernel kills
+//! the helper with it, and an answer whose stack was not finished goes unrecorded. Someone
+//! who can kill the daemon runs as the user already and doesn't need the lock screen to guess.
 //!
 //! # Testing without touching an account
 //!
@@ -47,7 +59,7 @@
 //! variable, setting or message that makes a real build use another configuration.
 
 use std::ffi::{CStr, CString, OsStr, OsString, c_char, c_int, c_void};
-use std::io::{self, Read, Write};
+use std::io::{self, Read};
 use std::mem::MaybeUninit;
 use std::os::fd::{AsFd, AsRawFd, OwnedFd};
 use std::os::unix::net::UnixStream as StdStream;
@@ -276,6 +288,13 @@ impl Helper {
         Ok(())
     }
 
+    /// Closes the sending half: no answer will come any more. The helper still reads what was sent
+    /// before. See "pam_faillock" in the [module docs](self) for what it does then.
+    pub fn hang_up(&self) {
+        // Fails only if the helper is gone.
+        let _ = rustix::net::shutdown(&self.stream, rustix::net::Shutdown::Write);
+    }
+
     /// Waits for the process to end by itself.
     pub async fn exited(&mut self) {
         let _ = self.child.wait().await;
@@ -359,6 +378,10 @@ struct Channel {
     stream: StdStream,
     answers: ResponseDecoder,
     next_id: u32,
+    /// PAM was given an answer to a question, so its stack has to run to the end.
+    answered: bool,
+    /// The daemon hung up.
+    gone: bool,
 }
 
 impl Channel {
@@ -378,36 +401,56 @@ impl Channel {
         if unsafe { libc::dup2(null.as_raw_fd(), 0) } == -1 {
             return Err(io::Error::last_os_error());
         }
-        // Rust ignores SIGPIPE at startup, and modules' children would inherit that. By default
-        // it ends the helper when the daemon is gone, which is what should happen.
+        // Rust ignores SIGPIPE at startup, and modules' children would inherit that. The helper's
+        // own writes don't raise it, see `send`.
         // SAFETY: no handler is installed.
         unsafe { libc::signal(libc::SIGPIPE, libc::SIG_DFL) };
         Ok(Self {
             stream: StdStream::from(socket),
             answers: ResponseDecoder::new(),
             next_id: 0,
+            answered: false,
+            gone: false,
         })
     }
 
     /// Shows a message and waits for its answer. Every message gets one, an empty one for those
-    /// that don't ask.
+    /// that don't ask. `None` once the daemon hung up.
     ///
-    /// Without a daemon to answer this doesn't return: an error would go back to PAM, and
-    /// `pam_faillock` would count it as a failed attempt.
-    fn ask(&mut self, style: AuthPromptStyle, message: String) -> ResponseFrame {
+    /// If it hangs up before PAM was given any answer, this doesn't return: see "pam_faillock" in
+    /// the [module docs](self).
+    fn ask(&mut self, style: AuthPromptStyle, message: String) -> Option<ResponseFrame> {
+        if self.gone {
+            return None;
+        }
         let id = self.next_id;
         self.next_id += 1;
         let frame = PromptFrame { style, id, message };
-        let Ok(bytes) = encode_prompt(&frame) else {
-            exit(1)
-        };
-        if self.stream.write_all(&bytes).is_err() {
-            exit(1);
+        let answer = encode_prompt(&frame)
+            .ok()
+            .filter(|bytes| self.send(bytes).is_ok())
+            .and_then(|_| self.receive())
+            .filter(|answer| answer.id == id);
+        if answer.is_none() {
+            if !self.answered {
+                exit(1);
+            }
+            self.gone = true;
         }
-        match self.receive() {
-            Some(answer) if answer.id == id => answer,
-            _ => exit(1),
+        answer
+    }
+
+    /// Writes all of `bytes`. Without SIGPIPE, whose default action would end the helper before the
+    /// stack is through and before `pam_end` wiped the password.
+    fn send(&self, mut bytes: &[u8]) -> io::Result<()> {
+        while !bytes.is_empty() {
+            match rustix::net::send(&self.stream, bytes, rustix::net::SendFlags::NOSIGNAL) {
+                Ok(sent) => bytes = &bytes[sent..],
+                Err(rustix::io::Errno::INTR) => {}
+                Err(err) => return Err(err.into()),
+            }
         }
+        Ok(())
     }
 
     fn receive(&mut self) -> Option<ResponseFrame> {
@@ -485,16 +528,19 @@ unsafe fn start(
 ///
 /// No PAM session is opened: the one from the login is still there.
 fn authenticate(mut channel: Channel, user: &CStr) -> io::Result<()> {
+    // Every use of the channel from here on goes through this one pointer: PAM calls `converse` with
+    // it, and in between it is reborrowed for a moment. `channel` itself isn't touched again.
+    let channel: *mut Channel = &raw mut channel;
     let conversation = pam_conv {
         conv: Some(converse),
-        appdata_ptr: ptr::from_mut(&mut channel).cast(),
+        appdata_ptr: channel.cast(),
     };
     let mut handle = ptr::null_mut();
-    // SAFETY: `conversation` and `channel` live until after `pam_end`. From here on the channel is
-    // used through `conversation` while a PAM call runs, and directly in between.
+    // SAFETY: `conversation` and the channel live until after `pam_end`, at the end of this function.
     let mut status = unsafe { start(user, &conversation, &mut handle) }?;
     if handle.is_null() {
-        return send_result(&mut channel, pam_sys::PAM_SYSTEM_ERR, None);
+        // SAFETY: the pointer is valid and nobody else uses it now.
+        return send_result(unsafe { &*channel }, pam_sys::PAM_SYSTEM_ERR, None);
     }
     // SAFETY: the handle is valid until `pam_end`, which is the last to use it.
     unsafe {
@@ -510,14 +556,16 @@ fn authenticate(mut channel: Channel, user: &CStr) -> io::Result<()> {
         let reason = pam_sys::pam_strerror(handle, status);
         let reason =
             (!reason.is_null()).then(|| CStr::from_ptr(reason).to_string_lossy().into_owned());
-        let sent = send_result(&mut channel, status, reason);
+        // Before `pam_end`, whose cleanup is up to the modules and may take its time. No PAM call
+        // is running, so the reborrow is the only one. Fails if nobody waits for the result.
+        let sent = send_result(&*channel, status, reason);
         // Wipes PAM's own copies of the password.
         pam_sys::pam_end(handle, status);
         sent
     }
 }
 
-fn send_result(channel: &mut Channel, pam_status: c_int, reason: Option<String>) -> io::Result<()> {
+fn send_result(channel: &Channel, pam_status: c_int, reason: Option<String>) -> io::Result<()> {
     let ok = pam_status == pam_sys::PAM_SUCCESS;
     let frame = ResultFrame {
         ok,
@@ -527,7 +575,7 @@ fn send_result(channel: &mut Channel, pam_status: c_int, reason: Option<String>)
             .map(|reason| shortened(reason, MAX_RESULT_MESSAGE)),
     };
     let bytes = encode_result(&frame).map_err(io::Error::other)?;
-    channel.stream.write_all(&bytes)
+    channel.send(&bytes)
 }
 
 /// `text` cut to at most `max` bytes, at a character boundary.
@@ -562,6 +610,7 @@ unsafe extern "C" fn converse(
     let Some(mut replies) = Replies::new(count) else {
         return pam_sys::PAM_BUF_ERR;
     };
+    let mut asked = false;
     for (index, &message) in messages.iter().enumerate() {
         if message.is_null() {
             return pam_sys::PAM_CONV_ERR;
@@ -585,13 +634,20 @@ unsafe extern "C" fn converse(
                 .into_owned()
         };
         let answer = channel.ask(style, shortened(text, MAX_PROMPT_MESSAGE));
+        // A message that asks nothing can go unseen.
         if asks {
+            let Some(answer) = answer else {
+                return pam_sys::PAM_CONV_ERR;
+            };
+            asked = true;
             let text = answer.text.as_ref().map_or(&[][..], |text| text.expose());
             if !replies.set(index, text) {
                 return pam_sys::PAM_BUF_ERR;
             }
         }
     }
+    // Only now does PAM get to judge them.
+    channel.answered |= asked;
     // SAFETY: `responses` is where PAM wants the array, which it frees.
     unsafe { *responses = replies.into_raw() };
     pam_sys::PAM_SUCCESS

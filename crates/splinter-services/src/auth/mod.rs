@@ -13,7 +13,10 @@
 //! `ok` is true only after the helper said so in a frame, never because of an exit code. If the
 //! helper can't be started, `auth.begin` says so and there is no conversation.
 //!
-//! An empty answer counts as an attempt for PAM, so a page shouldn't send one.
+//! PAM would count an empty answer as a failed attempt, and three of those lock the account for
+//! a while. So `auth.respond` refuses an empty or missing answer to an `echo_off` prompt, and the
+//! prompt stays open. This rules out a module that uses a hidden prompt as "press Enter to go on":
+//! such a conversation can only be cancelled. `echo_on` prompts take empty answers.
 //!
 //! # Who is authenticated, and how
 //!
@@ -24,9 +27,11 @@
 //! # Ending early
 //!
 //! `auth.cancel` publishes the result at once and then deals with the helper. While PAM waits for an
-//! answer, it is killed, and `pam_faillock` records nothing. If an answer was already sent, the
-//! helper gets up to ten seconds to finish: its verdict is ignored, but a wrong
-//! password still counts. Otherwise cancelling right after each guess would get around the limit.
+//! answer, it is killed, and `pam_faillock` records nothing. If any answer was sent before, the
+//! helper gets up to ten seconds to finish without us, and further questions fail: its
+//! verdict is ignored, but a wrong password still counts. Otherwise cancelling after each guess, or at
+//! the next question, would get around the limit. The same goes for conversations that time out or are
+//! replaced, and, for a shorter time, when the service stops.
 //!
 //! PAM sleeps after a wrong password. That happens in the helper, so only the result is late.
 //!
@@ -49,8 +54,15 @@
 //! only this module can make one. Clients can't publish `auth.result` today either, but that is a
 //! property of the whole bus and could get lost.
 //!
-//! The lock must take only a value that [`began`](Authenticated::began) after it locked, and use
-//! it once.
+//! The lock must act on an [`Authenticated`] the moment it arrives or drop it. It must never keep one for
+//! a later `session.unlock`: that would turn an old success into a key. It takes only a value that
+//! [`began`](Authenticated::began) after it locked, and uses it once.
+//!
+//! # If the service fails
+//!
+//! A panic in one conversation ends that one with a result. If the whole service fails, it starts
+//! again without its conversations, and those get no `auth.result`. A page must therefore treat the reply
+//! `unknown conversation` as the end of its conversation, and begin again.
 //!
 //! # Secrets
 //!
@@ -99,8 +111,9 @@ const CANCEL: &str = "auth.cancel";
 /// Helpers that may exist at once, including those that finish after their conversation ended.
 const MAX_HELPERS: usize = 2 * MAX_CONVERSATIONS;
 
-/// How long a helper gets to exit after its result.
-const EXIT_GRACE: Duration = Duration::from_secs(2);
+/// How long helpers get to finish with an answer when the service stops. Services have a second in
+/// all.
+const STOP_GRACE: Duration = Duration::from_millis(700);
 
 /// PAM accepted the current user. Proof for the session lock; see the [module docs](self).
 #[derive(Debug)]
@@ -127,7 +140,7 @@ struct Options {
     launcher: Launcher,
     /// How long nothing may happen in a conversation.
     idle: Duration,
-    /// How long a helper may go on with an answer after its conversation was ended.
+    /// How long a helper may go on after its conversation ended, if it was given an answer.
     linger: Duration,
 }
 
@@ -170,8 +183,8 @@ struct Running {
     began: std::time::Instant,
     /// To the task that owns the helper. Dropping it tells the task that the conversation is over.
     answers: UnboundedSender<ResponseFrame>,
-    /// Since when a prompt has been open.
-    waiting: Option<Instant>,
+    /// The open prompt's style, and since when it has been open.
+    waiting: Option<(Instant, AuthPromptStyle)>,
 }
 
 struct State {
@@ -189,7 +202,7 @@ impl State {
             None => {}
             Some(Output::Prompt(prompt)) => {
                 if let Some(running) = self.running.borrow_mut().get_mut(&prompt.conversation_id) {
-                    running.waiting = Some(Instant::now());
+                    running.waiting = Some((Instant::now(), prompt.style));
                 }
                 self.ctx.publish(PROMPT, &prompt);
             }
@@ -221,7 +234,7 @@ impl State {
             let running = self.running.borrow();
             let waiting = running
                 .iter()
-                .filter_map(|(id, running)| Some((running.waiting?, id)));
+                .filter_map(|(id, running)| Some((running.waiting?.0, id)));
             waiting.min().map(|(_, id)| id.clone())
         };
         if let Some(id) = oldest {
@@ -240,6 +253,14 @@ impl State {
             return Err("response is too long");
         }
         let id = args.conversation_id.as_str();
+        let hidden = {
+            let running = self.running.borrow();
+            let open = running.get(id).and_then(|running| running.waiting);
+            open.is_some_and(|(_, style)| style == AuthPromptStyle::EchoOff)
+        };
+        if hidden && text.as_ref().is_none_or(Secret::is_empty) {
+            return Err("empty response");
+        }
         self.conversations
             .borrow_mut()
             .on_response(id, args.prompt_id)
@@ -285,7 +306,7 @@ async fn run(
                     RESPOND => respond(&state, command),
                     _ => cancel(&state, command),
                 },
-                None => return Ok(()),
+                None => break,
             },
             Some(done) = helpers.join_next_with_id(), if !helpers.is_empty() => {
                 let task = match done {
@@ -303,6 +324,13 @@ async fn run(
             }
         }
     }
+    // Ends every conversation. The helpers that were given an answer get to record it.
+    state.running.borrow_mut().clear();
+    let _ = timeout(STOP_GRACE, async {
+        while helpers.join_next().await.is_some() {}
+    })
+    .await;
+    Ok(())
 }
 
 /// Why `args` ask for something other than the current user and the one service.
@@ -424,17 +452,6 @@ fn wants_answer(style: AuthPromptStyle) -> bool {
     matches!(style, AuthPromptStyle::EchoOff | AuthPromptStyle::EchoOn)
 }
 
-/// What the helper was doing when its conversation ended.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Doing {
-    /// Waiting for an answer, or not asked anything yet.
-    Waiting,
-    /// Working on an answer the user gave.
-    Judging,
-    /// It gave its result.
-    Finished,
-}
-
 /// Owns one helper from its start to its end.
 async fn attend(
     state: Rc<State>,
@@ -442,7 +459,8 @@ async fn attend(
     mut helper: Helper,
     mut answers: UnboundedReceiver<ResponseFrame>,
 ) {
-    let mut doing = Doing::Waiting;
+    // Whether PAM was given an answer, or is done.
+    let mut engaged = false;
     let mut deadline = Instant::now() + state.options.idle;
     loop {
         let output = tokio::select! {
@@ -450,7 +468,7 @@ async fn attend(
             biased;
             answer = answers.recv() => match answer {
                 Some(frame) => {
-                    doing = Doing::Judging;
+                    engaged = true;
                     match helper.answer(frame).await {
                         Ok(()) => None,
                         Err(_) => state.conversations.borrow_mut().on_child_gone(&id),
@@ -459,7 +477,7 @@ async fn attend(
                 None => break,
             },
             frame = helper.frame() => match frame {
-                Ok(frame) => on_frame(&state, &id, &mut helper, frame, &mut doing).await,
+                Ok(frame) => on_frame(&state, &id, &mut helper, frame, &mut engaged).await,
                 Err(Lost::Gone) => state.conversations.borrow_mut().on_child_gone(&id),
                 Err(Lost::Protocol(err)) => {
                     tracing::warn!("conversation {id}: bad frame from the helper: {err}");
@@ -471,15 +489,10 @@ async fn attend(
         state.publish(output);
         deadline = Instant::now() + state.options.idle;
     }
-    match doing {
-        Doing::Waiting => {}
-        Doing::Judging => {
-            // Runs out only for a module that hangs.
-            let _ = timeout(state.options.linger, finish_judging(&mut helper)).await;
-        }
-        Doing::Finished => {
-            let _ = timeout(EXIT_GRACE, helper.exited()).await;
-        }
+    if engaged {
+        // Runs out only for a module that hangs.
+        helper.hang_up();
+        let _ = timeout(state.options.linger, helper.exited()).await;
     }
     helper.kill().await;
 }
@@ -490,13 +503,9 @@ async fn on_frame(
     id: &str,
     helper: &mut Helper,
     frame: ChildFrame,
-    doing: &mut Doing,
+    engaged: &mut bool,
 ) -> Option<Output> {
-    match &frame {
-        ChildFrame::Prompt(prompt) if wants_answer(prompt.style) => *doing = Doing::Waiting,
-        ChildFrame::Prompt(_) => {}
-        ChildFrame::Result(_) => *doing = Doing::Finished,
-    }
+    *engaged |= matches!(frame, ChildFrame::Result(_));
     let output = state.conversations.borrow_mut().on_frame(id, frame);
     let Some(Output::Prompt(prompt)) = &output else {
         return output;
@@ -520,20 +529,5 @@ fn acknowledgement(prompt_id: u32) -> ResponseFrame {
     ResponseFrame {
         id: prompt_id,
         text: None,
-    }
-}
-
-/// Lets PAM get through an answer nobody waits for any more, until it asks again or is done.
-async fn finish_judging(helper: &mut Helper) {
-    loop {
-        match helper.frame().await {
-            Ok(ChildFrame::Prompt(prompt)) if !wants_answer(prompt.style) => {
-                if helper.answer(acknowledgement(prompt.id)).await.is_err() {
-                    return;
-                }
-            }
-            Ok(ChildFrame::Result(_)) => return helper.exited().await,
-            Ok(ChildFrame::Prompt(_)) | Err(_) => return,
-        }
     }
 }
