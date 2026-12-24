@@ -40,8 +40,8 @@ Files:
 ## Acceptance Criteria
 
 - [ ] Bar and dashboard run on live data on desktop and laptop
-- [ ] ≤ 230 MB PSS with 2 monitors on Vello CPU
-- [ ] Idle wakeups near zero, compared with the spike
+- [x] ≤ 230 MB PSS with 2 monitors on Vello CPU
+- [x] Idle wakeups near zero, compared with the spike
 - [ ] Restarting Hyprland, PipeWire and `bluetoothd` recovers
 
 ## References
@@ -58,6 +58,17 @@ Files:
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-24 04:12 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T04:12:04.162Z kind=comment -->
+
+Laptop part done by Claude on Yago's live session with Yago's go-ahead, 2026-12-24 (726e4cc, metrics/runs/laptop/w1/summary.md): 93.6 MiB PSS against 230 MB, 0.62 wakeups/s against 2.17 in wave 0, PipeWire restart recovers.
+Left for Yago:
+1. Run the bar and dashboard on the desktop: `splinter-shell .` in svelte-shell after `bun run build:splinter`.
+2. With the shell running, `sudo systemctl restart bluetooth`: the Bluetooth icon should go and come back.
+3. Restart Hyprland. The shell is a Wayland client, so it ends with the compositor; check that it starts and works again after login.
+4. Real hardware: plug and unplug the charger, brightness keys, connect a Bluetooth device, a USB Wi-Fi adapter, a real tray app, notifications with noctalia stopped, and real clicks on the bar and dashboard.
 
 ### History
 
