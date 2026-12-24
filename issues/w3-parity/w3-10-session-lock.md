@@ -55,12 +55,132 @@ Owns: `session.state`, `session.lock`, `session.unlock`
 
 ## Acceptance Criteria
 
-- [ ] `session.unlock` is refused unless `auth.result { ok: true }` arrived for this lock's conversation
-- [ ] A monitor plugged in while locked gets a lock surface
-- [ ] If the process dies, the compositor keeps the session locked
-- [ ] The unlock rule is a pure, tested function
-- [ ] `cargo build && cargo test -p splinter-ui lock::` passes
+- [x] `session.unlock` is refused unless `auth.result { ok: true }` arrived for this lock's conversation
+- [x] A monitor plugged in while locked gets a lock surface
+- [x] If the process dies, the compositor keeps the session locked
+- [x] The unlock rule is a pure, tested function
+- [x] `cargo build && cargo test -p splinter-ui lock::` passes
 - [ ] Yago has run it on a live session
+
+## Steps for Yago
+
+Merged on 2026-12-24 after a security review. Do the W3-09 check first: it proves the password part without a lock. This one can only be done by you.
+
+**What you need:** about 20 minutes and no unsaved work. The code is merged; build master. Don't edit `shell.toml` during the test. Type your password only where a step says so.
+
+**1. In the graphical session**
+
+Noctalia locks after 600 s, turns the screen off after 660 s and suspends after 1200 s. Time on tty3 counts as idle, so turn all three off:
+```sh
+cp ~/.config/noctalia/config.toml ~/noctalia-config.before
+# In ~/.config/noctalia/config.toml set enabled = false in these three tables:
+#   [idle.behavior.lock]  [idle.behavior.screen-off]  [idle.behavior.lock-and-suspend]
+noctalia msg config-reload
+noctalia msg config-get idle.behavior.lock.enabled               # false
+noctalia msg config-get idle.behavior.screen-off.enabled         # false
+noctalia msg config-get idle.behavior.lock-and-suspend.enabled   # false
+cd ~/Projects/personal/incubating/caelestia-zig/splinter && cargo build
+```
+Stop if one of them isn't `false`.
+
+**2. Log in on both TTYs before anything is locked**
+- Ctrl+Alt+F4: log in and get a root shell. Keep `faillock --user yago --reset` ready there.
+- Ctrl+Alt+F3: log in as yourself. All commands below run here.
+```sh
+B=~/Projects/personal/incubating/caelestia-zig/splinter/target/debug/splinter-shell
+D=~/Projects/personal/incubating/caelestia-zig/briefings/lock-manual
+ctl()     { "$B" ctl --app-id splinter-lock-test "$@"; }
+start()   { hyprctl -i 0 eval "hl.exec_cmd(\"$B $D > $HOME/lock-test.log 2>&1\")"; sleep 3; ctl get session.state; }
+pid()     { pgrep -f "^$B $D"; }
+restore() { hyprctl -i 0 eval "hl.config({ misc = { allow_session_lock_restore = $1 } })"; hyprctl -i 0 getoption misc:allow_session_lock_restore; }
+loginctl list-sessions      # note the id of the graphical session, the one on tty1
+faillock --user yago        # no failures listed
+```
+
+**3. Rehearse with nothing locked**
+```sh
+hyprctl -i 0 locked         # false
+restore true                # bool: true
+restore false               # bool: false
+start                       # {"locked":false}
+pid                         # exactly one number
+```
+If anything differs, stop here.
+
+**4. First proof: getting out without a password**
+```sh
+ctl cmd session.lock        # ok: true, after about 5 s
+hyprctl -i 0 locked         # true
+```
+Look at the graphical session (Ctrl+Alt+F1): the lock page is there. **Type nothing.** Back on tty3:
+```sh
+kill -9 $(pid)
+hyprctl -i 0 locked         # still true: a dead shell doesn't unlock
+hyprctl -i 0 eval 'hl.clear_crashed_lockscreen()'
+hyprctl -i 0 locked         # false
+```
+Check that the desktop is back. If it isn't, go to "If you are stuck" and don't continue the test.
+
+*If `session.lock` says "no reply":* run `hyprctl -i 0 locked` and `ctl get session.state`. If both say true, it is locked; go on. If only the first does, wait 5 s and look again. If it stays that way, `kill -9 $(pid)` and clear the lock as above.
+
+**5. Second proof: a new shell takes over the lock**
+```sh
+start
+ctl cmd session.lock        # ok: true
+kill -9 $(pid)
+hyprctl -i 0 locked         # true
+restore true
+start                       # {"locked":false} is right here: it doesn't hold the lock yet
+ctl cmd session.lock        # ok: true
+restore false               # at once; must say bool: false
+ctl get session.state       # {"locked":true}
+```
+While restore is on, any of your programs could take the lock over, so keep that part short.
+
+**6. One wrong password**
+
+On the graphical session the page says "Locked. Type your password, then Enter." Type one wrong password and Enter. **Wait for "Wrong."**; keys are ignored until then. On tty3, `faillock --user yago` shows one failure.
+
+**7. The right password**
+
+Type it and press Enter. The desktop comes back. On tty3:
+```sh
+hyprctl -i 0 locked         # false
+ctl get session.state       # {"locked":false}
+faillock --user yago        # empty again
+```
+If it says "Wrong." or "Accepted, but still locked", **don't try a third time**. Run the faillock reset on tty4, then get out as in step 4.
+
+**8. Optional: a second monitor**
+
+`ctl cmd session.lock`, plug the monitor in, check that it shows the lock page, then unlock with the password.
+
+**9. Clean up, unlocked**
+```sh
+hyprctl -i 0 locked         # must be false
+kill $(pid)
+restore false               # bool: false
+faillock --user yago        # empty
+rm ~/lock-test.log
+```
+In the graphical session, set the three `enabled` values back to `true`. Then:
+```sh
+diff ~/noctalia-config.before ~/.config/noctalia/config.toml && rm ~/noctalia-config.before
+noctalia msg config-reload
+noctalia msg config-get idle.behavior.lock.enabled               # true
+noctalia msg config-get idle.behavior.screen-off.enabled         # true
+noctalia msg config-get idle.behavior.lock-and-suspend.enabled   # true
+```
+Log out on tty3 and tty4.
+
+**If you are stuck, in this order**
+1. On the lock page press Escape, wait for "Type your password", and try again. Never more than two wrong tries in total; reset faillock on tty4 first.
+2. On tty3: `ctl reload`. This helps only if the page shows an error.
+3. `kill -9 $(pid)`, then the takeover from step 5, ending with `restore false`.
+4. `kill -9 $(pid)`, then `hyprctl -i 0 eval 'hl.clear_crashed_lockscreen()'`. This unlocks without a password.
+5. Last: `loginctl terminate-session ID` with the id from step 2. Everything open in that session is lost.
+
+Then tick the last box and run `./task close w3-10-session-lock --commit 8d9e9c5`.
 
 ## References
 
@@ -89,6 +209,12 @@ Yago, 2026-12-24: nested Hyprland is approved for lock tests, on these terms: on
 <!-- docket:note id=note-2026-12-24T19:44:29.468Z kind=comment -->
 
 From the W3-09 security review, binding for this task. (1) Test setup: a real build always uses the PAM service 'login' and the private directory exists only in splinter-services' own unit tests. So the nested test shell must run in a mount namespace with a private /etc/pam.d (pam_permit/pam_deny only) bound over the real one, for example bwrap --dev-bind / / --ro-bind DIR /etc/pam.d ... The wrapper must check, from inside, that /etc/pam.d/login is the private file before it sends any auth.begin, as well as the WAYLAND_DISPLAY check before session.lock. No switch in the binary. (2) Unlock only on an Authenticated value from auth::service_reporting (private channel), never on the auth.result event; began() must be after the lock engaged; use it once and act at once: never keep it waiting for a later session.unlock. (3) crates/splinter/src/run.rs registers auth::service() today: switch it to service_reporting; the file is outside this issue's list but allowed.
+
+#### 2026-12-24 22:00 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T22:00:00.234Z kind=comment -->
+
+Merged after an opus security review (merge after fixes; the fixes were checked by the coordinator). Unlocks only on Authenticated from the private channel; session.unlock while locked is always refused; every way out of the process leaves the session locked (SIGTERM, SIGINT and SIGKILL live in a nested Hyprland; panic by reasoning). Never run on the real session. Known limits: with misc.allow_session_lock_restore on, any client can take a live lock over and session.state then stays wrong until restart (keep it off except during recovery); SDK commands time out after 5 s while ctl waits 10 s for session.lock; the bus stays usable for the same user while locked. Test tools: briefings/hyprland-sandbox and briefings/lock-manual. Evidence: full workspace tests green on the merged tree, lock tests 10/10. Commits 8d9e9c5, f842453.
 
 ### History
 
