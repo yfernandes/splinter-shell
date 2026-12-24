@@ -65,6 +65,12 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-24 22:34 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-24T22:34:56.431Z kind=comment -->
+
+Built on branch w4-02-npm-package-contents (06994b6), not merged yet: merged together with W4-04 once W3-32 is done, because svelte-shell then needs splinter's packages built (bun run build). Exports point at dist/; the repo itself reads src/ through the splinter-source condition. bun run test:pack proves it against packed tarballs. Open: Yago's licence decision (MIT recommended).
+
 ### History
 
 - 2026-12-17T02:54:07.189Z — task created by human
