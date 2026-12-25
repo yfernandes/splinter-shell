@@ -1,11 +1,11 @@
 ---
 id: w3-37-svelte-shell-volume-and-brightness-overlay-on-live-data
 title: W3-37 Svelte-shell volume and brightness overlay on live data
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c2, live-session]
 created_at: 2026-12-25
 closed_at: null
@@ -72,5 +72,8 @@ Files:
 
 - 2026-12-25T03:06:41.460Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-25T03:06:41.460Z -->
+
+- 2026-12-25T03:06:41.855Z — claude claimed task
+<!-- docket:event id=claim-2026-12-25T03:06:41.855Z -->
 
 <!-- docket:task-log:end -->
