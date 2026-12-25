@@ -44,11 +44,26 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] The setting exists, is documented and is off by default
-- [ ] Off: one click on the bin removes the pairing
-- [ ] On: the first click asks, and the pairing is removed only after confirming; it can be cancelled
-- [ ] `cd ../svelte-shell && bun run check && bun run build` passes
+- [x] The setting exists, is documented and is off by default
+- [x] Off: one click on the bin removes the pairing
+- [x] On: the first click asks, and the pairing is removed only after confirming; it can be cancelled
+- [x] `cd ../svelte-shell && bun run check && bun run build` passes
 - [ ] Checked on a live session
+
+## Steps for Yago
+
+About 2 minutes. Claude tested it in the sandbox against a mock BlueZ, not on your adapter.
+
+1. `mkdir -p ~/.config/caelestia`, then add to `~/.config/caelestia/config.toml`:
+   ```toml
+   [settings.bluetooth]
+   confirm_forget = true
+   ```
+2. Build and start svelte-shell (`bun run build:splinter`, then `../splinter/target/debug/splinter-shell .` in `svelte-shell/`) and click the Bluetooth icon.
+3. Click the bin of a device: "Remove" and "Cancel" appear on that row. Cancel puts the row back. Remove unpairs it, so use a device you can pair again.
+4. Without the setting, one click removes the pairing, as before.
+
+Then tick the last box and run `./task close w3-36-optional-confirmation-before-removing-a-bluetooth-pairing --commit 7d12c2d`.
 
 ## Notes
 
@@ -71,6 +86,12 @@ Proposal, waiting for Yago's OK: keep svelte-shell's user settings in Splinter's
 <!-- docket:note id=note-2026-12-25T03:06:41.367Z kind=comment -->
 
 Going ahead with the proposal on 2026-12-25: it was the recommended answer in the session briefing, and Yago told Claude to continue alone overnight. Yago did not answer the question itself, so this is easy to revisit: only the reader and the popout use it.
+
+#### 2026-12-25 03:15 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-25T03:15:35.627Z kind=comment -->
+
+Merged in svelte-shell (7d12c2d). Settings live in [settings], read by src/lib/settings.ts with defaults for missing or wrong values. Sandbox with the mock BlueZ and real clicks: off, one click removes; on, the first click asks, Cancel and another row's bin put the row back, Remove removes. Cancel sits where the bin was, so a double click doesn't remove. Not tested: a reload with the popout open.
 
 ### History
 
