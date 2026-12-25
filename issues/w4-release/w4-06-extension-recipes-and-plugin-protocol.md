@@ -1,7 +1,7 @@
 ---
 id: w4-06-extension-recipes-and-plugin-protocol
 title: W4-06 Extension recipes and plugin protocol
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -128,5 +128,8 @@ SPP planning update (docs/plugins.md). Replace the zig-shell plugin protocol por
 
 - 2026-12-25T00:47:35.415Z — claude released task
 <!-- docket:event id=release-2026-12-25T00:47:35.415Z -->
+
+- 2026-12-25T00:47:35.473Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-25T00:47:35.473Z -->
 
 <!-- docket:task-log:end -->
