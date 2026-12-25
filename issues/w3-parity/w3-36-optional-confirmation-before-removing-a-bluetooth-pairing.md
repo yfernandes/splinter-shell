@@ -66,6 +66,12 @@ Files:
 
 Proposal, waiting for Yago's OK: keep svelte-shell's user settings in Splinter's existing [settings] table, no new mechanism. The default goes in svelte-shell's shell.toml ([settings.bluetooth] confirm_forget = false, with a comment); a user overrides it in ~/.config/caelestia/config.toml. Splinter merges the two, publishes config.settings and republishes it on reload (docs/config.md), so the popout reads it live. One small typed reader in svelte-shell with a default for missing or wrong values; the showcase uses the default. In the popout with the setting on: the first click turns the bin into Remove and Cancel on that row; it goes back when another row is clicked or the popout closes. Later settings, such as lock screen notification contents, would use the same table.
 
+#### 2026-12-25 03:06 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-25T03:06:41.367Z kind=comment -->
+
+Going ahead with the proposal on 2026-12-25: it was the recommended answer in the session briefing, and Yago told Claude to continue alone overnight. Yago did not answer the question itself, so this is easy to revisit: only the reader and the popout use it.
+
 ### History
 
 - 2026-12-24T18:02:32.943Z — task created by human
