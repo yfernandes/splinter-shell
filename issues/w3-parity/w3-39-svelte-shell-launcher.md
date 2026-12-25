@@ -1,7 +1,7 @@
 ---
 id: w3-39-svelte-shell-launcher
 title: W3-39 Svelte-shell launcher
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -100,5 +100,8 @@ Merged in svelte-shell (bfd1a5e). Sandbox with 11 made-up desktop entries, real 
 
 - 2026-12-25T03:25:58.415Z — claude released task
 <!-- docket:event id=release-2026-12-25T03:25:58.415Z -->
+
+- 2026-12-25T03:25:58.470Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-25T03:25:58.470Z -->
 
 <!-- docket:task-log:end -->
