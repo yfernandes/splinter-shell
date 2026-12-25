@@ -1,11 +1,11 @@
 ---
 id: w4-06-extension-recipes-and-plugin-protocol
 title: W4-06 Extension recipes and plugin protocol
-status: in-progress
+status: open
 priority: P2
-owner: claude
-owner_type: agent
-agent_id: claude
+owner: human
+owner_type: human
+agent_id: null
 tags: [w4-release, c2, live-session, docs]
 created_at: 2026-12-17
 closed_at: null
@@ -45,10 +45,10 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] `SPLINTER_SOCKET`, `splinter-shell ctl` and `toml()` replace the old names throughout
-- [ ] Each recipe was run once, with the result noted in the issue
-- [ ] No mention of WebKit, YAML or `shell-ctl`
-- [ ] `cargo test -p splinter --test plugin_hello` passes
+- [x] `SPLINTER_SOCKET`, `splinter-shell ctl` and `toml()` replace the old names throughout
+- [x] Each recipe was run once, with the result noted in the issue
+- [x] No mention of WebKit, YAML or `shell-ctl`
+- [x] `cargo test -p splinter --test plugin_hello` passes
 - [ ] Yago has run it on a live session
 
 ## References
@@ -57,6 +57,49 @@ Files:
 
 
 ## Notes
+
+Recipe results (Claude, 2026-12-24, private nested Hyprland, not Yago's session):
+
+- Recipe 1, `lua/focus-mode.lua`: `ui.focus_mode` went `false` → `true` on workspace 9 and back.
+- Recipe 2, `load/`: `ext.load.average` published; a changed `interval` applied on reload without a restart.
+- Recipe 3, `notify/`: `{"ok":true}`, and the notification reached the shell's own service; a call
+  without `summary` gave `invalid_payload`. The Lua version ran on workspace 9.
+- Recipe 4, `lua/actions.lua` and `hyprland-binds.lua`: do not disturb toggled and the density cycled.
+- Not run: stepping the brightness by percent. It is described, not shown.
+- Left out: zig-shell's recipe for shipping `.d.ts` files with a plugin.
+
+The recipes exposed two bugs, fixed on the same branch:
+
+- Hyprland 0.57 gives named and special workspaces no `id`, which made the whole Hyprland service
+  reconnect forever. They now get a stable negative id made from the name (0d32cbc). Checked in the
+  nested Hyprland with `name:meeting` and `special:magic`; svelte-shell's bar was adapted too.
+- `hello.py` ignored later setting changes (81c5638).
+
+## Steps for Yago
+
+About two minutes. `<app_id>` is the app_id of the shell you run, `<repo>` the splinter checkout.
+
+1. Plugin. Add to `~/.config/<app_id>/config.toml`:
+
+   ```toml
+   [plugins.load]
+   package = "<repo>/docs/guide/extension-recipes/load"
+
+   [plugins.load.settings]
+   interval = 5
+   ```
+
+   Then `splinter-shell ctl reload` and `splinter-shell ctl get ext.load.average`: three numbers.
+2. Lua. If `~/.config/<app_id>/shell.lua` doesn't exist, copy `docs/guide/extension-recipes/lua/actions.lua`
+   there (otherwise append it). `splinter-shell ctl reload`, then
+   `splinter-shell ctl cmd ui.toggle '{"key":"dnd"}'` and `splinter-shell ctl get notifications.dnd`:
+   `enabled` is `true`. Toggle again to turn it off.
+3. Key bind. Copy the SUPER+F10 bind from `docs/guide/extension-recipes/hyprland-binds.lua` into
+   your Hyprland config and press it: `notifications.dnd` flips.
+4. Open your scratchpad or a named workspace, then `splinter-shell ctl get hyprland.workspaces`: it
+   is listed, with a negative id.
+
+Remove what you don't want to keep, then close the issue.
 
 ## Task Log
 
@@ -82,5 +125,8 @@ SPP planning update (docs/plugins.md). Replace the zig-shell plugin protocol por
 
 - 2026-12-25T00:20:53.004Z — claude claimed task
 <!-- docket:event id=claim-2026-12-25T00:20:53.004Z -->
+
+- 2026-12-25T00:47:35.415Z — claude released task
+<!-- docket:event id=release-2026-12-25T00:47:35.415Z -->
 
 <!-- docket:task-log:end -->

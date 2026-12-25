@@ -1835,7 +1835,7 @@
   lease_until: 2026-12-25T04:43:39.685Z
   released_at: 2026-12-25T00:20:52.820Z
 - task_id: w4-06-extension-recipes-and-plugin-protocol
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1845,4 +1845,4 @@
   base_commit: b3b77267ffa499355a31f179f8cd5b6b9f9971eb
   claimed_at: 2026-12-25T00:20:53.004Z
   lease_until: 2026-12-25T05:20:52.997Z
-  released_at: null
+  released_at: 2026-12-25T00:47:35.415Z
