@@ -1859,7 +1859,7 @@
   lease_until: 2026-12-25T08:06:41.848Z
   released_at: 2026-12-25T03:12:36.853Z
 - task_id: w3-36-optional-confirmation-before-removing-a-bluetooth-pairing
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1869,4 +1869,4 @@
   base_commit: 327ffcf049cb6780ae6a87b789c280dcd8aa30c0
   claimed_at: 2026-12-25T03:13:05.140Z
   lease_until: 2026-12-25T08:13:05.134Z
-  released_at: null
+  released_at: 2026-12-25T03:15:35.677Z

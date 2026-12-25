@@ -1,11 +1,11 @@
 ---
 id: w3-36-optional-confirmation-before-removing-a-bluetooth-pairing
 title: W3-36 Optional confirmation before removing a Bluetooth pairing
-status: in-progress
+status: open
 priority: P2
-owner: claude
-owner_type: agent
-agent_id: claude
+owner: human
+owner_type: human
+agent_id: null
 tags: [w3-parity]
 created_at: 2026-12-24
 closed_at: null
@@ -109,5 +109,8 @@ Merged in svelte-shell (7d12c2d). Settings live in [settings], read by src/lib/s
 
 - 2026-12-25T03:13:05.140Z — claude claimed task
 <!-- docket:event id=claim-2026-12-25T03:13:05.140Z -->
+
+- 2026-12-25T03:15:35.677Z — claude released task
+<!-- docket:event id=release-2026-12-25T03:15:35.677Z -->
 
 <!-- docket:task-log:end -->
