@@ -70,7 +70,7 @@ This runs a **second** greetd on tty8, so your real login manager and its config
 
 ### A few days of daily use
 
-Run svelte-shell on Splinter instead of zig-shell with the release build: `~/Projects/personal/incubating/caelestia-zig/splinter/target/release/splinter-shell ~/Projects/personal/incubating/caelestia-zig/svelte-shell`. Not ported yet: the launcher, the notification popups and centre, the greeter, and the Bluetooth confirmation (W3-36); the volume and brightness overlay (OSD) shows made-up values. So this step may have to wait: no task covers porting those parts. The lock screen exists, but no button or key opens it yet.
+Run svelte-shell on Splinter instead of zig-shell with the release build: `~/Projects/personal/incubating/caelestia-zig/splinter/target/release/splinter-shell ~/Projects/personal/incubating/caelestia-zig/svelte-shell`. The volume and brightness overlay, notifications, launcher and Bluetooth confirmation were added on 2026-12-25; do the short checks in W3-37, W3-38, W3-39 and W3-36 first. Turn noctalia's notifications off, since it keeps the notification name while it runs. Not ported: the greeter. svelte-shell has three more surfaces than when the memory gate passed, so measure memory again. The lock screen exists, but no button or key opens it yet.
 
 ## References
 
