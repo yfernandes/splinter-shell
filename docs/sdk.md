@@ -1,7 +1,8 @@
 # Author-facing API
 
 Everything a shell author touches: the TS SDK, the DOM the UI runs on, the Lua API, the CLI.
-Plugin protocol: [SPP integration](plugins.md). Manifest and config: [config.md](config.md).
+Plugin protocol: [SPP integration](plugins.md) and [Write a plugin](guide/plugin-protocol.md). Manifest and
+config: [config.md](config.md). Lua, plugins and `ctl` at work: [Extension recipes](guide/extension-recipes.md).
 
 ## TypeScript SDK
 

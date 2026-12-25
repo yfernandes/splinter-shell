@@ -1,0 +1,14 @@
+id = "example/notify"
+name = "Notify"
+version = "1.0.0"
+spec = 1
+
+[service]
+runtime = "exec"
+entry = "notify.py"
+
+# Public: anything that reaches the shell's bus may call `ext.<alias>.send`.
+[[provides]]
+capability = "example.notify@1"
+visibility = "public"
+commands = ["send"]

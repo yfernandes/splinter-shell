@@ -6,6 +6,8 @@ A newer draft gets its own file and an entry under [Spec revisions](#spec-revisi
 example messages in tests before implementing the codec. No build or test should read a
 sibling checkout. This page describes Splinter's integration choices. It makes no claim
 of conformance.
+To write a plugin, start with [Write a plugin](guide/plugin-protocol.md), and see
+[Extension recipes](guide/extension-recipes.md) for what to do with one.
 
 ## Spec revisions
 

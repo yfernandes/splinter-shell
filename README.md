@@ -10,6 +10,8 @@ Runtime development is in progress. Plugin hosting is planned for Wave 2.
 - [Services](docs/services.md) and [crate picks](docs/dependencies.md)
 - [Author API: SDK, DOM, Lua, CLI](docs/sdk.md)
 - [Build your first bar](docs/guide/first-bar.md)
+- [Write a plugin](docs/guide/plugin-protocol.md)
+- [Extension recipes: Lua, plugins, `ctl` and key binds](docs/guide/extension-recipes.md)
 - [Starter shell to copy](templates/shell/README.md)
 - [Manifest and config](docs/config.md)
 - [Plugin hosting and SPP integration](docs/plugins.md)
