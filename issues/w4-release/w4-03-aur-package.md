@@ -89,6 +89,12 @@ Part of the release, in order. Nothing is published yet.
 
 Prepared and merged, nothing published. makepkg built and packaged a local archive without root; check() passed before the last change to the build flags. Rebuild once more after the Lua tasks, which add a C dependency. Needs options=(!lto): makepkg's LTO breaks the link. AUR registration page is behind a bot check, so its state on 2026-12-24 is unknown; the name splinter-shell was free. Not run: clean chroot (root), namcap (not installed). Blocked by the licence. RUSTUP_TOOLCHAIN=stable, from the Arch guidelines, makes rustup fetch the stable toolchain on machines that use rustup.
 
+#### 2026-12-25 02:58 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-25T02:58:23.857Z kind=comment -->
+
+Rebuilt the package from master 37780e2 (source tarball compared with `git archive`: identical), after the Lua tasks. makepkg finished without root: build, check() (1790 tests passed, 0 failed, 4 ignored) and package(). Result: splinter-shell-0.1.0-1-x86_64.pkg.tar.zst, 18 MB, with /usr/bin/splinter-shell (56 MB) and an empty /usr/share/splinter/shells. The binary starts (`--version` prints 0.1.0) and every library it links directly is covered by `depends`; Lua adds no runtime library. The local PKGBUILD differed from the repository's only in the source line and RUSTUP_TOOLCHAIN (1.100.0 instead of stable, to avoid a toolchain download). makepkg ran with -d, so it did not check dependencies. Still not run: clean chroot (needs root), namcap (not installed). No licence file until the licence is decided. Build folder deleted.
+
 ### History
 
 - 2026-12-17T02:54:07.297Z — task created by human
