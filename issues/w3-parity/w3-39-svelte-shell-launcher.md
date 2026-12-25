@@ -46,14 +46,30 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] It lists `apps.list`, the most used first, and typing filters by name, generic name and keywords
-- [ ] Up, Down, Enter and Escape work, and so does the mouse; Enter sends `apps.launch`
-- [ ] It takes the keyboard only while open, and the previous window gets it back
-- [ ] It opens with `ui.toggle`, and the docs show a Hyprland key bind
-- [ ] `bun run check`, `bun run test` and `bun run build` pass
-- [ ] Checked in the sandbox, with a screenshot looked at
-- [ ] Documented in `../svelte-shell/docs/splinter.md`
+- [x] It lists `apps.list`, the most used first, and typing filters by name, generic name and keywords
+- [x] Up, Down, Enter and Escape work, and so does the mouse; Enter sends `apps.launch`
+- [x] It takes the keyboard only while open, and the previous window gets it back
+- [x] It opens with `ui.toggle`, and the docs show a Hyprland key bind
+- [x] `bun run check`, `bun run test` and `bun run build` pass
+- [x] Checked in the sandbox, with a screenshot looked at
+- [x] Documented in `../svelte-shell/docs/splinter.md`
 - [ ] Yago has used it on a live session
+
+## Steps for Yago
+
+About 2 minutes. Claude tested it in the sandbox with made-up applications. While it is open it takes the keyboard; Escape gives it back.
+
+```sh
+cd ~/Projects/personal/incubating/caelestia-zig/svelte-shell && bun run build:splinter
+../splinter/target/debug/splinter-shell . > /tmp/shell.log 2>&1 &
+sleep 4; ../splinter/target/debug/splinter-shell ctl cmd ui.toggle '{"key":"launcher"}'
+```
+
+1. Your applications are listed at the bottom of the screen. Type part of a name, move with Up and Down, press Enter: it starts and the launcher closes.
+2. Open it again and press Escape: the window you were in has the keyboard again.
+3. `kill %1`. For daily use, bind the key shown in `docs/splinter.md`, "The launcher".
+
+Then tick the last box and run `./task close w3-39-svelte-shell-launcher --commit bfd1a5e`.
 
 ## Notes
 
@@ -64,6 +80,12 @@ Files:
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-25 03:25 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-25T03:25:58.362Z kind=comment -->
+
+Merged in svelte-shell (bfd1a5e). Sandbox with 11 made-up desktop entries, real key and pointer input: list, Up/Down with scrolling, search, Enter started the entry and counted it, a click did too, an entry that can't start says so and the launcher stays open, Escape closes. A terminal beside it got exactly the text typed before, between and after, none of what was typed in the launcher. Not tested: dead keys and fcitx5 in this field (Splinter's own input tests cover them), a list of hundreds of real applications, two monitors (it opens on the first output, not the focused one). Blitz draws no placeholder text.
 
 ### History
 
