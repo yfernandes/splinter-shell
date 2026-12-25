@@ -1,0 +1,32 @@
+pkgbase = splinter-shell
+	pkgdesc = Wayland shell daemon: Blitz-rendered HTML/CSS surfaces, TypeScript/Lua scripting and system services
+	pkgver = 0.1.0
+	pkgrel = 1
+	url = https://github.com/yfernandes/splinter-shell
+	arch = x86_64
+	makedepends = cargo
+	makedepends = clang
+	makedepends = pkgconf
+	depends = fontconfig
+	depends = libgcc
+	depends = glibc
+	depends = libpipewire
+	depends = libxkbcommon
+	depends = mesa
+	depends = pam
+	depends = wayland
+	optdepends = bluez: Bluetooth state and control (bluetooth service, org.bluez D-Bus)
+	optdepends = hyprland: workspace, window and keyboard events (hyprland service, Hyprland IPC socket)
+	optdepends = libglvnd: libEGL for the GPU renderer (renderer = "gpu"; the default "cpu" needs neither this nor a Vulkan stack)
+	optdepends = networkmanager: network state (network service, org.freedesktop.NetworkManager D-Bus)
+	optdepends = polkit: polkit agent (polkit service runs /usr/lib/polkit-1/polkit-agent-helper-1)
+	optdepends = power-profiles-daemon: power profiles (power service, org.freedesktop.UPower.PowerProfiles D-Bus)
+	optdepends = systemd: logind for brightness writes and session control (brightness and session services, org.freedesktop.login1 D-Bus)
+	optdepends = upower: battery and AC state (power service, org.freedesktop.UPower D-Bus)
+	optdepends = vulkan-driver: Vulkan driver for the GPU renderer (renderer = "gpu")
+	optdepends = vulkan-icd-loader: libvulkan.so.1 for the GPU renderer (renderer = "gpu")
+	options = !lto
+	source = splinter-shell-0.1.0.tar.gz::https://github.com/yfernandes/splinter-shell/archive/refs/tags/v0.1.0.tar.gz
+	sha256sums = SKIP
+
+pkgname = splinter-shell
