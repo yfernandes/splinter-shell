@@ -24,6 +24,7 @@
 //! a new one. Each VM is limited to [`MEMORY_LIMIT`] bytes. A callback gets [`CALLBACK_BUDGET`].
 
 mod bus;
+mod command;
 mod config;
 mod convert;
 mod sandbox;
@@ -70,6 +71,8 @@ pub struct LuaHost {
     inbox: Rc<RefCell<VecDeque<FromLua>>>,
     /// Set once the main loop answers scripts.
     answering: Arc<AtomicBool>,
+    /// Set while a reload waits for the thread.
+    hurry: Arc<AtomicBool>,
 }
 
 impl Default for LuaHost {
@@ -89,6 +92,7 @@ impl LuaHost {
             messages: Some(messages),
             inbox: Rc::default(),
             answering: Arc::default(),
+            hurry: Arc::default(),
         }
     }
 
@@ -164,6 +168,7 @@ impl LuaHost {
                     thread: self.threads,
                     to_main: self.to_main.clone(),
                     answering: self.answering.clone(),
+                    hurry: self.hurry.clone(),
                 };
                 let thread =
                     Thread::spawn(port).map_err(|err| format!("starting the Lua thread: {err}"))?;
@@ -181,11 +186,15 @@ impl LuaHost {
     }
 
     /// Runs `layers` and calls `reply` on the Lua thread with what each one gave, without waiting.
+    ///
+    /// A script that waits for a command stops waiting, so that the thread gets to this soon.
     pub fn configure(
         &mut self,
         layers: Vec<LuaLayer>,
         reply: impl FnOnce(Vec<LayerResult>) + Send + 'static,
     ) -> Result<(), String> {
+        self.hurry.store(true, Ordering::Release);
+        self.bus.commander.interrupt();
         self.send(Request::Configure(Configure {
             layers,
             budget: CONFIG_BUDGET,
@@ -215,8 +224,14 @@ impl LuaHost {
         }
     }
 
+    fn reload_ended(&mut self) {
+        self.hurry.store(false, Ordering::Release);
+        self.bus.commander.reload_ended();
+    }
+
     /// The last `configure` is the running config.
     pub fn adopt(&mut self) {
+        self.reload_ended();
         // Nothing to adopt on a thread that isn't there.
         if let Some(thread) = &self.thread {
             let _ = thread.requests.send(Request::Adopt);
@@ -225,6 +240,7 @@ impl LuaHost {
 
     /// The last `configure` isn't used.
     pub fn discard(&mut self) {
+        self.reload_ended();
         // Nothing to discard on a thread that isn't there.
         if let Some(thread) = &self.thread {
             let _ = thread.requests.send(Request::Discard);
@@ -236,6 +252,7 @@ impl LuaHost {
     ///
     /// Its subscriptions end with the next [`settle`](Self::settle).
     pub fn abandon(&mut self) {
+        self.reload_ended();
         self.bus.reset();
         self.thread = None;
     }
@@ -243,6 +260,8 @@ impl LuaHost {
     /// Stops the thread and waits for it for up to `patience`, so that its VMs are dropped before
     /// the process ends. A stuck thread is left to the process exit.
     pub fn shutdown(&mut self, patience: Duration) {
+        // Whoever waits for a command stops waiting.
+        self.bus.reset();
         let Some((requests, handle)) = self.thread.take().map(Thread::into_parts) else {
             return;
         };
@@ -260,4 +279,4 @@ impl LuaHost {
 #[cfg(test)]
 mod rig;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

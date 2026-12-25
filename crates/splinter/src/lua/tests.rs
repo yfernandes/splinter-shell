@@ -562,7 +562,7 @@ fn escape_routes_lead_nowhere() {
         probe(
             "(function() local n = {} for k in pairs(_G) do n[#n+1] = k end table.sort(n) return table.concat(n, ' ') end)()"
         ),
-        "_G _VERSION assert collectgarbage config coroutine error getmetatable ipairs load math next pairs pcall print rawequal rawget rawlen rawset select setmetatable state string subscribe table toml tonumber tostring type utf8 warn xpcall"
+        "_G _VERSION assert collectgarbage command config coroutine error getmetatable ipairs load math next null pairs pcall print rawequal rawget rawlen rawset select setmetatable state string subscribe table toml tonumber tostring type utf8 warn xpcall"
     );
     // Reaching for what the removed libraries would have given.
     assert_eq!(probe("getmetatable(coroutine.wrap(function() end))"), "nil");
@@ -769,8 +769,9 @@ fn a_script_inside_its_limits_is_untouched() {
 
 // --- the thread --------------------------------------------------------------------------------
 
-/// Tests that start the Lua thread and measure what it does don't overlap.
-pub(super) static THREADS: Mutex<()> = Mutex::new(());
+/// Tests that start the Lua thread and measure what it does don't overlap, nor with
+/// others that start one.
+pub(crate) static THREADS: Mutex<()> = Mutex::new(());
 
 fn configure(
     host: &mut LuaHost,

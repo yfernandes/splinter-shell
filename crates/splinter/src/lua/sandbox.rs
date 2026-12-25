@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use mlua::{HookTriggers, Lua, LuaOptions, StdLib, VmState};
 
-use super::bus;
+use super::{bus, command};
 use crate::config::paths::LuaLayer;
 
 /// What one VM may allocate, in bytes. A config script is a few kilobytes of tables. This is the
@@ -112,6 +112,19 @@ subscribe = function(channel, callback)
   end
 end
 
+local rawcommand = __command
+__command = nil
+command = function(channel, args)
+  if type(channel) ~= "string" then
+    error("bad argument #1 to 'command' (string expected, got " .. type(channel) .. ")", 2)
+  end
+  local reply, message = rawcommand(channel, args)
+  if message then
+    error("command: " .. message, 2)
+  end
+  return reply
+end
+
 -- Repeating nothing a billion times copies zero bytes a billion times, inside one C call.
 string.rep = function(s, n, sep)
   if s == "" and (sep == nil or sep == "") then
@@ -193,6 +206,7 @@ impl Vm {
         let clock = Rc::new(Clock::new());
         let bus = Rc::new(bus::Context::new(&layer.path, port.clone(), clock.clone()));
         bus::install(&lua, &bus).map_err(|e| e.to_string())?;
+        command::install(&lua, &bus).map_err(|e| e.to_string())?;
         lua.load(PRELUDE)
             .set_name("=sandbox")
             .exec()

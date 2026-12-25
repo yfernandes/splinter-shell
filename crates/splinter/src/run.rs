@@ -835,6 +835,8 @@ mod tests {
     /// A shell directory, a config home and `Env`, removed on drop.
     struct Shell {
         root: PathBuf,
+        /// Most of these start the Lua thread, and other tests count those.
+        _threads: std::sync::MutexGuard<'static, ()>,
     }
 
     impl Shell {
@@ -846,7 +848,12 @@ mod tests {
                 NEXT.fetch_add(1, Ordering::Relaxed)
             ));
             let _ = std::fs::remove_dir_all(&root);
-            let shell = Self { root };
+            let shell = Self {
+                root,
+                _threads: crate::lua::tests::THREADS
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner()),
+            };
             shell.write(
                 "shell/shell.toml",
                 &format!(

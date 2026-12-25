@@ -1,4 +1,4 @@
-//! `state.get` and `subscribe`: the bus as a script sees it.
+//! `state.get` and `subscribe`: the bus as a script sees it. `command` is in [`super::command`].
 //! Spec: `docs/sdk.md` → Lua, `docs/architecture.md` → Process and threads.
 //!
 //! # Two halves
@@ -7,7 +7,7 @@
 //! [`Context`] per VM, which sends [`FromLua`] messages; they wake the main loop. The main thread's
 //! side is a [`Bus`], which turns them into broker calls and puts events in the thread's
 //! [`Mailbox`]. The main thread never waits for the other one; the script waits for the
-//! answer to `state.get`.
+//! answer to `state.get` or `command`.
 //!
 //! # Subscriptions
 //!
@@ -37,6 +37,7 @@ use splinter_ipc::channel;
 use splinter_ipc::envelope::ErrorCode;
 use splinter_ipc::schema;
 
+use super::command::{Commander, Reply};
 use super::convert::from_json;
 use super::sandbox::{Clock, Failure, Vm};
 
@@ -123,6 +124,12 @@ pub(super) enum Kind {
         channel: String,
         answer: mpsc::Sender<Option<Value>>,
     },
+    /// `command`.
+    Command {
+        channel: String,
+        args: Value,
+        reply: mpsc::Sender<Reply>,
+    },
 }
 
 /// The Lua thread's way to the main thread.
@@ -132,6 +139,8 @@ pub struct Port {
     pub(super) to_main: Sender<FromLua>,
     /// Whether the main loop takes messages. At startup it doesn't: it waits for the script.
     pub(super) answering: Arc<AtomicBool>,
+    /// A reload waits for the thread, so the callback that runs should come to its end.
+    pub(super) hurry: Arc<AtomicBool>,
 }
 
 impl Port {
@@ -149,6 +158,7 @@ impl Port {
             thread: 0,
             to_main: calloop::channel::channel().0,
             answering: Arc::default(),
+            hurry: Arc::default(),
         }
     }
 }
@@ -203,6 +213,8 @@ impl Context {
         timeout: Duration,
         question: impl FnOnce(mpsc::Sender<T>) -> Kind,
     ) -> Result<T, Unanswered> {
+        // Asking in a loop would otherwise put a waiting reload off.
+        let hurry = self.port.hurry.load(Ordering::Acquire);
         let (answer, answers) = mpsc::channel();
         let asked = Instant::now();
         self.port.send(question(answer));
@@ -210,7 +222,9 @@ impl Context {
             mpsc::RecvTimeoutError::Timeout => Unanswered::Late,
             mpsc::RecvTimeoutError::Disconnected => Unanswered::Gone,
         });
-        self.clock.pause(asked.elapsed());
+        if !hurry {
+            self.clock.pause(asked.elapsed());
+        }
         result
     }
 
@@ -483,7 +497,7 @@ impl Mailbox {
 
 // --- the main thread's side --------------------------------------------------------------------
 
-/// The broker clients of the running generation.
+/// The broker clients of the running generation, and the one that sends commands.
 #[derive(Default)]
 pub struct Bus {
     clients: BTreeMap<ClientId, SubId>,
@@ -491,6 +505,7 @@ pub struct Bus {
     undeclared: Vec<(ClientId, String)>,
     /// Clients of a thread that was let go, to disconnect when the broker is at hand.
     leaving: Vec<ClientId>,
+    pub commander: Commander,
 }
 
 impl Bus {
@@ -499,6 +514,7 @@ impl Bus {
         self.undeclared.clear();
         self.leaving
             .extend(std::mem::take(&mut self.clients).into_keys());
+        self.leaving.extend(self.commander.reset());
     }
 
     /// Disconnects what [`reset`](Self::reset) left behind.
@@ -523,6 +539,11 @@ impl Bus {
                 }
             }
             Kind::Subscribe(id, pattern) => self.subscribe(broker, id, pattern),
+            Kind::Command {
+                channel,
+                args,
+                reply,
+            } => self.commander.send(broker, channel, args, reply),
             Kind::Get { channel, answer } => {
                 // Fails if the script stopped waiting.
                 let _ = answer.send(broker.last_value(&channel).cloned());
@@ -552,9 +573,12 @@ impl Bus {
         );
     }
 
-    /// Puts an event in the mailbox. Gives back what isn't for Lua. The second value says whether
-    /// the thread has to be told.
-    pub fn deliver(&self, outbound: Outbound, mailbox: &Mailbox) -> Result<bool, Outbound> {
+    /// Puts an event in the mailbox, or gives a waiting script its reply. The result says whether
+    /// the thread has to be told, or gives back what isn't for Lua.
+    pub fn deliver(&mut self, outbound: Outbound, mailbox: &Mailbox) -> Result<bool, Outbound> {
+        if self.commander.deliver(&outbound) {
+            return Ok(false);
+        }
         let Some(&sub) = self.clients.get(&outbound.client) else {
             return Err(outbound);
         };

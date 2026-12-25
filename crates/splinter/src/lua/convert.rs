@@ -36,6 +36,23 @@ impl ToJson {
         empty_is_list: false,
     };
 
+    /// A megabyte is also the longest line a socket client may send.
+    pub const ARGUMENTS: Self = Self {
+        noun: "a command's arguments",
+        max_bytes: 1 << 20,
+        null: true,
+        empty_is_list: false,
+    };
+
+    pub const ARGUMENTS_WITH_LISTS: Self = Self {
+        empty_is_list: true,
+        ..Self::ARGUMENTS
+    };
+
+    pub fn value(&self, value: &Value) -> Result<serde_json::Value, String> {
+        Walk::new(self).value(value, 0)
+    }
+
     /// At the top there is always a table.
     pub fn table(&self, table: &Table) -> Result<serde_json::Value, String> {
         Walk::new(self).table(table, 0)
@@ -68,7 +85,7 @@ impl<'a> Walk<'a> {
         self.bytes += text.len();
         if self.bytes > self.rules.max_bytes {
             return Err(self.error(&format!(
-                "{} is too large (more than {} MiB of text)",
+                "too large for {} (more than {} MiB of text)",
                 self.rules.noun,
                 self.rules.max_bytes >> 20
             )));
@@ -87,7 +104,7 @@ impl<'a> Walk<'a> {
         self.nodes += 1;
         if self.nodes > MAX_NODES {
             return Err(self.error(&format!(
-                "{} is too large (more than {MAX_NODES} values)",
+                "too large for {} (more than {MAX_NODES} values)",
                 self.rules.noun
             )));
         }

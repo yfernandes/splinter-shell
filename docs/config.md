@@ -198,7 +198,7 @@ VM. API and sandbox: [sdk.md](sdk.md#lua-shelllua).
   may use 64 MiB. A script past its time is stopped, wherever it is, including inside `pcall`, a
   coroutine or a metamethod (finalizers can't be set). A reload doesn't wait for Lua on the main
   thread: the loop goes on and the reload ends when the Lua thread answers. A callback that is running
-  finishes first, which takes at most 1 s. Only at startup, with
+  finishes first, which takes at most 1 s, and a `command` it waits for is cut short. Only at startup, with
   nothing on screen yet, does the shell wait, for at most 2 s. A long native function (a
   pathological `string.find` pattern) can't be interrupted: the reload fails after 4 s, or the
   startup goes on without Lua after 3 s, and that thread is abandoned with its subscriptions, burning one
@@ -207,7 +207,7 @@ VM. API and sandbox: [sdk.md](sdk.md#lua-shelllua).
   later one is. If a reload fails, the running files keep their subscriptions and the new ones
   never begin. If the Lua files are gone, their thread and subscriptions end. `state.get` reads the live
   value on a reload but is always `nil` at startup, so config that depends on it can differ between
-  the two. See [Lua and the bus](sdk.md#lua-and-the-bus).
+  the two. `command` raises while a file runs for its config. See [Lua and the bus](sdk.md#lua-and-the-bus).
 - **Dev reload** (`SPLINTER_DEV=1`) watches only the bundle, CSS and fonts. It never re-reads any
   config file, `shell.lua` included. Use `ctl reload` for that.
 

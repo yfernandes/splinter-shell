@@ -57,7 +57,8 @@ commands a service runs).
 - **Lua and the bus.** Scripts ask through a `calloop::channel`, which wakes the main loop, and only the
   script waits for the answer. Events go into a mailbox that keeps the latest value per callback
   and state channel; the main thread adds to it and never waits for a callback. Each subscription is a
-  broker client, so interest counts it like any other. With nothing to do both threads sleep
+  broker client, so interest counts it like any other. A `command` that is waiting ends with an error
+  when a reload begins, so the two can't wait for each other. With nothing to do both threads sleep
   ([sdk.md](sdk.md#lua-and-the-bus)).
 - **No wakeups at idle.** Everything is event-driven. Polling services (sysstat, network usage)
   run only while something subscribes to them: the broker tells a service when its first
@@ -165,7 +166,7 @@ Specs per module: [services.md](services.md). Crate picks: [dependencies.md](dep
 | Surface              | Language             | Can do                                                                   |
 | -------------------- | -------------------- | ------------------------------------------------------------------------ |
 | Shell UI             | TypeScript (primary) | authorized bus access and the DOM                                      |
-| `shell.lua`          | Lua 5.4 (mlua)       | return config (the shell's, then the user's); `state.get`, `subscribe`, `command` on the bus |
+| `shell.lua`          | Lua 5.4 (mlua)       | return config (the shell's, then the user's); `state.get`, `subscribe`, `command` on the bus, without the password channels |
 | Plugins              | any, out of process  | SPP state, commands, transient events and granted capabilities |
 | `splinter-shell ctl` | shell                | get, subscribe, send commands; for keybinds and scripts                  |
 
