@@ -37,10 +37,11 @@ for line in sys.stdin:  # EOF: the host is gone
 
     if kind == "welcome":
         send("handle", key=key("greet"))
-        # The setting is the host-owned `config` key. Watching it also reports later changes.
+        # The setting is the host-owned `config` key. Watching it also reports later changes, which
+        # come without this id.
         send("watch", id="config", key=key("config"))
 
-    elif kind == "value" and msg.get("id") == "config":
+    elif kind == "value" and msg.get("key") == key("config"):
         # State set before `ready` is held and published at `ready` as one snapshot.
         send("set", key=key("greeting"), payload=(msg.get("payload") or {}).get("greeting", "hello"))
         send("set", key=key("visits"), payload=visits)

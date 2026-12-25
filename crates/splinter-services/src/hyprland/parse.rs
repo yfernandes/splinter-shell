@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use super::types::Event;
+use super::types::{Event, id_from_name};
 
 /// Error returned when parsing a Hyprland socket2 line.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -86,10 +86,19 @@ pub fn parse_line(line: &str) -> Result<Event, ParseError> {
             name: data.to_owned(),
         },
         "createworkspacev2" => {
-            let [id, name] = split_args::<2>(data);
+            // `name,name` since 0.57, where a workspace without a number has its name as its id. A
+            // name can contain commas, so compare the halves instead of splitting at the first.
+            let (id, name) = match data.split_at_checked(data.len() / 2) {
+                Some((id, rest)) if rest.strip_prefix(',') == Some(id) => (id, id),
+                _ => data.split_once(',').unwrap_or((data, "")),
+            };
             match id.parse() {
                 Ok(id) => Event::CreateWorkspaceV2 {
                     id,
+                    name: name.to_owned(),
+                },
+                Err(_) if id == name && !name.is_empty() => Event::CreateWorkspaceV2 {
+                    id: id_from_name(name),
                     name: name.to_owned(),
                 },
                 Err(_) => Event::Unknown,
@@ -130,6 +139,30 @@ pub fn parse_line(line: &str) -> Result<Event, ParseError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_created_workspace_without_a_number_gets_its_id_from_the_name() {
+        for name in ["meeting", "special:magic", "a,b", "5,x"] {
+            assert_eq!(
+                parse_line(&format!("createworkspacev2>>{name},{name}")),
+                Ok(Event::CreateWorkspaceV2 {
+                    id: super::super::types::id_from_name(name),
+                    name: name.to_owned(),
+                })
+            );
+        }
+        // A number, with its default name and with one from the config.
+        for (data, id, name) in [("2,2", 2, "2"), ("3,web", 3, "web"), ("4,", 4, "")] {
+            assert_eq!(
+                parse_line(&format!("createworkspacev2>>{data}")),
+                Ok(Event::CreateWorkspaceV2 {
+                    id,
+                    name: name.to_owned(),
+                })
+            );
+        }
+        assert_eq!(parse_line("createworkspacev2>>junk"), Ok(Event::Unknown));
+    }
 
     #[test]
     fn split_line_splits_on_delimiter_and_strips_trailing_newline() {

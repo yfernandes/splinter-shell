@@ -26,7 +26,8 @@ pub(super) const COMMANDS: &[CommandSpec] = &[
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct HyprlandWorkspace {
-    /// Hyprland workspace identifier.
+    /// Hyprland workspace identifier. Negative for a named or special workspace: Hyprland 0.57
+    /// gives those no number, so Splinter makes one from the name. Use `name:<name>` to switch to it.
     pub id: i64,
     /// Workspace display name.
     pub name: String,

@@ -241,11 +241,11 @@ scratchpad, a special workspace, shows too. The next step fixes both.
 ## 3. One bar per monitor
 
 Each workspace says which monitor it is on, and `output` says which monitor this bar is on. Replace
-`mine` with the workspaces of this monitor, in order, and without the special ones, whose ids are
+`mine` with the workspaces of this monitor, in order, and without the named and special ones, whose ids are
 negative:
 
 ```svelte src/Workspaces.svelte
-	// Special workspaces (the scratchpad) have negative ids. `output` is null when Splinter
+	// Named and special workspaces (the scratchpad) have negative ids. `output` is null when Splinter
 	// doesn't know the monitor: show everything then.
 	const mine = $derived(
 		(workspaces.value?.workspaces ?? [])
@@ -352,7 +352,7 @@ is the file as it ends, the one `first-bar/` holds:
 	// `active` on a workspace is true only on the focused monitor, so each bar asks for its own.
 	const monitors = channel("hyprland.monitors");
 
-	// Special workspaces (the scratchpad) have negative ids. `output` is null when Splinter
+	// Named and special workspaces (the scratchpad) have negative ids. `output` is null when Splinter
 	// doesn't know the monitor: show everything then.
 	const mine = $derived(
 		(workspaces.value?.workspaces ?? [])
