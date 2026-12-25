@@ -1858,3 +1858,15 @@
   claimed_at: 2026-12-25T03:06:41.855Z
   lease_until: 2026-12-25T08:06:41.848Z
   released_at: 2026-12-25T03:12:36.853Z
+- task_id: w3-36-optional-confirmation-before-removing-a-bluetooth-pairing
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/svelte-shell-wt/w3-36
+  branch: w3-36-forget
+  claim_id: 9e9dfdbc-aabb-4ed7-b54e-a3e313c6caf0
+  base_commit: 327ffcf049cb6780ae6a87b789c280dcd8aa30c0
+  claimed_at: 2026-12-25T03:13:05.140Z
+  lease_until: 2026-12-25T08:13:05.134Z
+  released_at: null
