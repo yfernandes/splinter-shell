@@ -1870,3 +1870,15 @@
   claimed_at: 2026-12-25T03:13:05.140Z
   lease_until: 2026-12-25T08:13:05.134Z
   released_at: 2026-12-25T03:15:35.677Z
+- task_id: w3-38-svelte-shell-notification-popups-and-centre
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/svelte-shell-wt/w3-38
+  branch: w3-38-notifications
+  claim_id: 80740f22-4a03-47dc-bb68-011f73f79c71
+  base_commit: c8cf987d401e8bee0def76713fbbf7dfc03190ba
+  claimed_at: 2026-12-25T03:17:16.851Z
+  lease_until: 2026-12-25T08:17:16.846Z
+  released_at: null

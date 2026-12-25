@@ -1,11 +1,11 @@
 ---
 id: w3-38-svelte-shell-notification-popups-and-centre
 title: W3-38 Svelte-shell notification popups and centre
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c2, live-session]
 created_at: 2026-12-25
 closed_at: null
@@ -72,5 +72,8 @@ Files:
 
 - 2026-12-25T03:06:41.504Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-25T03:06:41.504Z -->
+
+- 2026-12-25T03:17:16.851Z — claude claimed task
+<!-- docket:event id=claim-2026-12-25T03:17:16.851Z -->
 
 <!-- docket:task-log:end -->
