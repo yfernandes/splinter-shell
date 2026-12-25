@@ -132,10 +132,11 @@ same `id` you gave:
 ```python hello.py
     if kind == "welcome":
         send("handle", key=key("greet"))
-        # The setting is the host-owned `config` key. Watching it also reports later changes.
+        # The setting is the host-owned `config` key. Watching it also reports later changes, which
+        # come without this id.
         send("watch", id="config", key=key("config"))
 
-    elif kind == "value" and msg.get("id") == "config":
+    elif kind == "value" and msg.get("key") == key("config"):
         # State set before `ready` is held and published at `ready` as one snapshot.
         send("set", key=key("greeting"), payload=(msg.get("payload") or {}).get("greeting", "hello"))
         send("set", key=key("visits"), payload=visits)
@@ -150,8 +151,7 @@ started service. A program that doesn't send `ready` within 30 seconds counts as
 ownership of a command: one handler per key.
 
 Later changes of the setting arrive as `value` messages for the same key but **without** the `id`, so a
-program that wants them matches on `key`. This one matches on the `id`, so it reads the setting once,
-and a changed `greeting` reaches it when it restarts.
+program that wants them matches on `key`, as this one does: a changed `greeting` reaches it on reload.
 
 ## 4. State, events and commands
 
