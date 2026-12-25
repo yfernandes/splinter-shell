@@ -32,7 +32,7 @@ use splinter_ui::{
 
 use crate::config::load::{Layers, Loaded, load_layers};
 use crate::config::{self, Config, paths::Env};
-use crate::lua::{CONFIG_BUDGET, GRACE, LayerResult, LuaHost};
+use crate::lua::{LayerResult, LuaHost, RELOAD_PATIENCE};
 use crate::plugins::Plugins;
 use crate::reload;
 
@@ -92,7 +92,7 @@ fn prepare(env: &Env, shell: &OsStr) -> Result<Prepared, RunError> {
 }
 
 /// The config at startup: the TOML layers, then the Lua files on top. Nothing is running yet, so
-/// this waits for the scripts (at most [`CONFIG_BUDGET`] plus [`GRACE`]), and a Lua file that
+/// this waits for the scripts (at most `CONFIG_BUDGET` plus `GRACE`), and a Lua file that
 /// fails is left out instead of stopping the shell: its error goes to `errors`.
 fn load_at_startup(
     env: &Env,
@@ -152,7 +152,7 @@ struct Waiting {
 /// The Lua files run on the Lua thread, so the loop goes on while they do: the reload starts, the
 /// thread answers through a channel, and the reload finishes in a later turn. The main thread
 /// never waits for a script. Only a thread stuck in a native function can't answer, and after
-/// [`CONFIG_BUDGET`] plus [`GRACE`] the reload fails and the thread is let go.
+/// [`RELOAD_PATIENCE`] the reload fails and the thread is let go.
 struct ConfigReload {
     env: Env,
     shell: OsString,
@@ -177,7 +177,7 @@ impl ConfigReload {
         env: Env,
         shell: OsString,
         running: Loaded,
-        lua: LuaHost,
+        mut lua: LuaHost,
         signalled: Rc<Cell<bool>>,
         handle: &calloop::LoopHandle<'_, D>,
     ) -> Result<Self, RunError> {
@@ -190,6 +190,8 @@ impl ConfigReload {
                     queued.borrow_mut().push_back(answer);
                 }
             })
+            .map_err(|e| RunError(format!("connecting the Lua thread: {e}")))?;
+        lua.connect(handle)
             .map_err(|e| RunError(format!("connecting the Lua thread: {e}")))?;
         Ok(Self {
             env,
@@ -318,7 +320,7 @@ impl ConfigReload {
                 id,
                 layers,
                 requests,
-                give_up: Instant::now() + CONFIG_BUDGET + GRACE,
+                give_up: Instant::now() + RELOAD_PATIENCE,
             }),
             Err(err) => Begun::Done(requests, Err(err), Vms::New),
         }
@@ -340,8 +342,7 @@ impl ConfigReload {
             }
             self.lua.abandon();
             return Some(Err(format!(
-                "a Lua file didn't finish within {:?}",
-                CONFIG_BUDGET + GRACE
+                "the Lua files didn't finish within {RELOAD_PATIENCE:?}"
             )));
         };
         let mut given = Vec::new();
@@ -785,24 +786,29 @@ fn run_loop(
         if config_reload.pending() {
             config_reload.run(&mut app, broker, services, plugins);
         }
+        // Both closures need it, never at the same time.
+        let lua = RefCell::new(&mut config_reload.lua);
         app.pump_bus(
             broker,
             |broker| {
+                // First, so that what a script sends goes on to the others in this turn.
+                lua.borrow_mut().settle(broker);
                 ui_state.run(broker);
                 plugins.sync(broker);
+                lua.borrow_mut().retry(broker);
                 while let Some(transition) = broker.drain_transition() {
                     services.forward(&transition);
                     plugins.forward(&transition);
                 }
             },
-            // The clients that aren't surfaces are the socket's and the dev reload's.
+            // The clients that aren't surfaces are the socket's, the scripts' and the dev reload's.
             |outbound| {
                 if dev_reload
                     .as_ref()
                     .is_some_and(|dev| dev.is_change(&outbound))
                 {
                     changed = true;
-                } else {
+                } else if let Some(outbound) = lua.borrow_mut().deliver(outbound) {
                     clients.deliver(&outbound);
                 }
             },
@@ -824,10 +830,13 @@ mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     use super::*;
+    use crate::lua::{CONFIG_BUDGET, GRACE};
 
     /// A shell directory, a config home and `Env`, removed on drop.
     struct Shell {
         root: PathBuf,
+        /// Most of these start the Lua thread, and other tests count those.
+        _threads: std::sync::MutexGuard<'static, ()>,
     }
 
     impl Shell {
@@ -839,7 +848,12 @@ mod tests {
                 NEXT.fetch_add(1, Ordering::Relaxed)
             ));
             let _ = std::fs::remove_dir_all(&root);
-            let shell = Self { root };
+            let shell = Self {
+                root,
+                _threads: crate::lua::tests::THREADS
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner()),
+            };
             shell.write(
                 "shell/shell.toml",
                 &format!(
@@ -1120,7 +1134,7 @@ mod tests {
         };
         reload.waiting = Some(waiting);
         assert!(!reload.pending(), "nothing has answered yet");
-        assert!(reload.timeout().unwrap() <= CONFIG_BUDGET + GRACE);
+        assert!(reload.timeout().unwrap() <= RELOAD_PATIENCE);
 
         // The loop turns while the thread works, and wakes when the answer comes.
         let mut turns = 0;
@@ -1143,12 +1157,17 @@ mod tests {
     #[test]
     fn a_reload_without_the_lua_files_ends_their_thread() {
         let shell = Shell::new("");
-        shell.write("config/luatest/shell.lua", "return {}");
-        let event_loop = calloop::EventLoop::<()>::try_new().unwrap();
+        shell.write("config/luatest/shell.lua", "subscribe('system.cpu', print)");
+        let mut event_loop = calloop::EventLoop::<()>::try_new().unwrap();
         let mut reload = reload_for(&shell, &event_loop);
+        let mut broker = Broker::new();
         reload.lua.configure_and_wait(shell.layers().lua).unwrap();
         reload.lua.adopt();
         assert!(reload.lua.is_running());
+        while broker.watchers("system.cpu") == 0 {
+            event_loop.dispatch(None, &mut ()).unwrap();
+            reload.lua.settle(&mut broker);
+        }
 
         std::fs::remove_file(shell.root.join("config/luatest/shell.lua")).unwrap();
         let Begun::Done(_, result, vms) = reload.begin() else {
@@ -1158,6 +1177,8 @@ mod tests {
         assert_eq!(vms, Vms::Gone);
         reload.keep(vms);
         assert!(!reload.lua.is_running());
+        reload.lua.settle(&mut broker);
+        assert_eq!(broker.watchers("system.cpu"), 0);
     }
 
     #[test]
@@ -1233,7 +1254,7 @@ mod tests {
         waiting.id += 1;
         assert!(reload.lua.is_running());
         let err = reload.answer(&waiting).expect("gives up").unwrap_err();
-        assert!(err.contains("didn't finish within 3s"), "{err}");
+        assert!(err.contains("didn't finish within 4s"), "{err}");
         assert!(!reload.lua.is_running(), "the stuck thread is let go");
     }
 

@@ -39,7 +39,7 @@ commands a service runs).
 | main     | SCTK (outputs, seat, surfaces), Blitz documents, rquickjs contexts, broker                 | calloop                |
 | services | zbus 6, Hyprland sockets, IPC socket server, plugin supervisor, inotify, processes, timers | tokio current-thread   |
 | pipewire | nodes, volume, defaults, per-app streams                                                   | `pipewire::MainLoop`   |
-| lua      | mlua VMs, one per Lua file; started only when the shell or the user has a `shell.lua`      | blocking channel       |
+| lua      | mlua VMs, one per Lua file; their callbacks; started only when the shell or the user has a `shell.lua` | blocking channel       |
 | blocking | sqlite, image resize, PAM child I/O                                                        | tokio `spawn_blocking` |
 
 - Services → main: `calloop::channel` carrying events and command replies.
@@ -54,6 +54,12 @@ commands a service runs).
   thread's answer wakes it and the reload finishes then, so the main thread never waits for a
   script. Only startup waits, for at most 3 s and before there is a window. A reload that works
   hands the new VMs over and the old ones are dropped on the Lua thread; a failed one drops the new.
+- **Lua and the bus.** Scripts ask through a `calloop::channel`, which wakes the main loop, and only the
+  script waits for the answer. Events go into a mailbox that keeps the latest value per callback
+  and state channel; the main thread adds to it and never waits for a callback. Each subscription is a
+  broker client, so interest counts it like any other. A `command` that is waiting ends with an error
+  when a reload begins, so the two can't wait for each other. With nothing to do both threads sleep
+  ([sdk.md](sdk.md#lua-and-the-bus)).
 - **No wakeups at idle.** Everything is event-driven. Polling services (sysstat, network usage)
   run only while something subscribes to them: the broker tells a service when its first
   subscriber arrives and its last one leaves (Caelestia's `ref`/`unref`, made automatic).
@@ -160,7 +166,7 @@ Specs per module: [services.md](services.md). Crate picks: [dependencies.md](dep
 | Surface              | Language             | Can do                                                                   |
 | -------------------- | -------------------- | ------------------------------------------------------------------------ |
 | Shell UI             | TypeScript (primary) | authorized bus access and the DOM                                      |
-| `shell.lua`          | Lua 5.4 (mlua)       | return config (the shell's, then the user's); `state.get`, `subscribe`, `command` on the bus |
+| `shell.lua`          | Lua 5.4 (mlua)       | return config (the shell's, then the user's); `state.get`, `subscribe`, `command` on the bus, without the password channels |
 | Plugins              | any, out of process  | SPP state, commands, transient events and granted capabilities |
 | `splinter-shell ctl` | shell                | get, subscribe, send commands; for keybinds and scripts                  |
 

@@ -5,16 +5,17 @@ use std::time::{Duration, Instant};
 
 use serde_json::json;
 
+use super::bus::Port;
 use super::sandbox::Vm;
-use super::thread::{Configure, Generations, LayerResult, Request, evaluate};
+use super::thread::{self, Configure, Generations, LayerResult, Request};
 use super::*;
 use crate::config::PartialConfig;
 use crate::config::paths::{LuaKind, LuaLayer};
 
-struct Dir(PathBuf);
+pub(super) struct Dir(pub(super) PathBuf);
 
 impl Dir {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let path = std::env::temp_dir().join(format!(
             "splinter-lua-{}-{}",
@@ -26,14 +27,14 @@ impl Dir {
         Self(path)
     }
 
-    fn write(&self, name: &str, contents: &str) -> PathBuf {
+    pub(super) fn write(&self, name: &str, contents: &str) -> PathBuf {
         let full = self.0.join(name);
         std::fs::create_dir_all(full.parent().unwrap()).unwrap();
         std::fs::write(&full, contents).unwrap();
         full
     }
 
-    fn layer(&self, kind: LuaKind, script: &str) -> LuaLayer {
+    pub(super) fn layer(&self, kind: LuaKind, script: &str) -> LuaLayer {
         LuaLayer {
             kind,
             path: self.write("shell.lua", script),
@@ -45,6 +46,15 @@ impl Drop for Dir {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.0);
     }
+}
+
+/// Evaluates a file as the thread does at startup, with nobody on the other end.
+fn evaluate(
+    layer: &LuaLayer,
+    deadline: Instant,
+    budget: Duration,
+) -> Result<(Vm, PartialConfig), String> {
+    thread::evaluate(layer, deadline, budget, &Port::detached())
 }
 
 const LONG: Duration = Duration::from_secs(30);
@@ -460,7 +470,7 @@ fn toml_reads_what_the_user_can_read() {
 fn probe(expr: &str) -> String {
     let dir = Dir::new();
     let layer = dir.layer(LuaKind::User, "");
-    let vm = Vm::new(&layer).unwrap();
+    let vm = Vm::new(&layer, &Port::detached()).unwrap();
     vm.lua
         .load(format!("return tostring({expr})"))
         .eval::<String>()
@@ -552,7 +562,7 @@ fn escape_routes_lead_nowhere() {
         probe(
             "(function() local n = {} for k in pairs(_G) do n[#n+1] = k end table.sort(n) return table.concat(n, ' ') end)()"
         ),
-        "_G _VERSION assert collectgarbage config coroutine error getmetatable ipairs load math next pairs pcall print rawequal rawget rawlen rawset select setmetatable string table toml tonumber tostring type utf8 warn xpcall"
+        "_G _VERSION assert collectgarbage command config coroutine error getmetatable ipairs load math next null pairs pcall print rawequal rawget rawlen rawset select setmetatable state string subscribe table toml tonumber tostring type utf8 warn xpcall"
     );
     // Reaching for what the removed libraries would have given.
     assert_eq!(probe("getmetatable(coroutine.wrap(function() end))"), "nil");
@@ -759,8 +769,9 @@ fn a_script_inside_its_limits_is_untouched() {
 
 // --- the thread --------------------------------------------------------------------------------
 
-/// Tests that start the Lua thread and measure what it does don't overlap.
-static THREADS: Mutex<()> = Mutex::new(());
+/// Tests that start the Lua thread and measure what it does don't overlap, nor with
+/// others that start one.
+pub(crate) static THREADS: Mutex<()> = Mutex::new(());
 
 fn configure(
     host: &mut LuaHost,
@@ -1003,7 +1014,7 @@ fn a_native_function_that_runs_long_is_given_up_on_and_the_host_recovers() {
 fn adopt_replaces_the_running_vms_and_discard_keeps_them() {
     let dir = Dir::new();
     let layer = dir.layer(LuaKind::User, "");
-    let make = || vec![Vm::new(&layer).unwrap()];
+    let make = || vec![Vm::new(&layer, &Port::detached()).unwrap()];
     let mut vms = Generations {
         candidate: Some(make()),
         ..Generations::default()
@@ -1058,7 +1069,7 @@ fn the_thread_blocks_the_shutdown_signals() {
 fn a_fresh_vm_is_small() {
     let dir = Dir::new();
     let layer = dir.layer(LuaKind::User, "");
-    let vm = Vm::new(&layer).unwrap();
+    let vm = Vm::new(&layer, &Port::detached()).unwrap();
     let used = vm.lua.used_memory();
     eprintln!("a fresh VM uses {used} bytes");
     assert!(used < 256 * 1024, "{used} bytes");

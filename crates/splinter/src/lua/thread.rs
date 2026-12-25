@@ -1,20 +1,20 @@
 //! The Lua thread: it makes the VMs, runs the scripts and drops the VMs again, so a VM never
 //! leaves it. Everything else talks to it through [`Request`]s.
 //!
-//! This is the seam for `state.get`, `subscribe` and `command` (W2-07, W2-08): they add variants
-//! to [`Request`] and globals next to `config` and `toml`, and the VMs they need are the ones
-//! in [`Generations`].
+//! Events come through the [`Mailbox`], because behind a slow callback they have to be merged, not
+//! queued. Requests go first: a reload or the end waits for at most the callback that is running.
 
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
-use std::sync::mpsc;
+use std::sync::{Arc, mpsc};
 use std::thread::{Builder, JoinHandle};
 use std::time::{Duration, Instant};
 
 use mlua::Value;
 use mlua::chunk::ChunkMode;
 
+use super::bus::{self, Kind, Mailbox, Port};
 use super::config;
 use super::sandbox::{Failure, Vm};
 use crate::config::PartialConfig;
@@ -35,6 +35,8 @@ pub enum Request {
     /// The last `Configure` was not used (an error in another layer, or in the merged config).
     /// Its VMs are dropped and the running ones stay.
     Discard,
+    /// There is something in the mailbox.
+    Events,
 }
 
 pub struct Configure {
@@ -55,17 +57,27 @@ pub struct LayerResult {
 
 /// The thread, as seen from outside.
 pub struct Thread {
+    pub id: u64,
     pub requests: mpsc::Sender<Request>,
+    pub mailbox: Arc<Mailbox>,
     handle: JoinHandle<()>,
 }
 
 impl Thread {
-    pub fn spawn() -> io::Result<Self> {
+    pub fn spawn(port: Port) -> io::Result<Self> {
         let (requests, inbox) = mpsc::channel();
+        let id = port.thread;
+        let mailbox = Arc::<Mailbox>::default();
+        let events = mailbox.clone();
         let handle = Builder::new()
             .name("lua".into())
-            .spawn(move || run(&inbox))?;
-        Ok(Self { requests, handle })
+            .spawn(move || run(&inbox, &events, &port))?;
+        Ok(Self {
+            id,
+            requests,
+            mailbox,
+            handle,
+        })
     }
 
     pub fn into_parts(self) -> (mpsc::Sender<Request>, JoinHandle<()>) {
@@ -88,19 +100,42 @@ pub(super) struct Generations {
 }
 
 impl Generations {
-    /// The candidate becomes the running generation; the old one is dropped here.
-    pub(super) fn adopt(&mut self) {
-        if let Some(candidate) = self.candidate.take() {
-            self.running = candidate;
-        }
+    /// The candidate becomes the running generation; the old one is dropped here. Returns what the
+    /// new one subscribed to, if there is a new one.
+    pub(super) fn adopt(&mut self) -> Option<Vec<(u64, String)>> {
+        self.running = self.candidate.take()?;
+        Some(
+            self.running
+                .iter()
+                .flat_map(|vm| vm.bus.activate())
+                .collect(),
+        )
     }
 }
 
-fn run(inbox: &mpsc::Receiver<Request>) {
+fn run(inbox: &mpsc::Receiver<Request>, mailbox: &Mailbox, port: &Port) {
     block_shutdown_signals();
     let mut vms = Generations::default();
     // Ends when the host drops its sender; the VMs are dropped with `vms`, here.
-    while let Ok(request) = inbox.recv() {
+    loop {
+        let request = if mailbox.is_empty() {
+            match inbox.recv() {
+                Ok(request) => request,
+                Err(mpsc::RecvError) => return,
+            }
+        } else {
+            match inbox.try_recv() {
+                Ok(request) => request,
+                Err(mpsc::TryRecvError::Disconnected) => return,
+                Err(mpsc::TryRecvError::Empty) => {
+                    let deliver = || bus::deliver_next(&vms.running, mailbox);
+                    if catch_unwind(AssertUnwindSafe(deliver)).is_err() {
+                        tracing::error!("lua: a callback panicked");
+                    }
+                    continue;
+                }
+            }
+        };
         match request {
             Request::Configure(Configure {
                 layers,
@@ -108,7 +143,7 @@ fn run(inbox: &mpsc::Receiver<Request>) {
                 reply,
             }) => {
                 vms.candidate = None;
-                let attempt = catch_unwind(AssertUnwindSafe(|| configure(&layers, budget)));
+                let attempt = catch_unwind(AssertUnwindSafe(|| configure(&layers, budget, port)));
                 let results = match attempt {
                     Ok((made, results)) => {
                         vms.candidate = Some(made);
@@ -127,8 +162,13 @@ fn run(inbox: &mpsc::Receiver<Request>) {
                 };
                 reply(results);
             }
-            Request::Adopt => vms.adopt(),
+            Request::Adopt => {
+                if let Some(subscriptions) = vms.adopt() {
+                    port.send(Kind::Adopted(subscriptions));
+                }
+            }
             Request::Discard => vms.candidate = None,
+            Request::Events => mailbox.seen(),
         }
     }
 }
@@ -148,12 +188,12 @@ fn block_shutdown_signals() {
 }
 
 /// Runs each layer's file. The VMs of the ones that worked are returned for the caller to keep.
-fn configure(layers: &[LuaLayer], budget: Duration) -> (Vec<Vm>, Vec<LayerResult>) {
+fn configure(layers: &[LuaLayer], budget: Duration, port: &Port) -> (Vec<Vm>, Vec<LayerResult>) {
     let deadline = Instant::now() + budget;
     let mut vms = Vec::new();
     let mut results = Vec::new();
     for layer in layers {
-        let outcome = match evaluate(layer, deadline, budget) {
+        let outcome = match evaluate(layer, deadline, budget, port) {
             Ok((vm, partial)) => {
                 vms.push(vm);
                 Ok(partial)
@@ -173,16 +213,14 @@ pub(super) fn evaluate(
     layer: &LuaLayer,
     deadline: Instant,
     budget: Duration,
+    port: &Port,
 ) -> Result<(Vm, PartialConfig), String> {
     let path = &layer.path;
     let source = read_script(path).map_err(|err| format!("{}: {err}", path.display()))?;
-    let vm = Vm::new(layer).map_err(|err| format!("{}: {err}", path.display()))?;
+    let vm = Vm::new(layer, port).map_err(|err| format!("{}: {err}", path.display()))?;
     // Lua prints the chunk name in its messages, up to 59 bytes of it. The file name is short
     // and `qualify` puts the whole path back.
-    let file = path.file_name().map_or_else(
-        || "shell.lua".to_owned(),
-        |name| name.to_string_lossy().into_owned(),
-    );
+    let file = file_name(path);
 
     let ran = vm.with_deadline(deadline, |lua| {
         let function = lua
@@ -209,16 +247,24 @@ pub(super) fn evaluate(
                 path.display()
             ));
         }
-        Err(Failure::Error(message)) => return Err(qualify(&message, &file, path)),
+        Err(Failure::Error(message)) => return Err(qualify(&message, path)),
     };
     let partial = config::into_layer(produced, layer).map_err(|err| err.to_string())?;
     Ok((vm, partial))
 }
 
+/// What Lua calls the file in its messages.
+fn file_name(path: &Path) -> String {
+    path.file_name().map_or_else(
+        || "shell.lua".to_owned(),
+        |name| name.to_string_lossy().into_owned(),
+    )
+}
+
 /// Puts the whole path where Lua put the file name: `shell.lua:12: boom` becomes
 /// `/home/me/.config/app/shell.lua:12: boom`, like the errors of a TOML file.
-fn qualify(message: &str, file: &str, path: &Path) -> String {
-    match message.strip_prefix(file) {
+pub(super) fn qualify(message: &str, path: &Path) -> String {
+    match message.strip_prefix(&file_name(path)) {
         Some(rest) if rest.starts_with(':') => format!("{}{rest}", path.display()),
         _ => format!("{}: {message}", path.display()),
     }
