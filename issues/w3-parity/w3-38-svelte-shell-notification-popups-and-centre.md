@@ -1,77 +1,59 @@
 ---
 id: w3-38-svelte-shell-notification-popups-and-centre
 title: W3-38 Svelte-shell notification popups and centre
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
 agent_id: null
-tags: [w3-parity]
+tags: [w3-parity, c2, live-session]
 created_at: 2026-12-25
 closed_at: null
 ---
 
 ## Context
 
+After: [W3-37](w3-37-svelte-shell-volume-and-brightness-overlay-on-live-data.md) Svelte-shell volume and brightness overlay on live data
+
+Created 2026-12-25 from question 1 in Yago's session briefing: no task covered this part of svelte-shell, and "a few days of daily use" in [W3-34](w3-34-wave-3-exit-and-memory-gate.md) needs it. The components exist for the browser showcase, on mock data. Whether history survives a restart is Yago's open question (`docs/coverage.md`, Open 5); until answered it doesn't.
+
 ## Objective
+
+Notifications pop up on Splinter, can be acted on and dismissed, and the ones of this session are listed in a centre with do not disturb and clear all.
+
+Files:
+
+- `../svelte-shell/shell.toml`, `../svelte-shell/src/splinter/`
+- `../svelte-shell/src/lib/shell-ipc/`
+- `../svelte-shell/src/lib/modules/notifications/`, `sidebar/`
+- `../svelte-shell/docs/splinter.md`
+
+## Model routing
+
+- Complexity: c2
+- Verify with: `cd ../svelte-shell && bun run check && bun run test && bun run build`, then a run in the sandbox (`briefings/hyprland-sandbox`)
+- Escalate if: it needs a new channel or payload field in Splinter
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Test only on a private bus or in the sandbox: noctalia is Yago's notification daemon.
+- The browser showcase keeps working on its mock data.
+- Nothing polls, and a closed surface costs nothing beyond its subscriptions.
+- The code change lives in the svelte-shell repository; commit it there.
+- To close: claim with `--worktree <absolute path of ../svelte-shell>` and put `w3-38-svelte-shell-notification-popups-and-centre` in the commit message. Docket does not recognise the short key.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
-
-## References
-
-- Figma:
-- API Docs:
-- Related Issue:
+- [ ] A posted notification pops up with app name, summary, body and actions, and hides after its timeout; one without a timeout stays
+- [ ] Actions, dismiss and clear all reach the sender (`notifications.invoke`, `.close`, `.clear`); a replaced or closed notification updates or goes away
+- [ ] Do not disturb stops the popups; notifications still reach the centre
+- [ ] The centre lists this session's notifications and is opened with `ui.set`
+- [ ] Summary and body are shown as text, never as markup, and are never logged
+- [ ] `bun run check`, `bun run test` and `bun run build` pass
+- [ ] Checked in the sandbox, with a screenshot looked at
+- [ ] Documented in `../svelte-shell/docs/splinter.md`
+- [ ] Yago has used it on a live session
 
 ## Notes
 
@@ -87,5 +69,8 @@ closed_at: null
 
 - 2026-12-25T03:06:14.192Z — task created by human
 <!-- docket:event id=create-2026-12-25T03:06:14.192Z -->
+
+- 2026-12-25T03:06:41.504Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-25T03:06:41.504Z -->
 
 <!-- docket:task-log:end -->
