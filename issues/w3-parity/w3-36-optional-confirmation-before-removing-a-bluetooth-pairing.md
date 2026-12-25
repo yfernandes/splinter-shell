@@ -1,7 +1,7 @@
 ---
 id: w3-36-optional-confirmation-before-removing-a-bluetooth-pairing
 title: W3-36 Optional confirmation before removing a Bluetooth pairing
-status: needs-info
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
@@ -82,5 +82,8 @@ Going ahead with the proposal on 2026-12-25: it was the recommended answer in th
 
 - 2026-12-24T22:24:21.127Z — task triaged ready-for-agent -> needs-info
 <!-- docket:event id=triage-2026-12-24T22:24:21.127Z -->
+
+- 2026-12-25T03:06:41.415Z — task triaged needs-info -> ready-for-agent
+<!-- docket:event id=triage-2026-12-25T03:06:41.415Z -->
 
 <!-- docket:task-log:end -->
