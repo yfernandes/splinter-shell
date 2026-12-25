@@ -1,7 +1,7 @@
 ---
 id: w3-37-svelte-shell-volume-and-brightness-overlay-on-live-data
 title: W3-37 Svelte-shell volume and brightness overlay on live data
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -99,5 +99,8 @@ Merged in svelte-shell (a5e9bd4). Sandbox, private PipeWire with two null sinks:
 
 - 2026-12-25T03:12:36.853Z — claude released task
 <!-- docket:event id=release-2026-12-25T03:12:36.853Z -->
+
+- 2026-12-25T03:12:36.907Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-25T03:12:36.907Z -->
 
 <!-- docket:task-log:end -->
