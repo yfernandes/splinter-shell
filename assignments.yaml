@@ -1883,7 +1883,7 @@
   lease_until: 2026-12-25T08:17:16.846Z
   released_at: 2026-12-25T03:22:39.050Z
 - task_id: w3-39-svelte-shell-launcher
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1893,4 +1893,4 @@
   base_commit: 82cce788cc20b6545240c74448d98d7cb894ead5
   claimed_at: 2026-12-25T03:23:37.868Z
   lease_until: 2026-12-25T08:23:37.862Z
-  released_at: null
+  released_at: 2026-12-25T03:25:58.415Z

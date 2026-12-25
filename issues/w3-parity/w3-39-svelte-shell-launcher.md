@@ -1,11 +1,11 @@
 ---
 id: w3-39-svelte-shell-launcher
 title: W3-39 Svelte-shell launcher
-status: in-progress
+status: open
 priority: P2
-owner: claude
-owner_type: agent
-agent_id: claude
+owner: human
+owner_type: human
+agent_id: null
 tags: [w3-parity, c2, live-session]
 created_at: 2026-12-25
 closed_at: null
@@ -97,5 +97,8 @@ Merged in svelte-shell (bfd1a5e). Sandbox with 11 made-up desktop entries, real 
 
 - 2026-12-25T03:23:37.868Z — claude claimed task
 <!-- docket:event id=claim-2026-12-25T03:23:37.868Z -->
+
+- 2026-12-25T03:25:58.415Z — claude released task
+<!-- docket:event id=release-2026-12-25T03:25:58.415Z -->
 
 <!-- docket:task-log:end -->
