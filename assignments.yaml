@@ -1823,7 +1823,7 @@
   lease_until: 2026-12-25T04:43:39.599Z
   released_at: 2026-12-25T00:20:52.740Z
 - task_id: w2-08-lua-command
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1833,4 +1833,4 @@
   base_commit: 5b893974766ce9a30445bf1b1ac2fb070fb24403
   claimed_at: 2026-12-24T23:43:39.691Z
   lease_until: 2026-12-25T04:43:39.685Z
-  released_at: null
+  released_at: 2026-12-25T00:20:52.820Z
