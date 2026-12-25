@@ -1834,3 +1834,15 @@
   claimed_at: 2026-12-24T23:43:39.691Z
   lease_until: 2026-12-25T04:43:39.685Z
   released_at: 2026-12-25T00:20:52.820Z
+- task_id: w4-06-extension-recipes-and-plugin-protocol
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter-wt/w2-06
+  branch: w4-06-extension-recipes
+  claim_id: 10f72f7e-66bf-4e79-876f-406382edeed9
+  base_commit: b3b77267ffa499355a31f179f8cd5b6b9f9971eb
+  claimed_at: 2026-12-25T00:20:53.004Z
+  lease_until: 2026-12-25T05:20:52.997Z
+  released_at: null

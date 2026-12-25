@@ -1,11 +1,11 @@
 ---
 id: w4-06-extension-recipes-and-plugin-protocol
 title: W4-06 Extension recipes and plugin protocol
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w4-release, c2, live-session, docs]
 created_at: 2026-12-17
 closed_at: null
@@ -79,5 +79,8 @@ SPP planning update (docs/plugins.md). Replace the zig-shell plugin protocol por
 
 - 2026-12-17T02:54:07.654Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-17T02:54:07.654Z -->
+
+- 2026-12-25T00:20:53.004Z — claude claimed task
+<!-- docket:event id=claim-2026-12-25T00:20:53.004Z -->
 
 <!-- docket:task-log:end -->
