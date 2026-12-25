@@ -12,7 +12,7 @@
 	// `active` on a workspace is true only on the focused monitor, so each bar asks for its own.
 	const monitors = channel("hyprland.monitors");
 
-	// Special workspaces (the scratchpad) have negative ids. `output` is null when Splinter
+	// Named and special workspaces (the scratchpad) have negative ids. `output` is null when Splinter
 	// doesn't know the monitor: show everything then.
 	const mine = $derived(
 		(workspaces.value?.workspaces ?? [])
