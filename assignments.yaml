@@ -1871,7 +1871,7 @@
   lease_until: 2026-12-25T08:13:05.134Z
   released_at: 2026-12-25T03:15:35.677Z
 - task_id: w3-38-svelte-shell-notification-popups-and-centre
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1881,4 +1881,4 @@
   base_commit: c8cf987d401e8bee0def76713fbbf7dfc03190ba
   claimed_at: 2026-12-25T03:17:16.851Z
   lease_until: 2026-12-25T08:17:16.846Z
-  released_at: null
+  released_at: 2026-12-25T03:22:39.050Z

@@ -1,11 +1,11 @@
 ---
 id: w3-38-svelte-shell-notification-popups-and-centre
 title: W3-38 Svelte-shell notification popups and centre
-status: in-progress
+status: open
 priority: P2
-owner: claude
-owner_type: agent
-agent_id: claude
+owner: human
+owner_type: human
+agent_id: null
 tags: [w3-parity, c2, live-session]
 created_at: 2026-12-25
 closed_at: null
@@ -101,5 +101,8 @@ Merged in svelte-shell (125a218). Sandbox, private bus, notify-send and real poi
 
 - 2026-12-25T03:17:16.851Z — claude claimed task
 <!-- docket:event id=claim-2026-12-25T03:17:16.851Z -->
+
+- 2026-12-25T03:22:39.050Z — claude released task
+<!-- docket:event id=release-2026-12-25T03:22:39.050Z -->
 
 <!-- docket:task-log:end -->
