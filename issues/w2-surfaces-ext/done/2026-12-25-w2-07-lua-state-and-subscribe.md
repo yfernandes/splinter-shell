@@ -1,14 +1,14 @@
 ---
 id: w2-07-lua-state-and-subscribe
 title: W2-07 Lua state and subscribe
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w2-surfaces-ext, c2, config, ipc]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-25
 ---
 
 ## Context
@@ -64,6 +64,9 @@ Files:
 
 ### Commits
 
+- `71b67071e7f3` feat(w2-07): give shell.lua state.get and subscribe over the bus
+<!-- docket:commit hash=71b67071e7f3e6aef5a45f3dacbb8acccf79658f -->
+
 ### Implementation Notes
 
 #### 2026-12-25 00:20 UTC — comment — claude
@@ -82,5 +85,8 @@ Merged. state.get is nil at startup (nothing is published yet) and live on reloa
 
 - 2026-12-24T23:43:39.608Z — claude claimed task
 <!-- docket:event id=claim-2026-12-24T23:43:39.608Z -->
+
+- 2026-12-25 — task closed by claude
+<!-- docket:event id=close-2026-12-25 -->
 
 <!-- docket:task-log:end -->
