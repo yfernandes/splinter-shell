@@ -417,7 +417,7 @@ density.on((value) => {
   focus. Everything that must work anywhere is a compositor bind, as above.
 - **No percent steps.** Caelestia's `brightness set +10%` is shell logic too. The pattern is the same:
   an action key, a Lua function that reads `brightness.screen` and calls `brightness.set`. It isn't
-  part of this page, because it has no machine to run on here.
+  shown here because it wasn't tested.
 
 ## Where next
 
