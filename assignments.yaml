@@ -1882,3 +1882,15 @@
   claimed_at: 2026-12-25T03:17:16.851Z
   lease_until: 2026-12-25T08:17:16.846Z
   released_at: 2026-12-25T03:22:39.050Z
+- task_id: w3-39-svelte-shell-launcher
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/svelte-shell-wt/w3-39
+  branch: w3-39-launcher
+  claim_id: f51abca8-65fc-4fec-a85f-9ced68b33887
+  base_commit: 82cce788cc20b6545240c74448d98d7cb894ead5
+  claimed_at: 2026-12-25T03:23:37.868Z
+  lease_until: 2026-12-25T08:23:37.862Z
+  released_at: null

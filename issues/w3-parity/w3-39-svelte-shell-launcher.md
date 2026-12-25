@@ -1,11 +1,11 @@
 ---
 id: w3-39-svelte-shell-launcher
 title: W3-39 Svelte-shell launcher
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c2, live-session]
 created_at: 2026-12-25
 closed_at: null
@@ -72,5 +72,8 @@ Files:
 
 - 2026-12-25T03:06:41.551Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-25T03:06:41.551Z -->
+
+- 2026-12-25T03:23:37.868Z — claude claimed task
+<!-- docket:event id=claim-2026-12-25T03:23:37.868Z -->
 
 <!-- docket:task-log:end -->
