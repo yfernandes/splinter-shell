@@ -1,7 +1,7 @@
 ---
 id: w3-36-optional-confirmation-before-removing-a-bluetooth-pairing
 title: W3-36 Optional confirmation before removing a Bluetooth pairing
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -112,5 +112,8 @@ Merged in svelte-shell (7d12c2d). Settings live in [settings], read by src/lib/s
 
 - 2026-12-25T03:15:35.677Z — claude released task
 <!-- docket:event id=release-2026-12-25T03:15:35.677Z -->
+
+- 2026-12-25T03:15:35.730Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-25T03:15:35.730Z -->
 
 <!-- docket:task-log:end -->
