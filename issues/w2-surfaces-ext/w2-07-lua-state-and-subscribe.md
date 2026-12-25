@@ -44,12 +44,12 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] `state.get` returns the cached value or `nil`
-- [ ] Prefix subscriptions work, and callbacks run on the Lua thread
-- [ ] A failing callback is logged with file and line and stays subscribed
-- [ ] Events queued behind a slow callback keep only the latest value per channel
-- [ ] Reload drops the old VM's subscriptions
-- [ ] `cargo test -p splinter lua::bus::` passes
+- [x] `state.get` returns the cached value or `nil`
+- [x] Prefix subscriptions work, and callbacks run on the Lua thread
+- [x] A failing callback is logged with file and line and stays subscribed
+- [x] Events queued behind a slow callback keep only the latest value per channel
+- [x] Reload drops the old VM's subscriptions
+- [x] `cargo test -p splinter lua::bus::` passes
 
 ## References
 
@@ -65,6 +65,12 @@ Files:
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-25 00:20 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-25T00:20:52.616Z kind=comment -->
+
+Merged. state.get is nil at startup (nothing is published yet) and live on reload. Subscriptions start when the config is adopted; a failed reload changes nothing. A callback gets 1 s of running plus 10 s of waiting. auth.*, polkit.* and greetd.* are closed to Lua. No unsubscribe; 256 subscriptions per file. Callbacks also get the channel name and the cached value, unlike zig. Live run with visible = false: the idle Lua thread has 0 wakeups in 90 s. Not tested with a real plugin process. Full workspace tests green on the merged tree, 115 Lua and run tests 10/10.
 
 ### History
 
