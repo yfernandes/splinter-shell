@@ -1,7 +1,7 @@
 ---
 id: w3-38-svelte-shell-notification-popups-and-centre
 title: W3-38 Svelte-shell notification popups and centre
-status: open
+status: ready-for-human
 priority: P2
 owner: human
 owner_type: human
@@ -104,5 +104,8 @@ Merged in svelte-shell (125a218). Sandbox, private bus, notify-send and real poi
 
 - 2026-12-25T03:22:39.050Z — claude released task
 <!-- docket:event id=release-2026-12-25T03:22:39.050Z -->
+
+- 2026-12-25T03:22:39.107Z — task triaged open -> ready-for-human
+<!-- docket:event id=triage-2026-12-25T03:22:39.107Z -->
 
 <!-- docket:task-log:end -->
