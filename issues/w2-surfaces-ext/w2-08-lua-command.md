@@ -45,11 +45,11 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] Returns the reply or raises with file and line
-- [ ] Raises after 5 s without a reply, and a late reply is dropped; both tested
-- [ ] The main thread never waits on the Lua thread while a command is pending
-- [ ] Works for main-thread and services-thread commands
-- [ ] `cargo test -p splinter lua::command::` passes
+- [x] Returns the reply or raises with file and line
+- [x] Raises after 5 s without a reply, and a late reply is dropped; both tested
+- [x] The main thread never waits on the Lua thread while a command is pending
+- [x] Works for main-thread and services-thread commands
+- [x] `cargo test -p splinter lua::command::` passes
 
 ## References
 
@@ -65,6 +65,12 @@ Files:
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-25 00:20 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-25T00:20:52.671Z kind=comment -->
+
+Merged. Raises after 5 s and drops a late reply; the main thread never waits. Refused from Lua: auth.*, polkit.*, greetd.*, any secret command, session.unlock, shell.reload. A pending command raises when a reload begins. session.lock can take longer than 5 s, so it may raise although the lock succeeds. A tail call (return command(...)) loses the line number. Commit 691a0c3.
 
 ### History
 
