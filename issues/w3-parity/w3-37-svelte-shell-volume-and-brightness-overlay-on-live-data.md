@@ -46,14 +46,29 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] Volume, mute and brightness come from `audio.*` and `brightness.screen`; no fixture value is ever shown
-- [ ] It opens on a change from any source and hides after 2 s, but not at start, nor when the audio server or a device appears
-- [ ] Dragging a slider and scrolling on it set the real value; the knob doesn't jump back while dragging, and returns to the real value when a command fails
-- [ ] Without a backlight the brightness slider is hidden
-- [ ] `bun run check`, `bun run test` and `bun run build` pass
-- [ ] Checked in the sandbox, with a screenshot looked at
-- [ ] Documented in `../svelte-shell/docs/splinter.md`
+- [x] Volume, mute and brightness come from `audio.*` and `brightness.screen`; no fixture value is ever shown
+- [x] It opens on a change from any source and hides after 2 s, but not at start, nor when the audio server or a device appears
+- [x] Dragging a slider and scrolling on it set the real value; the knob doesn't jump back while dragging, and returns to the real value when a command fails
+- [x] Without a backlight the brightness slider is hidden
+- [x] `bun run check`, `bun run test` and `bun run build` pass
+- [x] Checked in the sandbox, with a screenshot looked at
+- [x] Documented in `../svelte-shell/docs/splinter.md`
 - [ ] Yago has used it on a live session
+
+## Steps for Yago
+
+About 2 minutes. Claude tested it only in the sandbox: volume against a private PipeWire, brightness only for reading and for a failed write. **A real brightness change has not been seen yet.**
+
+```sh
+cd ~/Projects/personal/incubating/caelestia-zig/svelte-shell && bun run build:splinter
+../splinter/target/debug/splinter-shell .
+```
+
+1. Nothing pops up at start.
+2. Press the volume, mute and brightness keys: the panel opens at the right edge with the right value, and hides after 2 s. Noctalia's own overlay shows too.
+3. Push the pointer against the right edge, then drag and scroll both sliders: volume and brightness follow.
+
+Ctrl+C stops it. Then tick the last box and run `./task close w3-37-svelte-shell-volume-and-brightness-overlay-on-live-data --commit a5e9bd4`.
 
 ## Notes
 
@@ -64,6 +79,12 @@ Files:
 ### Commits
 
 ### Implementation Notes
+
+#### 2026-12-25 03:12 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-25T03:12:36.802Z kind=comment -->
+
+Merged in svelte-shell (a5e9bd4). Sandbox, private PipeWire with two null sinks: no popup at start or when the default sink appears; popup on volume and mute changes from ctl, gone after 2 s, stays while hovered; drag to 88.9 % also unmuted; 2 notches down and 1 up gave 90 % then 95 %; the edge strip opens it. Brightness: the real value is read, and a write refused (no logind there) put the knob back. Not tested: a successful brightness write and the popup for it. Also fixed: the knob was half cut off at 0 %, and scrolling changed only the picture. New test tool: briefings/hyprland-sandbox/pointer.py. Known: after 'ui.set osd true' the same command does nothing until the key is set to false, since equal values are not events.
 
 ### History
 
