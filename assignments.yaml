@@ -1847,7 +1847,7 @@
   lease_until: 2026-12-25T05:20:52.997Z
   released_at: 2026-12-25T00:47:35.415Z
 - task_id: w3-37-svelte-shell-volume-and-brightness-overlay-on-live-data
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1857,4 +1857,4 @@
   base_commit: ea604240733a04c663753d43b03728952eef1b6c
   claimed_at: 2026-12-25T03:06:41.855Z
   lease_until: 2026-12-25T08:06:41.848Z
-  released_at: null
+  released_at: 2026-12-25T03:12:36.853Z
