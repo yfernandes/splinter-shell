@@ -58,7 +58,7 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 - [x] [W3-33](done/2026-12-24-w3-33-channel-parity-test.md) Channel parity test (now: feature coverage) — `c2`, done
 - [ ] [W3-34](w3-34-wave-3-exit-and-memory-gate.md) Wave 3 exit and memory gate — `human`, `live-session`, ready-for-human
 - [ ] [W3-35](w3-35-archive-zig-shell-and-blitz-spike.md) Archive zig-shell and blitz-spike — `human`, ready-for-human
-- [ ] [W3-36](w3-36-optional-confirmation-before-removing-a-bluetooth-pairing.md) Optional confirmation before removing a Bluetooth pairing — `c2`, `live-session`, ready-for-agent
+- [ ] [W3-36](w3-36-optional-confirmation-before-removing-a-bluetooth-pairing.md) Optional confirmation before removing a Bluetooth pairing — `c2`, `live-session`, merged, ready-for-human
 - [ ] [W3-37](w3-37-svelte-shell-volume-and-brightness-overlay-on-live-data.md) Svelte-shell volume and brightness overlay on live data — `c2`, `live-session`, merged, ready-for-human
 - [ ] [W3-38](w3-38-svelte-shell-notification-popups-and-centre.md) Svelte-shell notification popups and centre — `c2`, `live-session`, ready-for-agent
 - [ ] [W3-39](w3-39-svelte-shell-launcher.md) Svelte-shell launcher — `c2`, `live-session`, ready-for-agent
