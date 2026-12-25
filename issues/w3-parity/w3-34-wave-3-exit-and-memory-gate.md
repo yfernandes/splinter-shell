@@ -93,6 +93,12 @@ Run svelte-shell on Splinter instead of zig-shell with the release build: `~/Pro
 
 Memory gate passed: 114 MiB with 2 monitors (limit 230), 0.83 wakeups/s. The run was disturbed by swapping after 8 minutes, see metrics/runs/laptop/w3/summary.md. Left for Yago: the steps above. Daily use is limited by parts of svelte-shell that are not ported and have no task.
 
+#### 2026-12-25 03:33 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-25T03:33:51.712Z kind=comment -->
+
+Memory after the four svelte-shell additions, sandbox, release build at 37780e2, one 1280x720 output, idle, run one after the other: svelte-shell ea60424 83.5 MiB PSS, d43960a 106.6 MiB (six steady samples each, no swap, 0 CPU ticks in 5 s). So about 23 MiB more, for three new surfaces. Added to the 114 MiB of the gate run that suggests roughly 140 to 150 MiB on two monitors (estimate, not measured; notifications has a surface per output), under the 230 MB gate. The sandbox has no system bus and a small output, so its absolute numbers don't replace the gate run.
+
 ### History
 
 - 2026-12-17T02:54:06.870Z — task created by human
