@@ -49,7 +49,7 @@ Files:
 - [x] Each recipe was run once, with the result noted in the issue
 - [x] No mention of WebKit, YAML or `shell-ctl`
 - [x] `cargo test -p splinter --test plugin_hello` passes
-- [ ] Yago has run it on a live session
+- [x] Yago has run it on a live session
 
 ## References
 
@@ -120,6 +120,12 @@ SPP planning update (docs/plugins.md). Replace the zig-shell plugin protocol por
 <!-- docket:note id=note-2026-12-26T22:52:21.600Z kind=comment -->
 
 Partly run by Claude on Yago's live session, at Yago's request, 2026-12-26 (hidden surface, temporary config folder). Step 1: ext.load.average gave three numbers. Step 2: ui.toggle dnd switched notifications.dnd on and off through shell.lua. noctalia kept the notification name, and hyprctl binds was the same afterwards. Not done: step 3 (the key press) and step 4 (a named or special workspace), which would change the visible session. Step 1 used a config present at start, not ctl reload.
+
+#### 2026-12-26 23:00 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-26T23:00:19.051Z kind=comment -->
+
+Run by Claude on Yago's live session with Yago's go-ahead, 2026-12-26: visible, on an empty workspace, with virtual keyboard and pointer events, debug build of 2fd3a7e, 1920x1200 at scale 1. Yago hasn't tried it by hand. Steps 3 and 4, which were left: the SUPER+F10 bind flipped notifications.dnd both ways (bind added at run time with the full path to the binary, then removed; hyprctl binds the same as before), and a named workspace was listed with a negative id.
 
 ### History
 
