@@ -115,6 +115,12 @@ Remove what you don't want to keep, then close the issue.
 
 SPP planning update (docs/plugins.md). Replace the zig-shell plugin protocol port with tested SPP exec authoring instructions from W2-11. Cover package vs alias, handshake, grants, frontend visibility, config, state vs events, cancellation, lifecycle and trusted execution limits. Keep SPLINTER_SOCKET for native clients only. Document the supported draft revision and actual capabilities. Keep the Lua, ctl, headless and live recipe checks.
 
+#### 2026-12-26 22:52 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-26T22:52:21.600Z kind=comment -->
+
+Partly run by Claude on Yago's live session, at Yago's request, 2026-12-26 (hidden surface, temporary config folder). Step 1: ext.load.average gave three numbers. Step 2: ui.toggle dnd switched notifications.dnd on and off through shell.lua. noctalia kept the notification name, and hyprctl binds was the same afterwards. Not done: step 3 (the key press) and step 4 (a named or special workspace), which would change the visible session. Step 1 used a config present at start, not ctl reload.
+
 ### History
 
 - 2026-12-17T02:54:07.599Z — task created by human
