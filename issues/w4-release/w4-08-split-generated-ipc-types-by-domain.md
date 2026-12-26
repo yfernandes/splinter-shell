@@ -1,11 +1,11 @@
 ---
 id: w4-08-split-generated-ipc-types-by-domain
 title: W4-08 Split generated IPC types by domain
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w4-release]
 created_at: 2026-12-25
 closed_at: null
@@ -104,5 +104,8 @@ Files:
 
 - 2026-12-26T22:03:20.660Z — task triaged needs-triage -> ready-for-agent
 <!-- docket:event id=triage-2026-12-26T22:03:20.660Z -->
+
+- 2026-12-26T22:38:43.567Z — claude claimed task
+<!-- docket:event id=claim-2026-12-26T22:38:43.567Z -->
 
 <!-- docket:task-log:end -->

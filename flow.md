@@ -12,6 +12,8 @@ Canonical tracker for planning and execution state.
 ### Deferred
 
 ## Agent Queue
+- [-] [W4-08 Split generated IPC types by domain](issues/w4-release/w4-08-split-generated-ipc-types-by-domain.md) (id:w4-08-split-generated-ipc-types-by-domain) — claude since 2026-12-26
+
 ## Issue Scratchpad
 
 ## Meeting Notes
