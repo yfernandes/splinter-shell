@@ -1930,3 +1930,15 @@
   claimed_at: 2026-12-26T22:52:21.460Z
   lease_until: 2026-12-26T23:22:21.453Z
   released_at: 2026-12-26T22:52:21.537Z
+- task_id: w3-37-svelte-shell-volume-and-brightness-overlay-on-live-data
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/svelte-shell
+  branch: master
+  claim_id: 1247739c-f07a-4042-b609-94bb62b68812
+  base_commit: d43960a8c10e826702f0f037085b348f12fb5c38
+  claimed_at: 2026-12-26T23:00:18.468Z
+  lease_until: 2026-12-26T23:30:18.463Z
+  released_at: null
