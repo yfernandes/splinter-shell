@@ -1,14 +1,14 @@
 ---
 id: w4-06-extension-recipes-and-plugin-protocol
 title: W4-06 Extension recipes and plugin protocol
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w4-release, c2, live-session, docs]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-26
 ---
 
 ## Context
@@ -107,6 +107,9 @@ Remove what you don't want to keep, then close the issue.
 
 ### Commits
 
+- `6a6dc662f5f4` chore(w4-06): rebuild the minimal bundle and reword a recipe note
+<!-- docket:commit hash=6a6dc662f5f4b180f06976563cb33122b0cb4840 -->
+
 ### Implementation Notes
 
 #### 2026-12-21 18:17 UTC — spp-scope — codex
@@ -146,5 +149,8 @@ Run by Claude on Yago's live session with Yago's go-ahead, 2026-12-26: visible, 
 
 - 2026-12-26T23:00:19.106Z — claude claimed task
 <!-- docket:event id=claim-2026-12-26T23:00:19.106Z -->
+
+- 2026-12-26 — task closed by claude
+<!-- docket:event id=close-2026-12-26 -->
 
 <!-- docket:task-log:end -->
