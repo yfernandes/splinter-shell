@@ -61,7 +61,7 @@ Owns: `screen.captured`, `screen.capture_failed`, `screen.capture`
 - [x] Failures publish `screen.capture_failed` with a reason
 - [x] Correct on a scaled output
 - [x] `cargo build && cargo test -p splinter-ui screencopy::` passes
-- [ ] Yago has run it on a live session
+- [x] Yago has run it on a live session
 
 ## Steps for Yago
 
@@ -103,6 +103,12 @@ Then tick the last box and run `./task close w3-07-screen-capture --commit dc94d
 <!-- docket:note id=note-2026-12-24T22:50:25.797Z kind=comment -->
 
 Merged. Tested only in the sandbox: full output, region, scale 1.5, 1.6 and 2, rotation, second output, cursor, two at once, shutdown during a capture. While locked, Hyprland returns the lock surface. Differs from zig: never overwrites, needs an absolute or ~/ path, at most 2 at once, and the default file is in XDG_RUNTIME_DIR (RAM; the caller deletes it). A capture without a frame fails after 15 s. Not verified: a compositor without the protocol, and what the DPMS test showed (the agent's second report was lost; the limit is covered by unit tests). Beyond the file list: app.rs, Cargo.toml, docs/services.md. Evidence: full workspace tests green on the merged tree, screencopy tests 10/10. Commits dc94dc1, 0ed4f6b.
+
+#### 2026-12-26 22:52 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-26T22:52:21.391Z kind=comment -->
+
+Run by Claude on Yago's live session, at Yago's request, 2026-12-26 (hidden surface, debug build of 2fd3a7e, 1920x1200 at scale 1). The full capture was identical to grim's, pixel for pixel, and the 400x300 region identical to its corner. Compared by program; nobody looked at the pictures, and they are deleted. The full capture took 2.6 s to write in the debug build: the ok reply means accepted, screen.captured means written, so the 'sleep 2' in the steps is too short there.
 
 ### History
 
