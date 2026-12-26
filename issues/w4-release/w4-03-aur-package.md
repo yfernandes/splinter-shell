@@ -95,6 +95,12 @@ Prepared and merged, nothing published. makepkg built and packaged a local archi
 
 Rebuilt the package from master 37780e2 (source tarball compared with `git archive`: identical), after the Lua tasks. makepkg finished without root: build, check() (1790 tests passed, 0 failed, 4 ignored) and package(). Result: splinter-shell-0.1.0-1-x86_64.pkg.tar.zst, 18 MB, with /usr/bin/splinter-shell (56 MB) and an empty /usr/share/splinter/shells. The binary starts (`--version` prints 0.1.0) and every library it links directly is covered by `depends`; Lua adds no runtime library. The local PKGBUILD differed from the repository's only in the source line and RUSTUP_TOOLCHAIN (1.100.0 instead of stable, to avoid a toolchain download). makepkg ran with -d, so it did not check dependencies. Still not run: clean chroot (needs root), namcap (not installed). No licence file until the licence is decided. Build folder deleted.
 
+#### 2026-12-26 22:15 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-26T22:15:12.628Z kind=comment -->
+
+Licence step done in the working tree, not committed yet: license=('GPL-3.0-only'), LICENSE installed under /usr/share/licenses/splinter-shell, .SRCINFO regenerated. The package was not rebuilt after this change.
+
 ### History
 
 - 2026-12-17T02:54:07.297Z — task created by human
