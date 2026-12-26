@@ -77,6 +77,12 @@ Built on branch w4-02-npm-package-contents (06994b6), not merged yet: merged tog
 
 Merged with W4-04. test:pack installs the packed tarballs in fresh projects: SDK alone brings no Svelte, plain Node imports every export, examples/minimal builds the same. svelte-shell now builds these packages before check and build. Open: the LICENSE files, which need Yago's decision (MIT proposed). Everything else is done. Full workspace tests green on the merged tree. Commits 06994b6, 6d5c748.
 
+#### 2026-12-26 22:15 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-26T22:15:12.560Z kind=comment -->
+
+Licence decided by Yago on 2026-12-26: host (Rust crates) GPL-3.0-only; npm packages, template, examples and guide MIT. LICENSE files and package metadata are in the working tree, not committed yet. bun run test and test:pack pass and both tarballs ship LICENSE. After the commit nothing else is open here.
+
 ### History
 
 - 2026-12-17T02:54:07.189Z — task created by human
