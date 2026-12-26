@@ -1,14 +1,14 @@
 ---
 id: w3-38-svelte-shell-notification-popups-and-centre
 title: W3-38 Svelte-shell notification popups and centre
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w3-parity, c2, live-session]
 created_at: 2026-12-25
-closed_at: null
+closed_at: 2026-12-26
 ---
 
 ## Context
@@ -83,6 +83,9 @@ Then tick the last box and run `./task close w3-38-svelte-shell-notification-pop
 
 ### Commits
 
+- `125a21879db2` feat(w3-38): notification popups and centre on Splinter
+<!-- docket:commit hash=125a21879db2a1cd5418d2a99155807002413075 -->
+
 ### Implementation Notes
 
 #### 2026-12-25 03:22 UTC — comment — claude
@@ -116,5 +119,8 @@ Run by Claude on Yago's live session with Yago's go-ahead, 2026-12-26: visible, 
 
 - 2026-12-26T23:00:18.675Z — claude claimed task
 <!-- docket:event id=claim-2026-12-26T23:00:18.675Z -->
+
+- 2026-12-26 — task closed by claude
+<!-- docket:event id=close-2026-12-26 -->
 
 <!-- docket:task-log:end -->
