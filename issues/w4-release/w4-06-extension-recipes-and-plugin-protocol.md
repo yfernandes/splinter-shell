@@ -1,11 +1,11 @@
 ---
 id: w4-06-extension-recipes-and-plugin-protocol
 title: W4-06 Extension recipes and plugin protocol
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w4-release, c2, live-session, docs]
 created_at: 2026-12-17
 closed_at: null
@@ -143,5 +143,8 @@ Run by Claude on Yago's live session with Yago's go-ahead, 2026-12-26: visible, 
 
 - 2026-12-25T00:47:35.473Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-25T00:47:35.473Z -->
+
+- 2026-12-26T23:00:19.106Z — claude claimed task
+<!-- docket:event id=claim-2026-12-26T23:00:19.106Z -->
 
 <!-- docket:task-log:end -->
