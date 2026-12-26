@@ -7,7 +7,12 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
-const RELATIVE_OUTPUT: &str = "packages/sdk/src/ipc-types.ts";
+use splinter_ipc::types::{self, Change, DOMAIN_DIR, Files};
+
+const OUTPUT_DIR: &str = "packages/sdk/src";
+/// Pinned in `package.json`: another version may lay the files out differently.
+const PRETTIER: &str = "node_modules/.bin/prettier";
+const PRETTIER_CONFIG: &str = "packages/sdk/.prettierrc.json";
 
 fn main() -> ExitCode {
     let mut args = env::args().skip(1);
@@ -59,29 +64,102 @@ fn workspace_root() -> Result<PathBuf, String> {
         })
 }
 
-fn sync_ipc_types(root: &Path) -> Result<(), String> {
-    let rendered = splinter_ipc::types::typescript()
-        .map_err(|err| format!("type generation failed: {err}"))?;
-    let path = root.join(RELATIVE_OUTPUT);
+/// Reads the generated files on disk, and whatever else is in their folder.
+fn read_ipc_types(src: &Path, generated: &Files) -> Result<Files, String> {
+    let failed = |path: &Path, err| format!("failed to read {}: {err}", path.display());
+    let mut paths: Vec<String> = generated.keys().cloned().collect();
+    let dir = src.join(DOMAIN_DIR);
+    match fs::read_dir(&dir) {
+        Ok(entries) => {
+            for entry in entries {
+                let name = entry.map_err(|err| failed(&dir, err))?.file_name();
+                if let Some(name) = name.to_str().filter(|name| name.ends_with(".ts")) {
+                    paths.push(format!("{DOMAIN_DIR}/{name}"));
+                }
+            }
+        }
+        Err(err) if err.kind() == io::ErrorKind::NotFound => {}
+        Err(err) => return Err(failed(&dir, err)),
+    }
 
-    let existing = match fs::read_to_string(&path) {
-        Ok(contents) => Some(contents),
-        Err(err) if err.kind() == io::ErrorKind::NotFound => None,
-        Err(err) => return Err(format!("failed to read {}: {err}", path.display())),
+    let mut files = Files::new();
+    for relative in paths {
+        let path = src.join(&relative);
+        match fs::read_to_string(&path) {
+            Ok(contents) => {
+                files.insert(relative, contents);
+            }
+            Err(err) if err.kind() == io::ErrorKind::NotFound => {}
+            Err(err) => return Err(failed(&path, err)),
+        }
+    }
+    Ok(files)
+}
+
+/// Formats `files` with Prettier, in a scratch folder so that only finished files reach the SDK.
+fn format_ipc_types(root: &Path, files: &Files) -> Result<Files, String> {
+    let prettier = root.join(PRETTIER);
+    if !prettier.exists() {
+        return Err(format!("{PRETTIER} is missing; run `bun install` first"));
+    }
+    let scratch = env::temp_dir().join(format!("splinter-ipc-types-{}", std::process::id()));
+    let failed = |err: io::Error| format!("failed to format in {}: {err}", scratch.display());
+    let format = || {
+        fs::create_dir_all(scratch.join(DOMAIN_DIR)).map_err(failed)?;
+        for (relative, contents) in files {
+            fs::write(scratch.join(relative), contents).map_err(failed)?;
+        }
+        let output = Command::new(&prettier)
+            .args(["--write", "--log-level", "warn", "--config"])
+            .arg(root.join(PRETTIER_CONFIG))
+            .arg(".")
+            .current_dir(&scratch)
+            .output()
+            .map_err(|err| format!("failed to run {PRETTIER}: {err}"))?;
+        if !output.status.success() {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            return Err(format!("prettier failed: {}", stderr.trim()));
+        }
+        files
+            .keys()
+            .map(|relative| {
+                let contents = fs::read_to_string(scratch.join(relative)).map_err(failed)?;
+                Ok((relative.clone(), contents))
+            })
+            .collect()
     };
+    let formatted = format();
+    // A leftover scratch folder does no harm.
+    let _ = fs::remove_dir_all(&scratch);
+    formatted
+}
 
-    if existing.as_deref() == Some(rendered.as_str()) {
-        println!("{RELATIVE_OUTPUT} unchanged");
+fn sync_ipc_types(root: &Path) -> Result<(), String> {
+    let generated = types::typescript().map_err(|err| format!("type generation failed: {err}"))?;
+    let generated = format_ipc_types(root, &generated)?;
+    let src = root.join(OUTPUT_DIR);
+    let changes = types::changes(&read_ipc_types(&src, &generated)?, &generated);
+    if changes.is_empty() {
+        println!("{OUTPUT_DIR}: ipc types unchanged");
         return Ok(());
     }
 
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)
-            .map_err(|err| format!("failed to create {}: {err}", parent.display()))?;
+    let dir = src.join(DOMAIN_DIR);
+    fs::create_dir_all(&dir).map_err(|err| format!("failed to create {}: {err}", dir.display()))?;
+    for change in changes {
+        match change {
+            Change::Write(relative) => {
+                fs::write(src.join(&relative), &generated[&relative])
+                    .map_err(|err| format!("failed to write {relative}: {err}"))?;
+                println!("{OUTPUT_DIR}/{relative} updated");
+            }
+            Change::Delete(relative) => {
+                fs::remove_file(src.join(&relative))
+                    .map_err(|err| format!("failed to delete {relative}: {err}"))?;
+                println!("{OUTPUT_DIR}/{relative} deleted");
+            }
+        }
     }
-    fs::write(&path, rendered)
-        .map_err(|err| format!("failed to write {}: {err}", path.display()))?;
-    println!("{RELATIVE_OUTPUT} updated");
     Ok(())
 }
 

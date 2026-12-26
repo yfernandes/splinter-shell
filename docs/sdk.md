@@ -49,9 +49,14 @@ const ws = store(ipc, 'hyprland.workspaces'); ws.on(v => ...); ws.get(); ws.disp
   This keeps the browser dev loop (svelte-shell showcase) working with no compositor.
 - **Types:** `ipc-types.ts` is generated from the Rust schema with `ts-rs` (decided 2026-12-17,
   D-03). Never hand-edited.
-  - `cargo xtask ipc-types` regenerates it. Run it after changing a payload type and commit the
-    result; a test fails when the committed file is stale.
-  - `cargo xtask build-release` regenerates it, then runs `cargo build --release`. Releases are
+  - The payload types are in `ipc-types/`, one file per module of `crates/splinter-ipc/src/schema/`
+    (`ipc-types/audio.ts`). `ipc-types.ts` re-exports them and holds the channel maps and
+    envelopes, so type names are unique across the whole schema.
+  - `cargo xtask ipc-types` regenerates them and deletes files it no longer generates. Run it after
+    changing a payload type and commit the result; a test fails when a committed file is stale.
+  - It formats them with the Prettier version pinned in `package.json`, so run `bun install` once
+    first. `cargo test` ignores the layout and needs no Node; `bun run test` checks it.
+  - `cargo xtask build-release` regenerates them, then runs `cargo build --release`. Releases are
     built this way. It is an xtask and not a `build.rs`, so a plain `cargo build` (including a
     distro package build) never writes to the source tree.
   - Set the `ts-rs` large integer type to `number`: the default is `bigint`, but payloads arrive
