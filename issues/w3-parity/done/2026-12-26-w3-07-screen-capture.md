@@ -1,14 +1,14 @@
 ---
 id: w3-07-screen-capture
 title: W3-07 Screen capture
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w3-parity, c2, live-session, ui, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-26
 ---
 
 ## Context
@@ -96,6 +96,9 @@ Then tick the last box and run `./task close w3-07-screen-capture --commit dc94d
 
 ### Commits
 
+- `dc94dc1650e7` feat(w3-07): screen capture through libwayshot
+<!-- docket:commit hash=dc94dc1650e702a42d277d07144b179b3c1b0dfd -->
+
 ### Implementation Notes
 
 #### 2026-12-24 22:50 UTC — comment — claude
@@ -129,5 +132,8 @@ Run by Claude on Yago's live session, at Yago's request, 2026-12-26 (hidden surf
 
 - 2026-12-26T22:52:21.460Z — claude claimed task
 <!-- docket:event id=claim-2026-12-26T22:52:21.460Z -->
+
+- 2026-12-26 — task closed by claude
+<!-- docket:event id=close-2026-12-26 -->
 
 <!-- docket:task-log:end -->

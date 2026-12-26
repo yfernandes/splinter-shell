@@ -1919,7 +1919,7 @@
   lease_until: 2026-12-26T23:38:48.189Z
   released_at: 2026-12-26T22:38:48.273Z
 - task_id: w3-07-screen-capture
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1929,4 +1929,4 @@
   base_commit: 2fd3a7ef74a23282e760462abd68014aa6aeb95d
   claimed_at: 2026-12-26T22:52:21.460Z
   lease_until: 2026-12-26T23:22:21.453Z
-  released_at: null
+  released_at: 2026-12-26T22:52:21.537Z
