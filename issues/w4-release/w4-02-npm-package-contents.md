@@ -1,11 +1,11 @@
 ---
 id: w4-02-npm-package-contents
 title: W4-02 NPM package contents
-status: ready-for-agent
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w4-release, c1, sdk]
 created_at: 2026-12-17
 closed_at: null
@@ -105,5 +105,8 @@ Licence decided by Yago on 2026-12-26: host (Rust crates) GPL-3.0-only; npm pack
 
 - 2026-12-26T22:38:48.135Z — task triaged needs-info -> ready-for-agent
 <!-- docket:event id=triage-2026-12-26T22:38:48.135Z -->
+
+- 2026-12-26T22:38:48.194Z — claude claimed task
+<!-- docket:event id=claim-2026-12-26T22:38:48.194Z -->
 
 <!-- docket:task-log:end -->
