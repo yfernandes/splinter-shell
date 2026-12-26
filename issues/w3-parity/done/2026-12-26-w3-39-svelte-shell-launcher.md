@@ -1,14 +1,14 @@
 ---
 id: w3-39-svelte-shell-launcher
 title: W3-39 Svelte-shell launcher
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w3-parity, c2, live-session]
 created_at: 2026-12-25
-closed_at: null
+closed_at: 2026-12-26
 ---
 
 ## Context
@@ -79,6 +79,9 @@ Then tick the last box and run `./task close w3-39-svelte-shell-launcher --commi
 
 ### Commits
 
+- `bfd1a5e389c7` feat(w3-39): application launcher on Splinter
+<!-- docket:commit hash=bfd1a5e389c7cc5fdba0d89b1c001d5623f55c2f -->
+
 ### Implementation Notes
 
 #### 2026-12-25 03:25 UTC — comment — claude
@@ -112,5 +115,8 @@ Run by Claude on Yago's live session with Yago's go-ahead, 2026-12-26: visible, 
 
 - 2026-12-26T23:00:18.902Z — claude claimed task
 <!-- docket:event id=claim-2026-12-26T23:00:18.902Z -->
+
+- 2026-12-26 — task closed by claude
+<!-- docket:event id=close-2026-12-26 -->
 
 <!-- docket:task-log:end -->
