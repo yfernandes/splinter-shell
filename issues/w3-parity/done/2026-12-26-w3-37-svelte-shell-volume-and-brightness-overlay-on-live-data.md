@@ -1,14 +1,14 @@
 ---
 id: w3-37-svelte-shell-volume-and-brightness-overlay-on-live-data
 title: W3-37 Svelte-shell volume and brightness overlay on live data
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w3-parity, c2, live-session]
 created_at: 2026-12-25
-closed_at: null
+closed_at: 2026-12-26
 ---
 
 ## Context
@@ -78,6 +78,9 @@ Ctrl+C stops it. Then tick the last box and run `./task close w3-37-svelte-shell
 
 ### Commits
 
+- `a5e9bd4e1bb6` feat(w3-37): show and set the real volume and brightness in the OSD
+<!-- docket:commit hash=a5e9bd4e1bb6a9d2d35371a72dfb39ba57e14fdd -->
+
 ### Implementation Notes
 
 #### 2026-12-25 03:12 UTC — comment — claude
@@ -111,5 +114,8 @@ Run by Claude on Yago's live session with Yago's go-ahead, 2026-12-26: visible, 
 
 - 2026-12-26T23:00:18.468Z — claude claimed task
 <!-- docket:event id=claim-2026-12-26T23:00:18.468Z -->
+
+- 2026-12-26 — task closed by claude
+<!-- docket:event id=close-2026-12-26 -->
 
 <!-- docket:task-log:end -->
