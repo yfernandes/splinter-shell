@@ -1,14 +1,14 @@
 ---
 id: w4-08-split-generated-ipc-types-by-domain
 title: W4-08 Split generated IPC types by domain
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w4-release]
 created_at: 2026-12-25
-closed_at: null
+closed_at: 2026-12-26
 ---
 
 ## Context
@@ -71,13 +71,13 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] Audio types are in `ipc-types/audio.ts`, and each other schema module that exports types has its own file
-- [ ] The names exported by `@splinter-shell/sdk` are the same before and after
-- [ ] A test covers a type that references a type from another module, and the import is generated
-- [ ] The stale check fails for a changed, missing or leftover generated file
-- [ ] A second run of `cargo xtask ipc-types` changes nothing
-- [ ] Doc comments are still present in the generated files
-- [ ] `cargo test -p splinter-ipc types::` and the SDK typecheck, tests and build pass
+- [x] Audio types are in `ipc-types/audio.ts`, and each other schema module that exports types has its own file
+- [x] The names exported by `@splinter-shell/sdk` are the same before and after
+- [x] A test covers a type that references a type from another module, and the import is generated
+- [x] The stale check fails for a changed, missing or leftover generated file
+- [x] A second run of `cargo xtask ipc-types` changes nothing
+- [x] Doc comments are still present in the generated files
+- [x] `cargo test -p splinter-ipc types::` and the SDK typecheck, tests and build pass
 
 ## References
 
@@ -94,6 +94,9 @@ Files:
 <!-- docket:task-log:start -->
 
 ### Commits
+
+- `2fd3a7ef74a2` refactor(w4-08): split the generated IPC types by domain
+<!-- docket:commit hash=2fd3a7ef74a23282e760462abd68014aa6aeb95d -->
 
 ### Implementation Notes
 
@@ -113,5 +116,8 @@ Done in 2fd3a7e. Beyond the file list, at Yago's request: the generated files ar
 
 - 2026-12-26T22:38:43.567Z — claude claimed task
 <!-- docket:event id=claim-2026-12-26T22:38:43.567Z -->
+
+- 2026-12-26 — task closed by claude
+<!-- docket:event id=close-2026-12-26 -->
 
 <!-- docket:task-log:end -->

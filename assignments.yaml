@@ -1895,7 +1895,7 @@
   lease_until: 2026-12-25T08:23:37.862Z
   released_at: 2026-12-25T03:25:58.415Z
 - task_id: w4-08-split-generated-ipc-types-by-domain
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1905,7 +1905,7 @@
   base_commit: 6e8320f1028ad7ab83beb9ac046f3c364a938c18
   claimed_at: 2026-12-26T22:38:43.567Z
   lease_until: 2026-12-27T00:38:43.561Z
-  released_at: null
+  released_at: 2026-12-26T22:48:07.023Z
 - task_id: w4-02-npm-package-contents
   status: released
   owner: claude
