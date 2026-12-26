@@ -1907,7 +1907,7 @@
   lease_until: 2026-12-27T00:38:43.561Z
   released_at: null
 - task_id: w4-02-npm-package-contents
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -1917,4 +1917,4 @@
   base_commit: 6e8320f1028ad7ab83beb9ac046f3c364a938c18
   claimed_at: 2026-12-26T22:38:48.194Z
   lease_until: 2026-12-26T23:38:48.189Z
-  released_at: null
+  released_at: 2026-12-26T22:38:48.273Z

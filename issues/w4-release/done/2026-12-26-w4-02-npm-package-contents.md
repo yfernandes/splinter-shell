@@ -1,14 +1,14 @@
 ---
 id: w4-02-npm-package-contents
 title: W4-02 NPM package contents
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w4-release, c1, sdk]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-26
 ---
 
 ## Context
@@ -63,6 +63,9 @@ Files:
 
 ### Commits
 
+- `6e8320f1028a` chore(w4-02): license the host GPL-3.0-only and the author packages MIT
+<!-- docket:commit hash=6e8320f1028ad7ab83beb9ac046f3c364a938c18 -->
+
 ### Implementation Notes
 
 #### 2026-12-24 22:34 UTC — comment — claude
@@ -108,5 +111,8 @@ Licence decided by Yago on 2026-12-26: host (Rust crates) GPL-3.0-only; npm pack
 
 - 2026-12-26T22:38:48.194Z — claude claimed task
 <!-- docket:event id=claim-2026-12-26T22:38:48.194Z -->
+
+- 2026-12-26 — task closed by claude
+<!-- docket:event id=close-2026-12-26 -->
 
 <!-- docket:task-log:end -->
