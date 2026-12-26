@@ -97,6 +97,12 @@ Files:
 
 ### Implementation Notes
 
+#### 2026-12-26 22:48 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-26T22:48:02.011Z kind=comment -->
+
+Done in 2fd3a7e. Beyond the file list, at Yago's request: the generated files are formatted with Prettier 3.10.3 (package.json, bun.lock, packages/sdk/.prettierrc.json), so xtask ipc-types and build-release need bun install once. The Rust stale test ignores layout; bun run test checks it. PluginErrorCode lives in ipc-types/plugins.ts. 193 exported names unchanged.
+
 ### History
 
 - 2026-12-25T01:21:39.523Z — task created by human
