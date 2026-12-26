@@ -29,7 +29,7 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 - [ ] [W4-03](w4-03-aur-package.md) AUR package — `c2`, prepared and merged, ready-for-human (tag, AUR account)
 - [ ] [W4-04](w4-04-shell-template.md) Shell template — `c1`, `live-session`, merged, ready-for-human (after W4-07)
 - [ ] [W4-05](w4-05-first-bar-guide.md) First bar guide — `c2`, `live-session`, merged, ready-for-human (after W4-07)
-- [ ] [W4-06](w4-06-extension-recipes-and-plugin-protocol.md) Extension recipes and plugin protocol — `c2`, `live-session`, merged, ready-for-human
+- [x] [W4-06](done/2026-12-26-w4-06-extension-recipes-and-plugin-protocol.md) Extension recipes and plugin protocol — `c2`, `live-session`, done
 - [ ] [W4-07](w4-07-first-release.md) First release — `human`, `live-session`, ready-for-human
 - [x] [W4-08](done/2026-12-26-w4-08-split-generated-ipc-types-by-domain.md) Split generated IPC types by domain — `c2`, done
 
