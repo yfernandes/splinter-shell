@@ -1,7 +1,7 @@
 ---
 id: w4-02-npm-package-contents
 title: W4-02 NPM package contents
-status: needs-info
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
@@ -102,5 +102,8 @@ Licence decided by Yago on 2026-12-26: host (Rust crates) GPL-3.0-only; npm pack
 
 - 2026-12-24T23:00:35.732Z — task triaged open -> needs-info
 <!-- docket:event id=triage-2026-12-24T23:00:35.732Z -->
+
+- 2026-12-26T22:38:48.135Z — task triaged needs-info -> ready-for-agent
+<!-- docket:event id=triage-2026-12-26T22:38:48.135Z -->
 
 <!-- docket:task-log:end -->
