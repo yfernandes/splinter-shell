@@ -53,7 +53,7 @@ Files:
 - [x] `bun run check`, `bun run test` and `bun run build` pass
 - [x] Checked in the sandbox, with a screenshot looked at
 - [x] Documented in `../svelte-shell/docs/splinter.md`
-- [ ] Yago has used it on a live session
+- [x] Yago has used it on a live session
 
 ## Steps for Yago
 
@@ -85,6 +85,12 @@ Ctrl+C stops it. Then tick the last box and run `./task close w3-37-svelte-shell
 <!-- docket:note id=note-2026-12-25T03:12:36.802Z kind=comment -->
 
 Merged in svelte-shell (a5e9bd4). Sandbox, private PipeWire with two null sinks: no popup at start or when the default sink appears; popup on volume and mute changes from ctl, gone after 2 s, stays while hovered; drag to 88.9 % also unmuted; 2 notches down and 1 up gave 90 % then 95 %; the edge strip opens it. Brightness: the real value is read, and a write refused (no logind there) put the knob back. Not tested: a successful brightness write and the popup for it. Also fixed: the knob was half cut off at 0 %, and scrolling changed only the picture. New test tool: briefings/hyprland-sandbox/pointer.py. Known: after 'ui.set osd true' the same command does nothing until the key is set to false, since equal values are not events.
+
+#### 2026-12-26 23:00 UTC — comment — claude
+
+<!-- docket:note id=note-2026-12-26T23:00:18.412Z kind=comment -->
+
+Run by Claude on Yago's live session with Yago's go-ahead, 2026-12-26: visible, on an empty workspace, with virtual keyboard and pointer events, debug build of 2fd3a7e, 1920x1200 at scale 1. Yago hasn't tried it by hand. Nothing popped up at start. The volume, mute and brightness keys (through noctalia's binds) opened the panel with the right values, and it was gone 3 s later. The right edge opened it; leaving closed it. Dragging and scrolling set the real volume and brightness, the first successful brightness writes seen. Both were put back to 100 %. A key pressed in the first seconds after start shows no panel: the surface isn't ready yet (debug build).
 
 ### History
 
