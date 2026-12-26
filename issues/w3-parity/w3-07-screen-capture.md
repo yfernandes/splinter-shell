@@ -1,11 +1,11 @@
 ---
 id: w3-07-screen-capture
 title: W3-07 Screen capture
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c2, live-session, ui, services]
 created_at: 2026-12-17
 closed_at: null
@@ -126,5 +126,8 @@ Run by Claude on Yago's live session, at Yago's request, 2026-12-26 (hidden surf
 
 - 2026-12-24T22:50:25.978Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-24T22:50:25.978Z -->
+
+- 2026-12-26T22:52:21.460Z — claude claimed task
+<!-- docket:event id=claim-2026-12-26T22:52:21.460Z -->
 
 <!-- docket:task-log:end -->
