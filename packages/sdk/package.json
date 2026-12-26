@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "TypeScript SDK for Splinter shells: the bus client, generated channel types, plugin client and the DOM host environment.",
   "keywords": ["splinter", "wayland", "shell", "sdk", "ipc"],
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/yfernandes/splinter-shell.git",
@@ -32,7 +33,7 @@
     },
     "./package.json": "./package.json"
   },
-  "files": ["dist", "README.md"],
+  "files": ["dist", "README.md", "LICENSE"],
   "publishConfig": {
     "access": "public"
   },

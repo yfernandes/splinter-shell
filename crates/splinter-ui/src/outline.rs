@@ -6,7 +6,8 @@
 //! returns a path, so the renderer only has to fill it.
 //!
 //! The function comes from Caelestia's `blob.frag`, through `svelte-shell/src/lib/blob/shader.ts`.
-//! The tests hold a direct port of that shader to compare with.
+//! The tests hold a direct port of that shader to compare with. Caelestia
+//! (<https://github.com/caelestia-dots/shell>) is GPL-3.0, so this file can't be relicensed.
 
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};

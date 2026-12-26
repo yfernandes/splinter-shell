@@ -21,3 +21,12 @@ Runtime development is in progress. Plugin hosting is planned for Wave 2.
 ```sh
 cargo build
 ```
+
+## Licence
+
+The host, meaning the Rust crates and everything not listed below, is [GPL-3.0-only](LICENSE). What
+shell authors bundle or copy is MIT, so a shell can have any licence:
+
+- [`packages/sdk`](packages/sdk/LICENSE) and [`packages/svelte`](packages/svelte/LICENSE)
+- [`templates/shell`](templates/shell/LICENSE), [`examples`](examples/LICENSE) and
+  [`docs/guide`](docs/guide/LICENSE)

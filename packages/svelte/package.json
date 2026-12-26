@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "Svelte renderer and Vite preset that build a Splinter shell into the bundle the host evaluates.",
   "keywords": ["splinter", "wayland", "shell", "svelte", "vite", "vite-plugin"],
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/yfernandes/splinter-shell.git",
@@ -27,7 +28,7 @@
     },
     "./package.json": "./package.json"
   },
-  "files": ["dist", "README.md"],
+  "files": ["dist", "README.md", "LICENSE"],
   "publishConfig": {
     "access": "public"
   },

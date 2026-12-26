@@ -5,8 +5,7 @@ pkgrel=1
 pkgdesc='Wayland shell daemon: Blitz-rendered HTML/CSS surfaces, TypeScript/Lua scripting and system services'
 arch=('x86_64')
 url='https://github.com/yfernandes/splinter-shell'
-# Waits for the owner's licence decision (open); no licence file is shipped until then.
-license=()
+license=('GPL-3.0-only')
 depends=(
   'fontconfig'   # linked (libfontconfig.so.1)
   'libgcc'       # linked (libgcc_s.so.1)
@@ -69,6 +68,7 @@ check() {
 package() {
   cd "$pkgname-$pkgver"
   install -Dm755 target/release/splinter-shell -t "$pkgdir/usr/bin"
+  install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
   # Shells are looked up in $XDG_DATA_DIRS/splinter/shells/<app_id>/shell.toml (docs/config.md).
   install -dm755 "$pkgdir/usr/share/splinter/shells"
 }

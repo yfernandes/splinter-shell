@@ -96,6 +96,7 @@ Recommendations first. Nothing below blocks the scaffold.
 | 12  | Metaball blob                 | **Decided 2026-12-17:** must be possible. The core gets an opt-in merged shape element (W2-14), drawn as an outline on Vello CPU; if that is too slow, shells that want it opt in to the GPU     |
 | 13  | What leaves the core          | **Decided 2026-12-17:** lyrics, screen recorder, game mode, visualizer and beat detection become plugins; no official plugins for now                                                            |
 | 14  | User `lua` in `config.toml`   | **Decided 2026-12-18 (for now):** not allowed, like `ui`; the shell's Lua is part of the shell. **Settled by W2-06:** both files run, the shell's first and the user's last, each in its own VM ([config.md](config.md#lua-layers)) |
+| 15  | Licence                       | **Decided 2026-12-26:** the host (Rust crates) is GPL-3.0-only, because `greetd_ipc` is and `outline.rs` derives from Caelestia's shader. What authors bundle or copy (npm packages, template, examples, guide) is MIT |
 
 ## Risks
 

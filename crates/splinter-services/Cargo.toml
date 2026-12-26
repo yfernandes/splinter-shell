@@ -2,6 +2,7 @@
 name = "splinter-services"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 publish.workspace = true
 
 # No Blitz, wgpu, SCTK or rquickjs here. D-Bus and PipeWire live here, not in splinter-ui.
