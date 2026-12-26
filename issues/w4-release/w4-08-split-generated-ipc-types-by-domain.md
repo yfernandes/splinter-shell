@@ -1,7 +1,7 @@
 ---
 id: w4-08-split-generated-ipc-types-by-domain
 title: W4-08 Split generated IPC types by domain
-status: needs-triage
+status: ready-for-agent
 priority: P2
 owner: human
 owner_type: human
@@ -13,67 +13,81 @@ closed_at: null
 
 ## Context
 
+After: [W0-37](../w0-runtime/done/2026-12-23-w0-37-generic-payload-types-in-the-ts-generator.md) Generic payload types in the TS generator
+
+`packages/sdk/src/ipc-types.ts` is one generated file of almost 3,000 lines, sorted by type name, so
+related types are scattered and it is hard to read. The Rust side is already split by domain, with one
+module per service in `crates/splinter-ipc/src/schema/`.
+
+Checked on 2026-12-24: grouped by Rust module, the payload types fall into about 25 files. `shell` is
+the largest at roughly 380 lines and `audio` is about 200. No payload type references a type from
+another module today, but the generator must handle it when one does.
+
 ## Objective
+
+`cargo xtask ipc-types` writes one TypeScript file per schema module, and SDK imports don't change.
+
+Proposed layout:
+
+```text
+packages/sdk/src/ipc-types.ts      re-exports every file below, plus the channel maps and envelopes
+packages/sdk/src/ipc-types/audio.ts
+packages/sdk/src/ipc-types/bluetooth.ts
+...
+```
+
+How:
+
+- `NamedType` in `types.rs` already stores the Rust path (`splinter_ipc::schema::audio::...`). Use the
+  module segment as the file name, so a new service gets its own file with no list to maintain.
+- `typescript()` returns a map of relative path to contents instead of one `String`.
+- Record each type's dependencies while visiting it, and emit `import type` lines for those in
+  another file. The channel maps need the same imports from every domain file.
+- `sync_ipc_types` in xtask writes every file and deletes generated files that are no longer produced.
+
+Files:
+
+- `crates/splinter-ipc/src/types.rs`
+- `crates/xtask/src/main.rs`
+- `packages/sdk/src/ipc-types.ts` and `packages/sdk/src/ipc-types/` (regenerated, never edited by hand)
+- `docs/sdk.md` → Types
+
+## Model routing
+
+- Complexity: c2
+- Verify with: `cargo test -p splinter-ipc types::` and the SDK typecheck, tests and build
+- Escalate if: the public SDK exports would have to change
+- Reviewer: a c3-capable model or Yago reviews the diff
 
 ## Constraints
 
+- Stay within the files above. A needed change elsewhere is a note on this issue first.
+- Layout only: no type, channel or doc comment changes.
+- `./ipc-types.js` stays the import path, so `index.ts`, `ipc-client.ts`, `plugin.ts`, the fixtures and
+  the tests are untouched.
+- Type names stay unique across the whole schema, because everything is re-exported from one place.
+- Types outside `schema/` (`PluginErrorCode` in `plugin/codec.rs`) need a defined home.
+- Only delete files that carry the generated header.
+
 ## Acceptance Criteria
 
-## Implementation Checklist
-
-### Frontend Checklist
-
-- [ ] UI matches design reference (Figma or equivalent)
-- [ ] Component is isolated and reusable (no hidden coupling)
-- [ ] Storybook story created or updated
-  - [ ] Default state
-  - [ ] Edge states (loading, empty, error)
-- [ ] Props are minimal and well-defined
-- [ ] No business logic leaked into UI layer
-- [ ] Responsive behavior verified (mobile + desktop)
-- [ ] Accessibility basics covered (labels, roles, keyboard)
-
-### Backend Checklist
-
-- [ ] Clear input/output contract defined
-- [ ] Validation implemented at boundaries
-- [ ] No silent failures (explicit error handling)
-- [ ] Idempotency considered where applicable
-- [ ] No tight coupling to external services
-- [ ] Logging added for critical paths
-- [ ] Performance implications considered
-
-### Testing Checklist
-
-- [ ] Unit tests cover core logic
-- [ ] Edge cases explicitly tested
-- [ ] Happy path verified
-- [ ] Regression risk areas covered
-- [ ] Tests are deterministic (no flaky timing deps)
-
-### Integration Checklist
-
-- [ ] External dependency identified (API, service, SDK)
-- [ ] Failure modes mapped (timeouts, bad responses)
-- [ ] Retry / fallback strategy defined (if needed)
-- [ ] Data contracts validated (no implicit assumptions)
-- [ ] Version compatibility considered
-
-### Delivery Checklist
-
-- [ ] Branch created: `feat/<slug>` or `fix/<slug>`
-- [ ] Small, reviewable commits
-- [ ] No unrelated changes included
-- [ ] PR includes context and testing notes
-- [ ] CI passing
+- [ ] Audio types are in `ipc-types/audio.ts`, and each other schema module that exports types has its own file
+- [ ] The names exported by `@splinter-shell/sdk` are the same before and after
+- [ ] A test covers a type that references a type from another module, and the import is generated
+- [ ] The stale check fails for a changed, missing or leftover generated file
+- [ ] A second run of `cargo xtask ipc-types` changes nothing
+- [ ] Doc comments are still present in the generated files
+- [ ] `cargo test -p splinter-ipc types::` and the SDK typecheck, tests and build pass
 
 ## References
 
-- Figma:
-- API Docs:
-- Related Issue:
+- `docs/sdk.md` → Types
+- `docs/roadmap.md` → decision 3 (TS type generation)
+- ts-rs 12.0.1: `TS::visit_dependencies`
 
 ## Notes
+
+- Not needed for the first release. The split also gives a generated docs site one page per domain.
 
 ## Task Log
 
@@ -87,5 +101,8 @@ closed_at: null
 
 - 2026-12-25T01:21:39.523Z — task created by human
 <!-- docket:event id=create-2026-12-25T01:21:39.523Z -->
+
+- 2026-12-26T22:03:20.660Z — task triaged needs-triage -> ready-for-agent
+<!-- docket:event id=triage-2026-12-26T22:03:20.660Z -->
 
 <!-- docket:task-log:end -->
