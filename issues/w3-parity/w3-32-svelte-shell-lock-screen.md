@@ -1,11 +1,11 @@
 ---
 id: w3-32-svelte-shell-lock-screen
 title: W3-32 Svelte-shell lock screen
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c2, live-session, ui]
 created_at: 2026-12-17
 closed_at: null
@@ -130,5 +130,8 @@ comment Yago ran it on the live session on 2026-12-29 (release build of 2fd3a7e,
 
 - 2026-12-24T22:50:26.090Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-24T22:50:26.090Z -->
+
+- 2026-12-30T02:46:10.582Z — claude claimed task
+<!-- docket:event id=claim-2026-12-30T02:46:10.582Z -->
 
 <!-- docket:task-log:end -->

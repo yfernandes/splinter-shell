@@ -12,6 +12,8 @@ Canonical tracker for planning and execution state.
 ### Deferred
 
 ## Agent Queue
+- [-] [W3-32 Svelte-shell lock screen](issues/w3-parity/w3-32-svelte-shell-lock-screen.md) (id:w3-32-svelte-shell-lock-screen) — claude since 2026-12-30
+
 ## Issue Scratchpad
 
 ## Meeting Notes

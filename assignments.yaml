@@ -2014,3 +2014,15 @@
   claimed_at: 2026-12-30T02:37:53.076Z
   lease_until: 2026-12-30T03:07:53.067Z
   released_at: 2026-12-30T02:37:53.208Z
+- task_id: w3-32-svelte-shell-lock-screen
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/svelte-shell
+  branch: null
+  claim_id: b122f314-1159-473c-9925-8cfa4c7bbb5c
+  base_commit: d43960a8c10e826702f0f037085b348f12fb5c38
+  claimed_at: 2026-12-30T02:46:10.582Z
+  lease_until: 2026-12-30T03:16:10.572Z
+  released_at: null
