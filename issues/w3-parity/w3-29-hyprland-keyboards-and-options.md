@@ -55,7 +55,7 @@ Owns: `hyprland.keyboards`, `hyprland.options`
 - [x] Parsing of `j/devices` is tested on recorded JSON
 - [x] Options refresh after a Hyprland config reload
 - [x] `cargo build && cargo test -p splinter-services hyprland::` passes
-- [ ] Yago has run it on a live session
+- [x] Yago has run it on a live session
 
 ## Steps for Yago
 
