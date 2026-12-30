@@ -1,11 +1,11 @@
 ---
 id: w3-36-optional-confirmation-before-removing-a-bluetooth-pairing
 title: W3-36 Optional confirmation before removing a Bluetooth pairing
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity]
 created_at: 2026-12-24
 closed_at: null
@@ -121,5 +121,8 @@ comment Yago ran it on the laptop's live session on 2026-12-30 with a real devic
 
 - 2026-12-25T03:15:35.730Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-25T03:15:35.730Z -->
+
+- 2026-12-30T03:20:40.613Z — claude claimed task
+<!-- docket:event id=claim-2026-12-30T03:20:40.613Z -->
 
 <!-- docket:task-log:end -->
