@@ -108,6 +108,12 @@ From the W3-10 security review, for the lock page: (1) ignore keys between submi
 
 Merged in svelte-shell. Sandbox only, never the real session or a real password: wrong, retry, right, Escape, typing ahead, empty Enter, two outputs, an output added while locked, throwing widgets. Release build at 1280x720: 10 of 10 fast passwords unlocked at the first try, about 1% of a core while locked. The debug build redraws slowly and can lose keys: use the release build. Changed from the design: no wallpaper blur, no intro animation, no fingerprint; media title and controls show while locked; no notification contents or count; weather is still a fixture. Nothing in the UI locks yet except session.lock and shellIpc.setLocked(true); the launcher's Lock Screen action still calls loginctl.
 
+#### 2026-12-30 02:46 UTC — comment — human
+
+<!-- docket:note id=note-2026-12-30T02:46:10.461Z kind=comment -->
+
+comment Yago ran it on the live session on 2026-12-29 (release build of 2fd3a7e, svelte-shell d43960a, one monitor) and reports that the lock screen worked as expected. The log agrees: locked, two conversations ended without a password check (as Escape does), one wrong password refused (one PAM failure in the system log), the right one accepted and the session unlocked 20 ms later, clean stop. faillock empty afterwards. Second monitor not tried.
+
 ### History
 
 - 2026-12-17T02:54:06.669Z — task created by human
