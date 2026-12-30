@@ -62,7 +62,7 @@ Owns: `auth.prompt`, `auth.result`, `auth.begin`, `auth.respond`, `auth.cancel`
 - [x] The child holds no Wayland, D-Bus or socket descriptors
 - [x] Several conversations can run, as in zig
 - [x] `cargo build && cargo test -p splinter-services auth::` passes
-- [ ] Yago has run it on a live session
+- [x] Yago has run it on a live session
 
 ## Steps for Yago
 
