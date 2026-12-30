@@ -1,11 +1,11 @@
 ---
 id: w3-29-hyprland-keyboards-and-options
 title: W3-29 Hyprland keyboards and options
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c2, live-session, services]
 created_at: 2026-12-17
 closed_at: null
@@ -131,5 +131,8 @@ comment Yago pressed Num Lock on the laptop's keyboard on the live session on 20
 
 - 2026-12-24T22:08:09.932Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-24T22:08:09.932Z -->
+
+- 2026-12-30T02:55:46.877Z — claude claimed task
+<!-- docket:event id=claim-2026-12-30T02:55:46.877Z -->
 
 <!-- docket:task-log:end -->
