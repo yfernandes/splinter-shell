@@ -133,6 +133,12 @@ Then tick the two boxes and run `./task close w3-12-polkit-agent --commit eec8f5
 
 Merged after an opus security review (merge after fixes; fixes checked by the coordinator). Tested only against a mock authority on a private bus and a fake helper, never the real polkitd. From source, not tried: on this machine every end of an open prompt counts in pam_faillock, a cancel included; libpolkit-agent has the same problem (polkit issue 713). So an open prompt has no time limit, and one event that ends several requests costs at most one attempt. Separate unattended events can still add up. The agent registers only while polkit.request and polkit.prompt both have a subscriber. Upgrade trap, from source: systemd 262.3 or later with polkit 128-1.1 makes even the right password fail, with any agent; upgrade to polkit 128-2 at the same time. Also changed: runtime.rs (Service::watched_when_all), ctx.rs, auth/child.rs visibility. Evidence: full workspace tests green on the merged tree, polkit tests 10/10. Commits eec8f57, 9f99c02.
 
+#### 2026-12-30 02:19 UTC — comment — human
+
+<!-- docket:note id=note-2026-12-30T02:19:34.926Z kind=comment -->
+
+comment Yago ran the five rounds on the live session on 2026-12-29 (debug build of 2fd3a7e, polkit 128, hidden test shell, terminal dialog; Noctalia's agent off). Right, wrong, right, cancel, right ended as authenticated, authentication failed, authenticated, cancelled by the user, authenticated. The system log agrees: pkexec ran the command three times, and refused with Not authorized and Request dismissed. faillock was empty at the start and the end; its count was not read between the rounds. The shell registers only once a dialog subscribes to polkit.*, so step 7 (wait for the log line) comes after step 6.
+
 ### History
 
 - 2026-12-17T02:54:04.588Z — task created by human
