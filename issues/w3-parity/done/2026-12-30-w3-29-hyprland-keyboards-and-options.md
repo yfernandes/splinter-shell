@@ -1,14 +1,14 @@
 ---
 id: w3-29-hyprland-keyboards-and-options
 title: W3-29 Hyprland keyboards and options
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w3-parity, c2, live-session, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-30
 ---
 
 ## Context
@@ -89,6 +89,9 @@ Then tick the last box and run `./task close w3-29-hyprland-keyboards-and-option
 
 ### Commits
 
+- `c7092d5f8db6` feat(w3-29): hyprland keyboards and options channels
+<!-- docket:commit hash=c7092d5f8db673e8c52b090b8b8dbdadf35e3971 -->
+
 ### Implementation Notes
 
 #### 2026-12-24 18:59 UTC — review — claude
@@ -134,5 +137,8 @@ comment Yago pressed Num Lock on the laptop's keyboard on the live session on 20
 
 - 2026-12-30T02:55:46.877Z — claude claimed task
 <!-- docket:event id=claim-2026-12-30T02:55:46.877Z -->
+
+- 2026-12-30 — task closed by claude
+<!-- docket:event id=close-2026-12-30 -->
 
 <!-- docket:task-log:end -->
