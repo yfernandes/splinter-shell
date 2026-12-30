@@ -93,6 +93,12 @@ Going ahead with the proposal on 2026-12-25: it was the recommended answer in th
 
 Merged in svelte-shell (7d12c2d). Settings live in [settings], read by src/lib/settings.ts with defaults for missing or wrong values. Sandbox with the mock BlueZ and real clicks: off, one click removes; on, the first click asks, Cancel and another row's bin put the row back, Remove removes. Cancel sits where the bin was, so a double click doesn't remove. Not tested: a reload with the popout open.
 
+#### 2026-12-30 03:20 UTC — comment — human
+
+<!-- docket:note id=note-2026-12-30T03:20:40.468Z kind=comment -->
+
+comment Yago ran it on the laptop's live session on 2026-12-30 with a real device (soundcore Sport X20; release build of 2fd3a7e, svelte-shell d43960a, own app_id and config.toml). On: the bin asked, Cancel put the row back, Remove unpaired it; bluetoothctl confirmed that only this device went. Then confirm_forget was set to false and applied with ctl reload in the running shell, with the popout not known to be open. Off: after pairing again, one click removed it, again only this device.
+
 ### History
 
 - 2026-12-24T18:02:32.943Z — task created by human
