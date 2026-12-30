@@ -70,6 +70,12 @@ Left for Yago:
 3. Restart Hyprland. The shell is a Wayland client, so it ends with the compositor; check that it starts and works again after login.
 4. Real hardware: plug and unplug the charger, brightness keys, connect a Bluetooth device, a USB Wi-Fi adapter, a real tray app, notifications with noctalia stopped, and real clicks on the bar and dashboard.
 
+#### 2026-12-30 03:07 UTC — comment — human
+
+<!-- docket:note id=note-2026-12-30T03:07:50.030Z kind=comment -->
+
+comment Desktop part, 2026-12-29/30 (Dragonite, Hyprland 0.57.2, AMD Navi 44, DP-1 1920x1080 and DP-2 2560x1440, scale 1; release build of 2fd3a7e, svelte-shell d43960a, app_id splinter-w127). Bar on both monitors with their own workspaces, dashboard on DP-1, live data matches the system's tools; no battery and no backlight are handled. One short reading, not a steady run: 146 MiB PSS, about 1 wakeup/s. bluetoothd restarted by Yago: the icon went and came back; bt.adapters was empty, then back unpowered after 86 ms and powered after 158 ms. Noctalia ran too and kept the notifications name. Seen: with no media the dashboard's cover is a square over the round ring. Left: a real Hyprland restart (Yago is running updates there), and the hardware checks of item 4 that nobody has done. The build waits in /var/tmp/splinter-w127 on the desktop.
+
 ### History
 
 - 2026-12-17T02:54:01.489Z — task created by human
