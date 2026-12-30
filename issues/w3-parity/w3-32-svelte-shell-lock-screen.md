@@ -50,7 +50,7 @@ Files:
 - [x] Every monitor shows the lock surface
 - [x] The browser showcase still works in mock mode
 - [x] `cd ../svelte-shell && bun run check && bun run build` passes
-- [ ] Yago has run it on a live session
+- [x] Yago has run it on a live session
 
 ## Steps for Yago
 
