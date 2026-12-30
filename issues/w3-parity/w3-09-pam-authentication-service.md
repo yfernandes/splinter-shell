@@ -1,11 +1,11 @@
 ---
 id: w3-09-pam-authentication-service
 title: W3-09 PAM authentication service
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c3, live-session, services]
 created_at: 2026-12-17
 closed_at: null
@@ -146,5 +146,8 @@ comment Yago ran it on the live session on 2026-12-29 with his own password type
 
 - 2026-12-24T20:01:58.263Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-24T20:01:58.263Z -->
+
+- 2026-12-30T02:11:45.208Z — claude claimed task
+<!-- docket:event id=claim-2026-12-30T02:11:45.208Z -->
 
 <!-- docket:task-log:end -->
