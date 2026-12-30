@@ -1990,3 +1990,15 @@
   claimed_at: 2026-12-30T02:11:45.208Z
   lease_until: 2026-12-30T02:41:45.194Z
   released_at: 2026-12-30T02:11:45.339Z
+- task_id: w3-12-polkit-agent
+  status: active
+  owner: claude
+  owner_type: agent
+  agent_id: claude
+  worktree: /home/yago/Projects/personal/incubating/caelestia-zig/splinter
+  branch: null
+  claim_id: b36fe091-94ac-40d8-8482-9f2fa9851508
+  base_commit: 2fd3a7ef74a23282e760462abd68014aa6aeb95d
+  claimed_at: 2026-12-30T02:19:35.046Z
+  lease_until: 2026-12-30T02:49:35.036Z
+  released_at: null

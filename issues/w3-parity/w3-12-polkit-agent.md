@@ -1,11 +1,11 @@
 ---
 id: w3-12-polkit-agent
 title: W3-12 Polkit agent
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c3, live-session, services]
 created_at: 2026-12-17
 closed_at: null
@@ -155,5 +155,8 @@ comment Yago ran the five rounds on the live session on 2026-12-29 (debug build 
 
 - 2026-12-24T22:16:34.472Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-24T22:16:34.472Z -->
+
+- 2026-12-30T02:19:35.046Z — claude claimed task
+<!-- docket:event id=claim-2026-12-30T02:19:35.046Z -->
 
 <!-- docket:task-log:end -->
