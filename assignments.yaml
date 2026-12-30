@@ -2051,7 +2051,7 @@
   lease_until: 2026-12-30T03:50:40.587Z
   released_at: 2026-12-30T03:20:40.762Z
 - task_id: w1-27-wave-1-exit-and-memory-gate
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -2061,4 +2061,4 @@
   base_commit: 2fd3a7ef74a23282e760462abd68014aa6aeb95d
   claimed_at: 2026-12-30T03:39:29.401Z
   lease_until: 2026-12-30T04:09:29.392Z
-  released_at: null
+  released_at: 2026-12-30T03:39:29.553Z

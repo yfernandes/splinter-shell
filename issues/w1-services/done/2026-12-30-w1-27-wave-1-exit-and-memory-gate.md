@@ -1,14 +1,14 @@
 ---
 id: w1-27-wave-1-exit-and-memory-gate
 title: W1-27 Wave 1 exit and memory gate
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w1-services, human, live-session, docs]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-30
 ---
 
 ## Context
@@ -57,6 +57,9 @@ Files:
 
 ### Commits
 
+- `726e4cc10f1a` chore(w1-27): measure the wave 1 memory gate on the laptop
+<!-- docket:commit hash=726e4cc10f1a67ca203873bcbf910b7f60dc8b52 -->
+
 ### Implementation Notes
 
 #### 2026-12-24 04:12 UTC — comment — claude
@@ -92,5 +95,8 @@ comment Hyprland restart on the desktop, 2026-12-30: Yago rebooted after a full 
 
 - 2026-12-30T03:39:29.401Z — claude claimed task
 <!-- docket:event id=claim-2026-12-30T03:39:29.401Z -->
+
+- 2026-12-30 — task closed by claude
+<!-- docket:event id=close-2026-12-30 -->
 
 <!-- docket:task-log:end -->
