@@ -109,6 +109,12 @@ Yago, 2026-12-24: Splinter may add the runtime keybinds for Caps_Lock and Num_Lo
 
 Runtime binds on Caps_Lock and Num_Lock per instance, removed only through their own handles, never by key; dropped again on stop, reaped at the next start after SIGKILL, re-added after a config reload. Claude ran it hidden on Yago's live session with Yago's go-ahead, 2026-12-24: two binds added, 118 binds identical afterwards. Not verified: physical key presses (Yago), the binds on a lock screen, unplugging a keyboard (Hyprland has no event for it, so it shows at the next read). Beyond the file list: hyprland/{mod,socket}.rs, fixtures/. Evidence: full workspace tests green, hyprland tests 10/10.
 
+#### 2026-12-30 02:55 UTC — comment — human
+
+<!-- docket:note id=note-2026-12-30T02:55:46.762Z kind=comment -->
+
+comment Yago pressed Num Lock on the laptop's keyboard on the live session on 2026-12-29 (debug build of 2fd3a7e, hidden test shell). The recorded hyprland.keyboards show num_lock going on and off on the main keyboard (fcitx5's virtual one) and on keyd's, and the last state equals hyprctl's. All 118 binds identical after the stop. Caps Lock was not pressed: keyd turns it into Escape on this laptop, and Yago agreed to test Num Lock only.
+
 ### History
 
 - 2026-12-17T02:54:06.367Z — task created by human
