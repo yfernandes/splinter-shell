@@ -59,12 +59,12 @@ Owns: `polkit.request`, `polkit.prompt`, `polkit.info`, `polkit.error`, `polkit.
 
 ## Acceptance Criteria
 
-- [ ] `pkexec` succeeds with the right password, and fails cleanly with a wrong one
+- [x] `pkexec` succeeds with the right password, and fails cleanly with a wrong one
 - [x] Cancelling from either side ends the request
 - [x] Another registered agent is logged and does not stop the process
 - [x] Responses are wiped after use and never logged
 - [x] `cargo build && cargo test -p splinter-services polkit::` passes
-- [ ] Yago has run it on a live session
+- [x] Yago has run it on a live session
 
 ## Steps for Yago
 
