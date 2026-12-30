@@ -1991,7 +1991,7 @@
   lease_until: 2026-12-30T02:41:45.194Z
   released_at: 2026-12-30T02:11:45.339Z
 - task_id: w3-12-polkit-agent
-  status: active
+  status: released
   owner: claude
   owner_type: agent
   agent_id: claude
@@ -2001,4 +2001,4 @@
   base_commit: 2fd3a7ef74a23282e760462abd68014aa6aeb95d
   claimed_at: 2026-12-30T02:19:35.046Z
   lease_until: 2026-12-30T02:49:35.036Z
-  released_at: null
+  released_at: 2026-12-30T02:19:35.174Z

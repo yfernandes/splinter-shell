@@ -1,14 +1,14 @@
 ---
 id: w3-12-polkit-agent
 title: W3-12 Polkit agent
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w3-parity, c3, live-session, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-30
 ---
 
 ## Context
@@ -125,6 +125,9 @@ Then tick the two boxes and run `./task close w3-12-polkit-agent --commit eec8f5
 
 ### Commits
 
+- `eec8f57bd95b` feat(w3-12): polkit authentication agent
+<!-- docket:commit hash=eec8f57bd95be0035bfe2f4b3db51eb54c8585ea -->
+
 ### Implementation Notes
 
 #### 2026-12-24 22:16 UTC — comment — claude
@@ -158,5 +161,8 @@ comment Yago ran the five rounds on the live session on 2026-12-29 (debug build 
 
 - 2026-12-30T02:19:35.046Z — claude claimed task
 <!-- docket:event id=claim-2026-12-30T02:19:35.046Z -->
+
+- 2026-12-30 — task closed by claude
+<!-- docket:event id=close-2026-12-30 -->
 
 <!-- docket:task-log:end -->
