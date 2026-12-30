@@ -216,6 +216,12 @@ From the W3-09 security review, binding for this task. (1) Test setup: a real bu
 
 Merged after an opus security review (merge after fixes; the fixes were checked by the coordinator). Unlocks only on Authenticated from the private channel; session.unlock while locked is always refused; every way out of the process leaves the session locked (SIGTERM, SIGINT and SIGKILL live in a nested Hyprland; panic by reasoning). Never run on the real session. Known limits: with misc.allow_session_lock_restore on, any client can take a live lock over and session.state then stays wrong until restart (keep it off except during recovery); SDK commands time out after 5 s while ctl waits 10 s for session.lock; the bus stays usable for the same user while locked. Test tools: briefings/hyprland-sandbox and briefings/lock-manual. Evidence: full workspace tests green on the merged tree, lock tests 10/10. Commits 8d9e9c5, f842453.
 
+#### 2026-12-30 02:37 UTC — comment — human
+
+<!-- docket:note id=note-2026-12-30T02:37:52.964Z kind=comment -->
+
+comment Yago ran steps 1 to 7 and 9 on the live session on 2026-12-29 (debug build of 2fd3a7e, Hyprland 0.57.2, one monitor) and reports every result as expected: kill -9 left the session locked, clear_crashed_lockscreen gave the desktop back, a new shell took the lock over, one wrong password was refused and the right one unlocked. The log of the last shell and the system log confirm the takeover, the refusal, the unlock and a clean stop; the logs of the first two shells were overwritten, so the kill and the forced unlock rest on Yago's report. Afterwards: not locked, allow_session_lock_restore false, faillock empty, Noctalia's idle actions on. The optional second monitor (step 8) was not tried.
+
 ### History
 
 - 2026-12-17T02:54:04.383Z — task created by human
