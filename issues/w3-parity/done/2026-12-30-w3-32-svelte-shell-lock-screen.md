@@ -1,14 +1,14 @@
 ---
 id: w3-32-svelte-shell-lock-screen
 title: W3-32 Svelte-shell lock screen
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w3-parity, c2, live-session, ui]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-30
 ---
 
 ## Context
@@ -88,6 +88,9 @@ Never more than two wrong passwords in total. Then tick the last box and run `./
 
 ### Commits
 
+- `35b4c54a7f35` feat(w3-32): run the lock screen on PAM and the session lock
+<!-- docket:commit hash=35b4c54a7f35b034440473f6016235b56dc02dfe -->
+
 ### Implementation Notes
 
 #### 2026-12-24 19:44 UTC — comment — claude
@@ -133,5 +136,8 @@ comment Yago ran it on the live session on 2026-12-29 (release build of 2fd3a7e,
 
 - 2026-12-30T02:46:10.582Z — claude claimed task
 <!-- docket:event id=claim-2026-12-30T02:46:10.582Z -->
+
+- 2026-12-30 — task closed by claude
+<!-- docket:event id=close-2026-12-30 -->
 
 <!-- docket:task-log:end -->
