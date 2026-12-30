@@ -1,14 +1,14 @@
 ---
 id: w3-09-pam-authentication-service
 title: W3-09 PAM authentication service
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w3-parity, c3, live-session, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-30
 ---
 
 ## Context
@@ -116,6 +116,9 @@ Then tick the last box and run `./task close w3-09-pam-authentication-service --
 
 ### Commits
 
+- `37587d95783e` feat(w3-09): PAM authentication service
+<!-- docket:commit hash=37587d95783ea5ca5af563d6f5b12cc59f62a34a -->
+
 ### Implementation Notes
 
 #### 2026-12-24 20:01 UTC — comment — claude
@@ -149,5 +152,8 @@ comment Yago ran it on the live session on 2026-12-29 with his own password type
 
 - 2026-12-30T02:11:45.208Z — claude claimed task
 <!-- docket:event id=claim-2026-12-30T02:11:45.208Z -->
+
+- 2026-12-30 — task closed by claude
+<!-- docket:event id=close-2026-12-30 -->
 
 <!-- docket:task-log:end -->
