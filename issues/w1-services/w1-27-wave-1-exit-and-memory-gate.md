@@ -1,11 +1,11 @@
 ---
 id: w1-27-wave-1-exit-and-memory-gate
 title: W1-27 Wave 1 exit and memory gate
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w1-services, human, live-session, docs]
 created_at: 2026-12-17
 closed_at: null
@@ -89,5 +89,8 @@ comment Hyprland restart on the desktop, 2026-12-30: Yago rebooted after a full 
 
 - 2026-12-17T02:54:01.562Z — task triaged needs-triage -> ready-for-human
 <!-- docket:event id=triage-2026-12-17T02:54:01.562Z -->
+
+- 2026-12-30T03:39:29.401Z — claude claimed task
+<!-- docket:event id=claim-2026-12-30T03:39:29.401Z -->
 
 <!-- docket:task-log:end -->
