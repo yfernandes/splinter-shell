@@ -48,7 +48,7 @@ Files:
 - [x] Off: one click on the bin removes the pairing
 - [x] On: the first click asks, and the pairing is removed only after confirming; it can be cancelled
 - [x] `cd ../svelte-shell && bun run check && bun run build` passes
-- [ ] Checked on a live session
+- [x] Checked on a live session
 
 ## Steps for Yago
 
