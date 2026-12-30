@@ -39,7 +39,7 @@ Files:
 
 ## Acceptance Criteria
 
-- [ ] Bar and dashboard run on live data on desktop and laptop
+- [x] Bar and dashboard run on live data on desktop and laptop
 - [x] ≤ 230 MB PSS with 2 monitors on Vello CPU
 - [x] Idle wakeups near zero, compared with the spike
 - [ ] Restarting Hyprland, PipeWire and `bluetoothd` recovers
