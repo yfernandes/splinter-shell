@@ -12,6 +12,8 @@ Canonical tracker for planning and execution state.
 ### Deferred
 
 ## Agent Queue
+- [-] [W3-10 Session lock](issues/w3-parity/w3-10-session-lock.md) (id:w3-10-session-lock) — claude since 2026-12-30
+
 ## Issue Scratchpad
 
 ## Meeting Notes

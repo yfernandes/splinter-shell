@@ -1,11 +1,11 @@
 ---
 id: w3-10-session-lock
 title: W3-10 Session lock
-status: ready-for-human
+status: in-progress
 priority: P2
-owner: human
-owner_type: human
-agent_id: null
+owner: claude
+owner_type: agent
+agent_id: claude
 tags: [w3-parity, c3, live-session, ui, services]
 created_at: 2026-12-17
 closed_at: null
@@ -241,5 +241,8 @@ comment Yago ran steps 1 to 7 and 9 on the live session on 2026-12-29 (debug bui
 
 - 2026-12-24T22:00:00.381Z — task triaged open -> ready-for-human
 <!-- docket:event id=triage-2026-12-24T22:00:00.381Z -->
+
+- 2026-12-30T02:37:53.076Z — claude claimed task
+<!-- docket:event id=claim-2026-12-30T02:37:53.076Z -->
 
 <!-- docket:task-log:end -->
