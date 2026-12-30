@@ -1,14 +1,14 @@
 ---
 id: w3-10-session-lock
 title: W3-10 Session lock
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w3-parity, c3, live-session, ui, services]
 created_at: 2026-12-17
-closed_at: null
+closed_at: 2026-12-30
 ---
 
 ## Context
@@ -196,6 +196,9 @@ Then tick the last box and run `./task close w3-10-session-lock --commit 8d9e9c5
 
 ### Commits
 
+- `8d9e9c5602d6` feat(w3-10): session lock through ext-session-lock
+<!-- docket:commit hash=8d9e9c5602d6a78c0b6c13e1a4e8905d4b3ea004 -->
+
 ### Implementation Notes
 
 #### 2026-12-24 18:17 UTC — decision — claude
@@ -244,5 +247,8 @@ comment Yago ran steps 1 to 7 and 9 on the live session on 2026-12-29 (debug bui
 
 - 2026-12-30T02:37:53.076Z — claude claimed task
 <!-- docket:event id=claim-2026-12-30T02:37:53.076Z -->
+
+- 2026-12-30 — task closed by claude
+<!-- docket:event id=close-2026-12-30 -->
 
 <!-- docket:task-log:end -->
