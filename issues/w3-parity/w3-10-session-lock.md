@@ -60,7 +60,7 @@ Owns: `session.state`, `session.lock`, `session.unlock`
 - [x] If the process dies, the compositor keeps the session locked
 - [x] The unlock rule is a pure, tested function
 - [x] `cargo build && cargo test -p splinter-ui lock::` passes
-- [ ] Yago has run it on a live session
+- [x] Yago has run it on a live session
 
 ## Steps for Yago
 
