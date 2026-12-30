@@ -53,4 +53,4 @@ In delivery order. `needs-info` tasks name what they wait for. `./task next` doe
 - [x] [W1-24](done/2026-12-24-w1-24-tray-menus.md) Tray menus — `c2`, done
 - [x] [W1-25](done/2026-12-24-w1-25-svelte-shell-bar-on-live-data.md) Svelte-shell bar on live data — `c2`, done
 - [x] [W1-26](done/2026-12-24-w1-26-svelte-shell-dashboard-on-live-data.md) Svelte-shell dashboard on live data — `c2`, done
-- [ ] [W1-27](w1-27-wave-1-exit-and-memory-gate.md) Wave 1 exit and memory gate — `human`, `live-session`, ready-for-human
+- [x] [W1-27](done/2026-12-30-w1-27-wave-1-exit-and-memory-gate.md) Wave 1 exit and memory gate — `human`, `live-session`, done
