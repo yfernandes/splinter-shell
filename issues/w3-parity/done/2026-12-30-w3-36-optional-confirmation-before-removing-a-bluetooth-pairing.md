@@ -1,14 +1,14 @@
 ---
 id: w3-36-optional-confirmation-before-removing-a-bluetooth-pairing
 title: W3-36 Optional confirmation before removing a Bluetooth pairing
-status: in-progress
+status: done
 priority: P2
 owner: claude
 owner_type: agent
 agent_id: claude
 tags: [w3-parity]
 created_at: 2026-12-24
-closed_at: null
+closed_at: 2026-12-30
 ---
 
 ## Context
@@ -73,6 +73,9 @@ Then tick the last box and run `./task close w3-36-optional-confirmation-before-
 
 ### Commits
 
+- `7d12c2d66210` feat(w3-36): optionally ask before removing a Bluetooth pairing
+<!-- docket:commit hash=7d12c2d6621057b96df883fbfe0db5631b9e3f8a -->
+
 ### Implementation Notes
 
 #### 2026-12-24 22:24 UTC — comment — claude
@@ -124,5 +127,8 @@ comment Yago ran it on the laptop's live session on 2026-12-30 with a real devic
 
 - 2026-12-30T03:20:40.613Z — claude claimed task
 <!-- docket:event id=claim-2026-12-30T03:20:40.613Z -->
+
+- 2026-12-30 — task closed by claude
+<!-- docket:event id=close-2026-12-30 -->
 
 <!-- docket:task-log:end -->
