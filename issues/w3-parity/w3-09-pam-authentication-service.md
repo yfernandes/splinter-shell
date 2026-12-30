@@ -124,6 +124,12 @@ Then tick the last box and run `./task close w3-09-pam-authentication-service --
 
 Merged after an opus security review (first: merge after fixes; second: merge). Fork vs exec: the daemon is multithreaded, so the helper is /proc/self/exe re-executed with a private argument, dispatched first in main. PAM service fixed to 'login', as in zig; any other service or user is refused; pam_start_confdir exists only in this crate's unit tests. An answer followed by a cancel still counts for faillock; a cancel before any answer records nothing; empty answers to hidden prompts are refused. W3-10 must use service_reporting (private channel). pam-client replaced by pam-sys 1.0.0-alpha5, already in the lockfile, because pam-client has no confdir support and doesn't wipe. Known limits: a SIGKILL of the daemon can lose the record of an answer still being checked; an expired password doesn't unlock (log in on a TTY); PAM messages are in English; copies in QuickJS, the DOM and kernel buffers aren't wiped. Evidence: full workspace tests green on 20f067f, new tests 10/10, live refusals only; the real service was never contacted. Commits 37587d9, bbae03c, 20f067f.
 
+#### 2026-12-30 02:11 UTC — comment — human
+
+<!-- docket:note id=note-2026-12-30T02:11:36.527Z kind=comment -->
+
+comment Yago ran it on the live session on 2026-12-29 with his own password typed in his own terminal (debug build of 2fd3a7e, examples/minimal). Cancel: ok false, cancelled, 0 faillock entries. One wrong password: ok false, Authentication failure, exactly 1 entry. Right password: ok true, 0 entries. No helper process left after the runs; the log holds no response.
+
 ### History
 
 - 2026-12-17T02:54:04.280Z — task created by human
