@@ -76,6 +76,12 @@ Left for Yago:
 
 comment Desktop part, 2026-12-29/30 (Dragonite, Hyprland 0.57.2, AMD Navi 44, DP-1 1920x1080 and DP-2 2560x1440, scale 1; release build of 2fd3a7e, svelte-shell d43960a, app_id splinter-w127). Bar on both monitors with their own workspaces, dashboard on DP-1, live data matches the system's tools; no battery and no backlight are handled. One short reading, not a steady run: 146 MiB PSS, about 1 wakeup/s. bluetoothd restarted by Yago: the icon went and came back; bt.adapters was empty, then back unpowered after 86 ms and powered after 158 ms. Noctalia ran too and kept the notifications name. Seen: with no media the dashboard's cover is a square over the round ring. Left: a real Hyprland restart (Yago is running updates there), and the hardware checks of item 4 that nobody has done. The build waits in /var/tmp/splinter-w127 on the desktop.
 
+#### 2026-12-30 03:39 UTC — comment — human
+
+<!-- docket:note id=note-2026-12-30T03:39:29.283Z kind=comment -->
+
+comment Hyprland restart on the desktop, 2026-12-30: Yago rebooted after a full update (kernel 7.4.0, Hyprland still 0.57.2) and logged in again. The same build started in the new session, connected to the new Hyprland instance, drew its six surfaces on DP-1, and monitors, memory, network, audio, Bluetooth and tray were live; clean stop, 118 binds before and after. Hyprland listed only DP-1 this time. PipeWire's restart was checked on the laptop only. Not done, and not acceptance criteria: charger, brightness keys on this build, a USB Wi-Fi adapter, connecting a Bluetooth device, and clicks on the desktop's bar; daily use in W3-34 covers them.
+
 ### History
 
 - 2026-12-17T02:54:01.489Z — task created by human
